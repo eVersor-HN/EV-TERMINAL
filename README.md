@@ -92,6 +92,8 @@ WORKFLOW
   folder come over as a new session.
 - Drop a folder on the window to open a session there, drop files to paste
   their paths.
+- Tab completion with a menu of all matches (PowerShell, Bash) and suggestions
+  from your history while typing (PowerShell 7).
 - Rename sessions by double-clicking them.
 - Live working-directory tracking per pane.
 
@@ -134,6 +136,7 @@ Ctrl+Shift+W        close active pane / session (asks first)
 Ctrl+C / Ctrl+V     copy (when text is selected) / paste
 Right click         copy selection, or paste
 Ctrl+Plus / Minus   font size, Ctrl+0 resets
+Tab / Shift+Tab     completion menu (all matches), forward / back
 Ctrl+,              settings (themes, editor, syntax, wallpaper, display)
 ```
 

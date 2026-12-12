@@ -4,6 +4,16 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.3.0 — 2026-12-12
+
+NEW
+
+- Tab completion menu: Tab shows every match (commands, parameters, paths, variables) to pick from,
+  Shift+Tab goes back — PowerShell and Bash. Switchable to classic cycling.
+- Suggestions while typing from your history, inline (→ accepts) or as a list (PowerShell 7).
+- Case-insensitive completion for Bash (switchable).
+- All in ⚙ CONFIG → SYNTAX → TAB-VERVOLLSTÄNDIGUNG; changes apply at the next prompt.
+
 ## 1.2.0 — 2026-12-12
 
 NEW

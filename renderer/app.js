@@ -83,7 +83,8 @@ const SYNTAX_PRESETS = {
     InlinePrediction: { c: 'brightBlack' } },
     prompt: { admin: { c: 'brightRed', b: 1 }, prefix: { c: 'white' }, path: { c: 'white' }, git: { c: 'magenta' }, symbol: { c: 'white' } } },
 };
-const syntaxDefaults = () => ({ enabled: true, colorPrompt: true, git: true, ...JSON.parse(JSON.stringify(SYNTAX_PRESETS.theme)) });
+const COMPLETE_DEFAULTS = { mode: 'menu', predict: 'inline', ignoreCase: true };
+const syntaxDefaults = () => ({ enabled: true, colorPrompt: true, git: true, complete: { ...COMPLETE_DEFAULTS }, ...JSON.parse(JSON.stringify(SYNTAX_PRESETS.theme)) });
 state.syntax = syntaxDefaults();
 
 const ANSI_SGR = { black: 30, red: 31, green: 32, yellow: 33, blue: 34, magenta: 35, cyan: 36, white: 37,
@@ -109,11 +110,12 @@ function sgrOf(spec, t) {
 }
 function syntaxConfig(t) {
   const S = state.syntax;
-  if (!S.enabled) return { colorPrompt: false, git: false, tokens: {}, prompt: {} };
+  const complete = { ...COMPLETE_DEFAULTS, ...(S.complete || {}) };
+  if (!S.enabled) return { colorPrompt: false, git: false, tokens: {}, prompt: {}, complete };
   const tokens = {}, prompt = {};
   for (const k of SYNTAX_TOKENS) if (S.tokens[k]) tokens[k] = sgrOf(S.tokens[k], t);
   for (const k of PROMPT_PARTS) if (S.prompt[k]) prompt[k] = sgrOf(S.prompt[k], t);
-  return { colorPrompt: !!S.colorPrompt, git: !!S.git, tokens, prompt };
+  return { colorPrompt: !!S.colorPrompt, git: !!S.git, tokens, prompt, complete };
 }
 let synTimer = null;
 function pushSyntax(t, now) {
@@ -969,7 +971,7 @@ function migrate(saved) {
     state.look = { ...LOOK_DEFAULTS, ...(saved.look || {}) };
     if (saved.syntax) {
       const d = syntaxDefaults();
-      state.syntax = { ...d, ...saved.syntax, tokens: { ...d.tokens, ...(saved.syntax.tokens || {}) }, prompt: { ...d.prompt, ...(saved.syntax.prompt || {}) } };
+      state.syntax = { ...d, ...saved.syntax, tokens: { ...d.tokens, ...(saved.syntax.tokens || {}) }, prompt: { ...d.prompt, ...(saved.syntax.prompt || {}) }, complete: { ...d.complete, ...(saved.syntax.complete || {}) } };
     }
   }
   try { await loadImportedFonts(); } catch {}

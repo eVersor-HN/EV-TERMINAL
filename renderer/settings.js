@@ -456,6 +456,11 @@ function renderSyntax(body) {
       <label><input type="checkbox" id="synPrompt" ${S.colorPrompt ? 'checked' : ''}> PROMPT EINFÄRBEN</label>
       <label><input type="checkbox" id="synGit" ${S.git ? 'checked' : ''}> GIT-BRANCH IM PROMPT</label>
     </div>
+    <h4>TAB-VERVOLLSTÄNDIGUNG</h4>
+    <div class="ctl"><label>TAB-TASTE</label>${select('cmpMode', [['menu', 'MENÜ – ALLE TREFFER ZUM AUSWÄHLEN'], ['cycle', 'DURCHSCHALTEN – EINER NACH DEM ANDEREN']], (S.complete || {}).mode || 'menu')}</div>
+    <div class="ctl"><label>VORSCHLÄGE BEIM TIPPEN</label>${select('cmpPredict', [['inline', 'INLINE (GRAU, → ÜBERNIMMT)'], ['list', 'LISTE (↑↓ AUSWÄHLEN)'], ['off', 'AUS']], (S.complete || {}).predict || 'inline')}</div>
+    <div class="ctl"><label>GROSS/KLEIN IGNORIEREN</label><input type="checkbox" id="cmpCase" ${(S.complete || {}).ignoreCase !== false ? 'checked' : ''}></div>
+    <div class="ed-note">Tab ergänzt Befehle, Parameter, Pfade und Variablen. Shift+Tab geht zurück. Vorschläge aus der History brauchen PowerShell 7 (in Windows PowerShell 5.1 nicht verfügbar). Bash nutzt Menü und Groß/Klein-Einstellung; CMD ergänzt Pfade wie gewohnt.</div>
     <h4>EINGABE (POWERSHELL)</h4>
     <div class="syn-grid">${SYNTAX_TOKENS.map((k) => synRow('tokens', k, TOKEN_LABELS[k], S.tokens[k])).join('')}</div>
     <h4>PROMPT</h4>
@@ -478,6 +483,10 @@ function renderSyntax(body) {
     if (t.id === 'synOn') { S.enabled = t.checked; return refresh(); }
     if (t.id === 'synPrompt') { S.colorPrompt = t.checked; return refresh(); }
     if (t.id === 'synGit') { S.git = t.checked; return refresh(); }
+    S.complete = S.complete || {};
+    if (t.id === 'cmpMode') { S.complete.mode = t.value; return refresh(); }
+    if (t.id === 'cmpPredict') { S.complete.predict = t.value; return refresh(); }
+    if (t.id === 'cmpCase') { S.complete.ignoreCase = t.checked; return refresh(); }
     const row = t.closest('.syn-row');
     if (!row) return;
     const spec = S[row.dataset.g][row.dataset.k];
