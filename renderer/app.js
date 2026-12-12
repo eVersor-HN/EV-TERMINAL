@@ -163,7 +163,7 @@ function snapNode(n) {
   const p = panes.get(n.id);
   if (p && p.opened && p.dirty && (p.touched || p.restoredFrom == null)) { p.cache = p.ser.serialize({ scrollback: SCROLLBACK_SAVE }); p.dirty = false; }
   const buffer = p ? (p.restoredFrom != null && !p.touched ? p.restoredFrom : p.cache) : n.buffer;
-  return { type: 'pane', id: n.id, shellId: n.shellId, cwd: n.cwd, buffer };
+  return { type: 'pane', id: n.id, shellId: n.shellId, cwd: n.cwd, noDim: !!n.noDim, buffer };
 }
 function snapshot() {
   return {
@@ -298,7 +298,18 @@ function createPane(node, tab) {
   grip.draggable = true;
   grip.title = 'Pane ziehen: an einen Rand, auf einen Tab oder in die leere Tab-Leiste';
   grip.textContent = '⠿';
-  el.append(xt, grip);
+  // per-pane "keep lit": never dimmed, even when inactive
+  const pin = document.createElement('button');
+  pin.className = 'pane-pin';
+  pin.textContent = '◉';
+  const syncPin = () => {
+    el.classList.toggle('keep-lit', !!node.noDim);
+    pin.title = node.noDim ? 'Immer hell – klicken, um wieder mitzudimmen' : 'Nie dimmen (immer hell lassen)';
+  };
+  syncPin();
+  pin.addEventListener('mousedown', (e) => e.stopPropagation());
+  pin.addEventListener('click', (e) => { e.stopPropagation(); node.noDim = !node.noDim; syncPin(); saveSoon(); });
+  el.append(xt, grip, pin);
 
   const term = new Terminal({
     fontFamily: fontStack(),

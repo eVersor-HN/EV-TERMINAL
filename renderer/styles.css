@@ -132,7 +132,7 @@ body.scan::after { content: ''; position: fixed; inset: 0; pointer-events: none;
 .tab-host.multi .pane.focused::before { content: ''; position: absolute; top: 0; left: 0; width: 14px; height: 2px;
   background: var(--accent); pointer-events: none; }
 .tab-host.multi .pane > .xt { transition: opacity .15s; }
-.tab-host.multi .pane:not(.focused) > .xt { opacity: var(--pane-dim, .78); }
+.tab-host.multi .pane:not(.focused):not(.keep-lit) > .xt { opacity: var(--pane-dim, .78); }
 
 body.resizing .xterm { pointer-events: none; }
 body.resize-x, body.resize-x * { cursor: col-resize !important; }
@@ -324,3 +324,11 @@ body.dnd .xterm { pointer-events: none; }
 .tab.drop-into, .sess.drop-into { outline: 1px dashed var(--accent); outline-offset: -2px; }
 #tabs.drop-into, #sessList.drop-into { outline: 1px dashed var(--accent); outline-offset: -3px; }
 .tab[draggable], .sess[draggable] { -webkit-user-drag: element; }
+
+.pane-pin { position: absolute; top: 4px; right: 30px; z-index: 6; width: 18px; height: 18px; display: grid; place-items: center;
+  color: var(--muted); background: var(--panel); border: 1px solid var(--border); font-size: 10px; padding: 0;
+  opacity: 0; transition: opacity .12s; }
+.tab-host.multi .pane:hover > .pane-pin { opacity: .85; }
+.pane-pin:hover { color: var(--accent); border-color: var(--accent); opacity: 1 !important; }
+.tab-host.multi .pane.keep-lit > .pane-pin { opacity: .9; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+body.dnd .pane-pin { opacity: 0 !important; }

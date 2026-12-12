@@ -81,7 +81,8 @@ WORKFLOW
   (Ctrl+Shift+E), as deep as you like.
 - Drag dividers to resize, double-click a divider for 50/50.
 - Alt+Arrow moves focus between panes; the active pane is marked subtly, and
-  inactive panes can be dimmed anywhere from 0 to 100 %.
+  inactive panes can be dimmed anywhere from 0 to 100 % — pin single panes with
+  ◉ to keep them lit.
 - PowerShell 7, Windows PowerShell, CMD, Git Bash and WSL — whatever is
   installed.
 - Drag & drop layout: reorder tabs and sessions, drag a tab onto a pane edge to

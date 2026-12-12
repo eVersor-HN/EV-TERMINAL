@@ -20,7 +20,8 @@ NEW
   console, VS Code). Its visible text, title and folder come over as a new session; optionally the
   original is closed. Running programs can't be moved between terminals.
 - Dim inactive panes from 0 % (off) to 100 % (hidden) to focus on the active one
-  (⚙ CONFIG → DISPLAY).
+  (⚙ CONFIG → DISPLAY). Single panes can be pinned to stay lit with the ◉ button on hover, e.g. to
+  keep two panes in view while the rest are dimmed.
 - Drop a folder on the window to open a session there; drop files to paste their quoted paths;
   drop text to paste it.
 
