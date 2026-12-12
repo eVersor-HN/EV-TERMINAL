@@ -50,6 +50,9 @@ const LOOK_DEFAULTS = {
   importedFonts: {},        // file -> family name
 };
 state.look = { ...LOOK_DEFAULTS };
+// animated background effect (renderer/fx.js); colors null = follow the active theme
+const FX_DEFAULTS = { id: null, opacity: 0.35, speed: 1, density: 1, color1: null, color2: null, fps: 30 };
+state.fx = { ...FX_DEFAULTS };
 
 /*
  * Syntax colors. A color ref is an ANSI name (follows the theme's terminal palette),
@@ -211,7 +214,7 @@ function applyTheme(key) {
 
 function termTheme(t) {
   const tt = { ...t.term };
-  if (state.look.wallpaper) tt.background = '#00000000';
+  if (state.look.wallpaper || fxActive()) tt.background = '#00000000';
   return tt;
 }
 
@@ -232,6 +235,7 @@ function applyLook(draft) {
   if (applyLook.zoom !== L.uiScale) { applyLook.zoom = L.uiScale; nx.setZoom(L.uiScale); }
   $('#themeName').textContent = t.label;
   applyWall(t);
+  fxApply();
   pushSyntax(t);
   const tt = termTheme(t);
   for (const p of panes.values()) {
@@ -969,6 +973,7 @@ function migrate(saved) {
       for (const [k, t] of Object.entries(saved.customThemes)) state.customThemes[k] = normalizeTheme(t);
     }
     state.look = { ...LOOK_DEFAULTS, ...(saved.look || {}) };
+    state.fx = { ...FX_DEFAULTS, ...(saved.fx || {}) };
     if (saved.syntax) {
       const d = syntaxDefaults();
       state.syntax = { ...d, ...saved.syntax, tokens: { ...d.tokens, ...(saved.syntax.tokens || {}) }, prompt: { ...d.prompt, ...(saved.syntax.prompt || {}) }, complete: { ...d.complete, ...(saved.syntax.complete || {}) } };

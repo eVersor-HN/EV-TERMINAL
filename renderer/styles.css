@@ -332,3 +332,15 @@ body.dnd .xterm { pointer-events: none; }
 .pane-pin:hover { color: var(--accent); border-color: var(--accent); opacity: 1 !important; }
 .tab-host.multi .pane.keep-lit > .pane-pin { opacity: .9; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 body.dnd .pane-pin { opacity: 0 !important; }
+
+/* animated background effect */
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; transition: opacity .2s; }
+body.fx-on .xterm .xterm-viewport { background-color: transparent !important; }
+.fx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fx-card { border: 1px solid var(--border); padding: 9px 10px; cursor: pointer; display: grid; gap: 3px; background: var(--bg); }
+.fx-card b { letter-spacing: .14em; font-size: 10.5px; }
+.fx-card span { color: var(--muted); font-size: 10px; line-height: 1.35; }
+.fx-card:hover { border-color: var(--accent); }
+.fx-card.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fx-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.fx-cols.off { opacity: .4; }

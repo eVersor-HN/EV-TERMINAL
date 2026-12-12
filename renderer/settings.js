@@ -24,7 +24,7 @@ const hex6 = (c) => {
 
 /* ====================== drawer ====================== */
 const S = { open: false, section: 'themes', draft: null, draftKey: null };
-const SECTIONS = { themes: 'THEMES', editor: 'EDITOR', syntax: 'SYNTAX', wallpaper: 'WALLPAPER', display: 'DISPLAY' };
+const SECTIONS = { themes: 'THEMES', editor: 'EDITOR', syntax: 'SYNTAX', fx: 'FX', wallpaper: 'WALLPAPER', display: 'DISPLAY' };
 
 (function buildSettings() {
   const el = document.createElement('aside');
@@ -72,7 +72,7 @@ function showSection(name) {
   document.querySelectorAll('#settings [data-st]').forEach((b) => b.classList.toggle('active', b.dataset.st === name));
   const body = $('#settings .st-body');
   body.scrollTop = 0;
-  ({ themes: renderThemes, editor: renderEditor, syntax: renderSyntax, wallpaper: renderWall, display: renderDisplay })[name](body);
+  ({ themes: renderThemes, editor: renderEditor, syntax: renderSyntax, fx: renderFx, wallpaper: renderWall, display: renderDisplay })[name](body);
 }
 
 /* ====================== THEMES ====================== */
@@ -500,5 +500,58 @@ function renderSyntax(body) {
     else if (f === 'i') spec.i = t.checked ? 1 : 0;
     row.querySelector('.syn-sw').style.background = refHex(spec.c, currentTheme());
     refresh();
+  };
+}
+
+/* ====================== FX (animated backgrounds) ====================== */
+function renderFx(body) {
+  const F = state.fx, th = currentTheme();
+  const themeCols = !F.color1 && !F.color2;
+  body.innerHTML = `
+    <div class="ed-note">Animierte Hintergründe – nur im Terminalbereich, hinter dem Text. Farben folgen dem aktiven Theme, solange keine eigenen gesetzt sind. Läuft nicht, während das Fenster minimiert ist.</div>
+    <h4>EFFEKT</h4>
+    <div class="fx-grid">
+      <div class="fx-card ${!F.id ? 'sel' : ''}" data-fx=""><b>NONE</b><span>Kein Effekt</span></div>
+      ${Object.entries(window.FX).map(([k, e]) => `<div class="fx-card ${F.id === k ? 'sel' : ''}" data-fx="${k}"><b>${esc(e.label)}</b><span>${esc(e.desc)}</span></div>`).join('')}
+    </div>
+    <h4>REGLER</h4>
+    <div class="ctl"><label>SICHTBARKEIT</label><input type="range" id="fxOp" min="0" max="100" value="${Math.round(F.opacity * 100)}"><code id="fxOpV">${Math.round(F.opacity * 100)}%</code></div>
+    <div class="ctl"><label>TEMPO</label><input type="range" id="fxSp" min="10" max="300" step="5" value="${Math.round(F.speed * 100)}"><code id="fxSpV">${Math.round(F.speed * 100)}%</code></div>
+    <div class="ctl"><label>DICHTE</label><input type="range" id="fxDe" min="25" max="200" step="5" value="${Math.round(F.density * 100)}"><code id="fxDeV">${Math.round(F.density * 100)}%</code></div>
+    <div class="ctl"><label>BILDRATE</label>${select('fxFps', [['24', '24 FPS (SPARSAM)'], ['30', '30 FPS'], ['60', '60 FPS (FLÜSSIG)']], String(F.fps || 30))}</div>
+    <h4>FARBEN</h4>
+    <div class="ctl"><label>THEME-FARBEN NUTZEN</label><input type="checkbox" id="fxTheme" ${themeCols ? 'checked' : ''}></div>
+    <div class="fx-cols ${themeCols ? 'off' : ''}">
+      <label class="cf"><input type="color" id="fxC1" value="${hex6(F.color1 || th.ui.accent)}"><span>FARBE 1</span><code>${hex6(F.color1 || th.ui.accent)}</code></label>
+      <label class="cf"><input type="color" id="fxC2" value="${hex6(F.color2 || th.ui.accent2)}"><span>FARBE 2</span><code>${hex6(F.color2 || th.ui.accent2)}</code></label>
+    </div>`;
+  body.onclick = (e) => {
+    const card = e.target.closest('[data-fx]');
+    if (!card) return;
+    F.id = card.dataset.fx || null;
+    if (F.id && F.opacity === 0) F.opacity = 0.35;
+    applyLook(); saveSoon();
+    body.querySelectorAll('.fx-card').forEach((c) => c.classList.toggle('sel', c === card));
+  };
+  body.oninput = (e) => {
+    const t = e.target;
+    switch (t.id) {
+      case 'fxOp': F.opacity = t.value / 100; $('#fxOpV').textContent = t.value + '%'; break;
+      case 'fxSp': F.speed = t.value / 100; $('#fxSpV').textContent = t.value + '%'; break;
+      case 'fxDe': F.density = t.value / 100; $('#fxDeV').textContent = t.value + '%'; break;
+      case 'fxFps': F.fps = +t.value; break;
+      case 'fxTheme':
+        if (t.checked) { F.color1 = F.color2 = null; } else { F.color1 = $('#fxC1').value; F.color2 = $('#fxC2').value; }
+        body.querySelector('.fx-cols').classList.toggle('off', t.checked);
+        break;
+      case 'fxC1': case 'fxC2':
+        $('#fxTheme').checked = false;
+        body.querySelector('.fx-cols').classList.remove('off');
+        F.color1 = $('#fxC1').value; F.color2 = $('#fxC2').value;
+        t.parentElement.querySelector('code').textContent = t.value;
+        break;
+      default: return;
+    }
+    applyLook(); saveSoon();
   };
 }

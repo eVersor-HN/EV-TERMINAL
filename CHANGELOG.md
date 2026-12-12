@@ -4,6 +4,18 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.4.0 — 2026-12-12
+
+NEW
+
+- 20 animated background effects (⚙ CONFIG → FX): Neuro-Links, Glitch, Data Rain, Scan Sweep,
+  Hex Grid, Horizon Grid, Radar, Circuit, Embers, Warp, Static, Oscilloscope, Orbits, Helix,
+  Pulse Rings, Binary Stream, Data Packets, Laser Grid, Equalizer, Aurora.
+- Visibility, speed, density and frame rate are adjustable. Colors follow the active theme by
+  default and can be overridden.
+- Effects run only inside the terminal area, behind the text, and pause while the window is
+  minimized.
+
 ## 1.3.0 — 2026-12-12
 
 NEW
