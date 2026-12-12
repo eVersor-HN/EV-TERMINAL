@@ -1,0 +1,37 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('nx', {
+  shells: () => ipcRenderer.invoke('shells'),
+  create: (opts) => ipcRenderer.invoke('pty:create', opts),
+  write: (id, d) => ipcRenderer.send('pty:write', id, d),
+  resize: (id, c, r) => ipcRenderer.send('pty:resize', id, c, r),
+  kill: (id) => ipcRenderer.invoke('pty:kill', id),
+  onData: (cb) => ipcRenderer.on('pty:data', (_e, id, d) => cb(id, d)),
+  onExit: (cb) => ipcRenderer.on('pty:exit', (_e, id, code) => cb(id, code)),
+
+  loadState: () => ipcRenderer.invoke('state:load'),
+  saveState: (s) => ipcRenderer.invoke('state:save', s),
+  archive: (id, name, content) => ipcRenderer.invoke('archive:write', id, name, content),
+
+  fontPick: () => ipcRenderer.invoke('font:pick'),
+  fontList: () => ipcRenderer.invoke('font:list'),
+  fontDelete: (n) => ipcRenderer.invoke('font:delete', n),
+  setZoom: (f) => ipcRenderer.send('ui:zoom', f),
+
+  wallPick: () => ipcRenderer.invoke('wall:pick'),
+  wallList: () => ipcRenderer.invoke('wall:list'),
+  wallDelete: (n) => ipcRenderer.invoke('wall:delete', n),
+
+  clipRead: () => ipcRenderer.invoke('clip:read'),
+  clipWrite: (t) => ipcRenderer.send('clip:write', t),
+  openExternal: (u) => ipcRenderer.send('open-external', u),
+  openDataDir: () => ipcRenderer.send('open-data-dir'),
+
+  minimize: () => ipcRenderer.send('win:minimize'),
+  maximize: () => ipcRenderer.send('win:maximize'),
+  close: () => ipcRenderer.send('win:close'),
+  onMaximized: (cb) => ipcRenderer.on('win:maximized', (_e, v) => cb(v)),
+  onRequestClose: (cb) => ipcRenderer.on('app:request-close', () => cb()),
+  closeConfirmed: () => ipcRenderer.send('app:close-confirmed'),
+});

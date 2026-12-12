@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: nxwall:; font-src 'self' data: nxfont:">
+  <title>Terminal</title>
+  <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="titlebar">
+    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.1</span></div>
+    <div class="drag"></div>
+    <button id="themeBtn" class="tb-btn" title="Theme wechseln">THEME: <span id="themeName"></span> ▾</button>
+    <button id="cfgBtn" class="tb-btn" title="Einstellungen (Ctrl+,)">⚙ CONFIG</button>
+    <div class="win-ctl">
+      <button id="wMin" title="Minimieren">&#x2013;</button>
+      <button id="wMax" title="Maximieren">&#x25A1;</button>
+      <button id="wClose" class="danger" title="Beenden">&#x2715;</button>
+    </div>
+  </header>
+
+  <main id="layout">
+    <aside id="sidebar">
+      <div class="sb-head">
+        <span class="label">SESSIONS</span>
+        <span id="sessCount" class="count">00</span>
+      </div>
+      <ul id="sessList"></ul>
+      <div class="sb-foot">
+        <div class="new-row">
+          <button id="newBtn" class="btn-primary">+ NEW SESSION</button>
+          <button id="newMenuBtn" class="btn-primary narrow" title="Shell wählen">▾</button>
+        </div>
+        <button id="archiveBtn" class="btn-ghost">OPEN ARCHIVE / DATA</button>
+      </div>
+    </aside>
+    <div id="splitter"></div>
+    <section id="workspace">
+      <div id="tabbar">
+        <nav id="tabs"></nav>
+        <div id="paneTools">
+          <button id="splitRight" title="Nebeneinander teilen (Ctrl+Shift+D)"><span class="ico ico-row"></span>SPLIT</button>
+          <button id="splitDown" title="Untereinander teilen (Ctrl+Shift+E)"><span class="ico ico-col"></span>SPLIT</button>
+          <button id="closePane" class="hidden" title="Aktives Pane beenden (Ctrl+Shift+W)">⏻ PANE</button>
+        </div>
+      </div>
+      <div id="terminals"><div id="wall" class="hidden"><div class="wall-img"></div></div></div>
+    </section>
+  </main>
+
+  <footer id="statusbar">
+    <span id="stState" class="st-state">● ONLINE</span>
+    <span id="stShell"></span>
+    <span id="stCwd" class="grow"></span>
+    <span id="stSize"></span>
+    <span id="stClock"></span>
+  </footer>
+
+  <div id="menu" class="menu hidden"></div>
+  <div id="modal" class="modal hidden">
+    <div class="dialog">
+      <div class="dlg-head"><span class="dlg-mark">!</span><span id="dlgTitle"></span></div>
+      <div id="dlgBody" class="dlg-body"></div>
+      <div class="dlg-actions">
+        <button id="dlgCancel" class="btn-ghost">CANCEL [ESC]</button>
+        <button id="dlgOk" class="btn-danger">CONFIRM</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="../node_modules/@xterm/addon-serialize/lib/addon-serialize.js"></script>
+  <script src="../node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+  <script src="themes.js"></script>
+  <script src="app.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

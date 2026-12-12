@@ -1,0 +1,75 @@
+{
+  "name": "terminal",
+  "version": "1.1.0",
+  "description": "Minimalist cyberpunk/corpo terminal for Windows: persistent sessions, split panes, 30 themes, theme editor, wallpapers and accident-proof tabs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "electron build/make-icon.js",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "keywords": [
+    "terminal",
+    "electron",
+    "xterm",
+    "cyberpunk",
+    "windows"
+  ],
+  "author": "eVersor-HN",
+  "license": "GPL-3.0-only",
+  "type": "commonjs",
+  "dependencies": {
+    "@lydell/node-pty": "^1.2.0-beta.18",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-serialize": "^0.14.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0"
+  },
+  "productName": "Terminal",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.terminal.desktop",
+    "productName": "Terminal",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asarUnpack": [
+      "node_modules/@lydell/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Terminal",
+      "artifactName": "Terminal-v${version}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Terminal-v${version}-portable.${ext}"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eVersor-HN/TERMINAL.git"
+  },
+  "homepage": "https://github.com/eVersor-HN/TERMINAL"
+}

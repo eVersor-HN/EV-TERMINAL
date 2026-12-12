@@ -1,0 +1,874 @@
+'use strict';
+/* global nx, Terminal, FitAddon, SerializeAddon, WebLinksAddon, THEMES, THEME_HELPERS, WALL_PRESETS */
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const SCROLLBACK_SAVE = 3000;
+
+/*
+ * Model
+ *   tab  = { id, name, created, focusPane, layout }
+ *   node = { type:'pane', id, shellId, cwd }
+ *        | { type:'split', dir:'row'|'col', ratio, a:node, b:node }
+ *   'row' = side by side (vertical divider) · 'col' = stacked (horizontal divider)
+ */
+const state = {
+  version: 2,
+  tabs: [],
+  activeId: null,
+  theme: 'cyberpunk',
+  fontSize: 14,
+  sidebarWidth: 260,
+  counter: 0,
+  defaultShell: null,
+  customThemes: {},
+  look: {},
+};
+const LOOK_DEFAULTS = {
+  wallpaper: null,          // null | { kind:'image', name } | { kind:'preset', id }
+  wallTint: 0.65,           // 0 = pure wallpaper … 1 = solid theme background
+  wallBlur: 0,
+  wallFit: 'cover',         // cover | contain | tile | center
+  wallScope: 'terminal',    // terminal | window
+  fontFamily: 'Cascadia Mono',
+  lineHeight: 1.15,
+  cursorStyle: 'bar',
+  cursorBlink: true,
+  scan: 'theme',            // theme | on | off
+  glow: 'theme',            // theme | on | off
+  paneDim: true,
+  fontWeight: 'normal',      // terminal text weight
+  fontWeightBold: 'bold',
+  letterSpacing: 0,
+  uiFont: 'Cascadia Mono',  // interface font
+  uiScale: 1,               // whole-window zoom
+  importedFonts: {},        // file -> family name
+};
+state.look = { ...LOOK_DEFAULTS };
+const panes = new Map();     // paneId -> runtime { node, tabId, el, xt, term, fit, ser, opened, alive, spawning, dirty, cache }
+const hosts = new Map();     // tabId  -> host element
+const activity = new Set();  // tabIds with unseen output
+let shells = [];
+let modalOpen = false;
+
+const tabById = (id) => state.tabs.find((t) => t.id === id);
+const activeTab = () => tabById(state.activeId);
+const shellOf = (id) => shells.find((s) => s.id === id) || shells[0] || { short: '?', label: '?' };
+
+/* ====================== tree helpers ====================== */
+function paneNodes(n, out = []) {
+  if (!n) return out;
+  if (n.type === 'pane') out.push(n); else { paneNodes(n.a, out); paneNodes(n.b, out); }
+  return out;
+}
+function replaceNode(n, id, repl) {
+  if (n.type === 'pane') return n.id === id ? repl : n;
+  n.a = replaceNode(n.a, id, repl);
+  n.b = replaceNode(n.b, id, repl);
+  return n;
+}
+function removeNode(n, id) {
+  if (n.type === 'pane') return n;
+  if (n.a.type === 'pane' && n.a.id === id) return n.b;
+  if (n.b.type === 'pane' && n.b.id === id) return n.a;
+  n.a = removeNode(n.a, id);
+  n.b = removeNode(n.b, id);
+  return n;
+}
+function focusedNode(tab) {
+  const list = paneNodes(tab.layout);
+  return list.find((p) => p.id === tab.focusPane) || list[0];
+}
+
+/* ====================== persistence ====================== */
+function snapNode(n) {
+  if (n.type === 'split') return { type: 'split', dir: n.dir, ratio: n.ratio, a: snapNode(n.a), b: snapNode(n.b) };
+  const p = panes.get(n.id);
+  if (p && p.opened && p.dirty && (p.touched || p.restoredFrom == null)) { p.cache = p.ser.serialize({ scrollback: SCROLLBACK_SAVE }); p.dirty = false; }
+  const buffer = p ? (p.restoredFrom != null && !p.touched ? p.restoredFrom : p.cache) : n.buffer;
+  return { type: 'pane', id: n.id, shellId: n.shellId, cwd: n.cwd, buffer };
+}
+function snapshot() {
+  return {
+    ...state,
+    tabs: state.tabs.map((t) => ({ id: t.id, name: t.name, created: t.created, focusPane: t.focusPane, layout: snapNode(t.layout) })),
+  };
+}
+let saveBusy = false;
+async function save() {
+  if (saveBusy) return;
+  saveBusy = true;
+  try { await nx.saveState(snapshot()); } finally { saveBusy = false; }
+}
+let saveTimer = null;
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); };
+
+/* ====================== themes & look ====================== */
+const allThemes = () => ({ ...THEMES, ...state.customThemes });
+const currentTheme = () => allThemes()[state.theme] || THEMES.cyberpunk;
+const stackOf = (f) => `'${String(f).replace(/['"\;{}]/g, '')}', 'Cascadia Mono', Consolas, monospace`;
+const fontStack = () => stackOf(state.look.fontFamily);
+
+// register fonts the user imported (stored in %APPDATA%\\Terminal\\fonts)
+const loadedFonts = new Set();
+async function loadImportedFonts() {
+  const files = await nx.fontList();
+  await Promise.all(files.map(async (file) => {
+    const family = state.look.importedFonts[file] || file.replace(/\.[^.]+$/, '');
+    const key = file + '|' + family;
+    if (loadedFonts.has(key)) return;
+    try {
+      const ff = new FontFace(family, `url("nxfont://${encodeURIComponent(file)}")`);
+      document.fonts.add(await ff.load());
+      loadedFonts.add(key);
+    } catch (e) { console.warn('font load failed', file, e); }
+  }));
+}
+
+function applyTheme(key) {
+  state.theme = allThemes()[key] ? key : 'cyberpunk';
+  applyLook();
+}
+
+function termTheme(t) {
+  const tt = { ...t.term };
+  if (state.look.wallpaper) tt.background = '#00000000';
+  return tt;
+}
+
+// apply theme (or an editor draft for live preview) + all look settings
+function applyLook(draft) {
+  const t = draft || currentTheme();
+  const L = state.look;
+  const r = document.documentElement.style;
+  for (const k of THEME_HELPERS.UI_KEYS) r.setProperty('--' + k, t.ui[k]);
+  const themeGlow = t.ui.glow && t.ui.glow !== 'none';
+  const glow = L.glow === 'on' || (L.glow === 'theme' && themeGlow);
+  r.setProperty('--glow', glow ? `0 0 12px ${THEME_HELPERS.hexA(t.ui.accent, 0.35)}` : 'none');
+  document.body.classList.toggle('scan', L.scan === 'on' || (L.scan === 'theme' && !!t.ui.scan));
+  document.body.classList.toggle('nodim', !L.paneDim);
+  r.setProperty('--mono', stackOf(L.uiFont));
+  if (applyLook.zoom !== L.uiScale) { applyLook.zoom = L.uiScale; nx.setZoom(L.uiScale); }
+  $('#themeName').textContent = t.label;
+  applyWall(t);
+  const tt = termTheme(t);
+  for (const p of panes.values()) {
+    const o = p.term.options;
+    o.theme = tt;
+    o.fontFamily = fontStack();
+    o.fontSize = state.fontSize;
+    o.lineHeight = L.lineHeight;
+    o.cursorStyle = L.cursorStyle;
+    o.cursorBlink = L.cursorBlink;
+    o.fontWeight = L.fontWeight;
+    o.fontWeightBold = L.fontWeightBold;
+    o.letterSpacing = L.letterSpacing;
+    queueFit(p);
+  }
+}
+
+function applyWall(t) {
+  const L = state.look, wp = L.wallpaper;
+  const w = $('#wall'), img = w.firstElementChild;
+  const on = !!wp;
+  document.body.classList.toggle('has-wall', on);
+  document.body.classList.toggle('wall-window', on && L.wallScope === 'window');
+  (on && L.wallScope === 'window' ? document.body : $('#terminals')).prepend(w);
+  w.classList.toggle('hidden', !on);
+  if (!on) return;
+  if (wp.kind === 'image') {
+    const fit = { cover: 'center / cover no-repeat', contain: 'center / contain no-repeat', tile: 'top left / auto repeat', center: 'center / auto no-repeat' }[L.wallFit] || 'center / cover no-repeat';
+    img.style.background = `url("nxwall://${encodeURIComponent(wp.name)}") ${fit}, ${t.ui.bg}`;
+  } else {
+    const pr = WALL_PRESETS[wp.id];
+    img.style.background = pr ? pr.css(t.ui) : t.ui.bg;
+  }
+  img.style.filter = L.wallBlur > 0 ? `blur(${L.wallBlur}px)` : '';
+  img.style.transform = L.wallBlur > 0 ? 'scale(1.06)' : '';
+  document.documentElement.style.setProperty('--wall-tint', String(L.wallTint));
+}
+
+function focusActive() {
+  const a = activeTab();
+  if (a) panes.get(focusedNode(a).id)?.term.focus();
+}
+
+/* ====================== panes ====================== */
+const elToPane = new WeakMap();
+const fitQueue = new Set();
+let fitRaf = 0;
+function queueFit(p) {
+  fitQueue.add(p);
+  if (!fitRaf) fitRaf = requestAnimationFrame(() => {
+    fitRaf = 0;
+    for (const x of fitQueue) if (x.opened && panes.has(x.node.id)) { try { x.fit.fit(); } catch {} }
+    fitQueue.clear();
+    renderStatus();
+  });
+}
+const ro = new ResizeObserver((entries) => { for (const e of entries) { const p = elToPane.get(e.target); if (p) queueFit(p); } });
+
+function createPane(node, tab) {
+  const el = document.createElement('div');
+  el.className = 'pane';
+  const xt = document.createElement('div');
+  xt.className = 'xt';
+  el.append(xt);
+
+  const term = new Terminal({
+    fontFamily: fontStack(),
+    fontSize: state.fontSize,
+    lineHeight: state.look.lineHeight,
+    cursorBlink: state.look.cursorBlink,
+    cursorStyle: state.look.cursorStyle,
+    fontWeight: state.look.fontWeight,
+    fontWeightBold: state.look.fontWeightBold,
+    letterSpacing: state.look.letterSpacing,
+    scrollback: 10000,
+    allowProposedApi: true,
+    allowTransparency: true,
+    windowsPty: { backend: 'conpty' },
+    theme: termTheme(currentTheme()),
+  });
+  const fit = new FitAddon.FitAddon();
+  const ser = new SerializeAddon.SerializeAddon();
+  term.loadAddon(fit);
+  term.loadAddon(ser);
+  term.loadAddon(new WebLinksAddon.WebLinksAddon((_e, uri) => nx.openExternal(uri)));
+
+  const p = { node, tabId: tab.id, el, xt, term, fit, ser, opened: false, alive: false, spawning: false, dirty: false, cache: node.buffer || '' };
+  panes.set(node.id, p);
+  elToPane.set(el, p);
+
+  term.onData((d) => {
+    if (!/^\x1b\[(\d+;\d+R|[IO]|[?>][\d;]*c)$/.test(d)) p.touched = true;   // ignore terminal auto-replies
+    if (p.alive || p.spawning) nx.write(node.id, d);
+    else if (d === '\r') spawn(node.id);
+  });
+  term.onResize(({ cols, rows }) => { if (p.alive) nx.resize(node.id, cols, rows); });
+
+  // cwd tracking: OSC 9;9;"path" and OSC 7 file://host/path
+  term.parser.registerOscHandler(9, (data) => {
+    if (!data.startsWith('9;')) return false;
+    setCwd(node.id, data.slice(2).replace(/^"|"$/g, ''));
+    return true;
+  });
+  term.parser.registerOscHandler(7, (data) => {
+    try { const u = new URL(data); setCwd(node.id, decodeURIComponent(u.pathname).replace(/^\/([A-Za-z]:)/, '$1')); } catch {}
+    return true;
+  });
+
+  term.attachCustomKeyEventHandler((ev) => handleKey(ev, p));
+  term.textarea?.addEventListener('focus', () => focusPane(p.tabId, node.id, false));
+  el.addEventListener('mousedown', () => focusPane(p.tabId, node.id, false));
+  el.addEventListener('contextmenu', async (e) => {
+    e.preventDefault();
+    if (term.hasSelection()) { nx.clipWrite(term.getSelection()); term.clearSelection(); }
+    else { const t = await nx.clipRead(); if (t) term.paste(t); }
+  });
+  return p;
+}
+
+// open xterm into its (now laid out) element, restore buffer, start shell
+async function openPane(id, restore) {
+  const p = panes.get(id);
+  if (!p || p.opened) return;
+  p.term.open(p.xt);
+  p.term.textarea?.addEventListener('focus', () => focusPane(p.tabId, id, false));
+  p.opened = true;
+  ro.observe(p.el);
+  try { p.fit.fit(); } catch {}
+  if (restore && p.cache) {
+    p.restoredFrom = p.cache;
+    p.term.write(p.cache);
+    const when = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    p.term.write(`\r\n\x1b[0m\x1b[2m── RESTORED · ${when} ──\x1b[0m\r\n`);
+  }
+  delete p.node.buffer;
+  await spawn(id);
+}
+
+async function spawn(id) {
+  const p = panes.get(id);
+  if (!p || p.spawning) return;
+  try { p.fit.fit(); } catch {}
+  p.spawning = true;
+  const res = await nx.create({ id, shellId: p.node.shellId, cwd: p.node.cwd, cols: p.term.cols, rows: p.term.rows });
+  p.spawning = false;
+  if (!panes.has(id)) { nx.kill(id); return; }
+  if (res.error) {
+    p.term.write(`\r\n\x1b[38;5;203m[ SPAWN FAILED ] ${res.error}\x1b[0m\r\n\x1b[2mENTER = retry\x1b[0m\r\n`);
+    return;
+  }
+  p.node.shellId = res.shellId;
+  p.alive = true;
+  render();
+}
+
+async function destroyPane(id, label) {
+  const p = panes.get(id);
+  if (!p) return;
+  if (p.opened) await nx.archive(id, label, p.ser.serialize());
+  await nx.kill(id);
+  ro.unobserve(p.el);
+  panes.delete(id);
+  p.term.dispose();
+  p.el.remove();
+}
+
+function setCwd(id, cwd) {
+  const p = panes.get(id);
+  if (!p || !cwd || p.node.cwd === cwd) return;
+  p.node.cwd = cwd;
+  renderSidebar();
+  renderStatus();
+  saveSoon();
+}
+
+/* ====================== layout ====================== */
+function buildNode(node, tab) {
+  if (node.type === 'pane') return panes.get(node.id).el;
+  const wrap = document.createElement('div');
+  wrap.className = 'split ' + node.dir;
+  const ca = document.createElement('div');
+  const cb = document.createElement('div');
+  ca.className = cb.className = 'cell';
+  const setFlex = () => { ca.style.flex = `0 0 calc(${(node.ratio * 100).toFixed(3)}% - 2px)`; };
+  setFlex();
+  cb.style.flex = '1 1 0';
+  ca.append(buildNode(node.a, tab));
+  cb.append(buildNode(node.b, tab));
+
+  const d = document.createElement('div');
+  d.className = 'divider';
+  d.title = 'Ziehen = Größe ändern · Doppelklick = 50/50';
+  d.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    const rect = wrap.getBoundingClientRect();
+    document.body.classList.add('resizing', node.dir === 'row' ? 'resize-x' : 'resize-y');
+    d.classList.add('drag');
+    const move = (ev) => {
+      const r = node.dir === 'row' ? (ev.clientX - rect.left) / rect.width : (ev.clientY - rect.top) / rect.height;
+      node.ratio = clamp(r, 0.08, 0.92);
+      setFlex();
+    };
+    const up = () => {
+      document.body.classList.remove('resizing', 'resize-x', 'resize-y');
+      d.classList.remove('drag');
+      removeEventListener('mousemove', move);
+      removeEventListener('mouseup', up);
+      saveSoon();
+      panes.get(focusedNode(tab).id)?.term.focus();
+    };
+    addEventListener('mousemove', move);
+    addEventListener('mouseup', up);
+  });
+  d.addEventListener('dblclick', () => { node.ratio = 0.5; setFlex(); saveSoon(); });
+
+  wrap.append(ca, d, cb);
+  return wrap;
+}
+
+function renderLayout(tab) {
+  let host = hosts.get(tab.id);
+  if (!host) {
+    host = document.createElement('div');
+    host.className = 'tab-host';
+    $('#terminals').append(host);
+    hosts.set(tab.id, host);
+  }
+  host.replaceChildren(buildNode(tab.layout, tab));
+  host.classList.toggle('multi', paneNodes(tab.layout).length > 1);
+  markFocused(tab);
+}
+
+function markFocused(tab) {
+  const f = focusedNode(tab);
+  for (const n of paneNodes(tab.layout)) panes.get(n.id)?.el.classList.toggle('focused', n === f);
+}
+
+function focusPane(tabId, paneId, takeFocus = true) {
+  const tab = tabById(tabId);
+  if (!tab) return;
+  if (state.activeId !== tabId) activateTab(tabId);
+  if (tab.focusPane !== paneId) {
+    tab.focusPane = paneId;
+    markFocused(tab);
+    renderSidebar();
+    renderStatus();
+    saveSoon();
+  }
+  if (takeFocus) panes.get(paneId)?.term.focus();
+}
+
+function moveFocus(dir) {
+  const tab = activeTab();
+  if (!tab) return false;
+  const list = paneNodes(tab.layout);
+  if (list.length < 2) return false;
+  const cur = panes.get(focusedNode(tab).id).el.getBoundingClientRect();
+  const cx = cur.left + cur.width / 2, cy = cur.top + cur.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const n of list) {
+    const r = panes.get(n.id).el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const ok = { left: r.right <= cur.left + 2, right: r.left >= cur.right - 2, up: r.bottom <= cur.top + 2, down: r.top >= cur.bottom - 2 }[dir];
+    if (!ok) continue;
+    const primary = dir === 'left' || dir === 'right' ? Math.abs(x - cx) : Math.abs(y - cy);
+    const secondary = dir === 'left' || dir === 'right' ? Math.abs(y - cy) : Math.abs(x - cx);
+    const score = primary + secondary * 2;
+    if (score < bestScore) { bestScore = score; best = n; }
+  }
+  if (best) focusPane(tab.id, best.id);
+  return true;
+}
+
+/* ====================== tabs ====================== */
+async function openTab(tab, restore) {
+  if (!state.tabs.includes(tab)) state.tabs.push(tab);
+  for (const n of paneNodes(tab.layout)) createPane(n, tab);
+  renderLayout(tab);
+  activateTab(tab.id, true);
+  for (const n of paneNodes(tab.layout)) await openPane(n.id, restore);
+}
+
+async function newTab(shellId) {
+  state.counter++;
+  const prev = activeTab();
+  const pn = {
+    type: 'pane',
+    id: uid(),
+    shellId: shellId || state.defaultShell || (shells[0] && shells[0].id),
+    cwd: prev ? focusedNode(prev).cwd : null,
+  };
+  if (shellId) state.defaultShell = shellId;
+  const tab = { id: uid(), name: 'SESSION-' + pad(state.counter), created: Date.now(), focusPane: pn.id, layout: pn };
+  await openTab(tab, false);
+  render();
+  saveSoon();
+}
+
+function activateTab(id, silent) {
+  if (!tabById(id)) return;
+  state.activeId = id;
+  activity.delete(id);
+  for (const [k, h] of hosts) h.classList.toggle('active', k === id);
+  const tab = tabById(id);
+  requestAnimationFrame(() => {
+    for (const n of paneNodes(tab.layout)) { const p = panes.get(n.id); if (p) queueFit(p); }
+    panes.get(focusedNode(tab).id)?.term.focus();
+  });
+  if (!silent) { render(); saveSoon(); }
+}
+
+async function splitPane(dir) {
+  const tab = activeTab();
+  if (!tab || modalOpen) return;
+  const f = focusedNode(tab);
+  const nn = { type: 'pane', id: uid(), shellId: f.shellId, cwd: f.cwd };
+  tab.layout = replaceNode(tab.layout, f.id, { type: 'split', dir, ratio: 0.5, a: f, b: nn });
+  createPane(nn, tab);
+  renderLayout(tab);
+  tab.focusPane = nn.id;
+  markFocused(tab);
+  await openPane(nn.id, false);
+  panes.get(nn.id)?.term.focus();
+  render();
+  saveSoon();
+}
+
+async function closePane(tabId, paneId) {
+  const tab = tabById(tabId);
+  if (!tab) return;
+  const list = paneNodes(tab.layout);
+  if (list.length <= 1) return closeTab(tabId);
+  const idx = list.findIndex((n) => n.id === paneId);
+  const ok = await confirmDialog({
+    title: 'TERMINATE PANE',
+    body: `Pane <b>${idx + 1}/${list.length}</b> in <b>${esc(tab.name)}</b> beenden?` +
+      `<div class="sub">Der Prozess in diesem Pane wird gekillt, sein Verlauf ins Archiv verschoben. Die übrigen Panes laufen weiter.</div>`,
+    ok: 'TERMINATE',
+  });
+  if (!ok) return;
+  await destroyPane(paneId, `${tab.name}-pane${idx + 1}`);
+  tab.layout = removeNode(tab.layout, paneId);
+  const rest = paneNodes(tab.layout);
+  tab.focusPane = rest[Math.min(idx, rest.length - 1)].id;
+  renderLayout(tab);
+  panes.get(tab.focusPane)?.term.focus();
+  render();
+  save();
+}
+
+async function closeTab(id) {
+  const tab = tabById(id);
+  if (!tab) return;
+  const n = paneNodes(tab.layout).length;
+  const ok = await confirmDialog({
+    title: 'TERMINATE SESSION',
+    body: `Session <b>${esc(tab.name)}</b>${n > 1 ? ` mit <b>${n} Panes</b>` : ''} wirklich beenden?` +
+      `<div class="sub">Laufende Prozesse werden gekillt. Der Verlauf wird ins Archiv verschoben und beim nächsten Start nicht wiederhergestellt.</div>`,
+    ok: 'TERMINATE',
+  });
+  if (!ok) return;
+  const list = paneNodes(tab.layout);
+  for (let i = 0; i < list.length; i++) await destroyPane(list[i].id, n > 1 ? `${tab.name}-pane${i + 1}` : tab.name);
+  hosts.get(id)?.remove();
+  hosts.delete(id);
+  activity.delete(id);
+  const idx = state.tabs.indexOf(tab);
+  state.tabs.splice(idx, 1);
+  if (!state.tabs.length) { await newTab(); return; }
+  if (state.activeId === id) activateTab(state.tabs[Math.min(idx, state.tabs.length - 1)].id);
+  render();
+  save();
+}
+
+function cycle(dir) {
+  const i = state.tabs.findIndex((t) => t.id === state.activeId);
+  const n = state.tabs.length;
+  if (n) activateTab(state.tabs[(i + dir + n) % n].id);
+}
+
+function setFontSize(sz) {
+  state.fontSize = clamp(sz, 9, 28);
+  for (const p of panes.values()) { p.term.options.fontSize = state.fontSize; queueFit(p); }
+  saveSoon();
+}
+
+/* ====================== keyboard ====================== */
+function handleKey(ev, p) {
+  if (ev.type !== 'keydown') return true;
+  if (modalOpen) return false;
+  const term = p.term;
+  const k = ev.key.toLowerCase();
+  if (ev.ctrlKey && !ev.altKey) {
+    if (ev.shiftKey && k === 'c') { if (term.hasSelection()) nx.clipWrite(term.getSelection()); return false; }
+    if (ev.shiftKey && k === 'v') { nx.clipRead().then((t) => t && term.paste(t)); return false; }
+    if (!ev.shiftKey && k === 'c' && term.hasSelection()) { nx.clipWrite(term.getSelection()); term.clearSelection(); return false; }
+    if (!ev.shiftKey && k === 'v') { ev.preventDefault(); nx.clipRead().then((t) => t && term.paste(t)); return false; }
+  }
+  if (appShortcut(ev)) { ev.preventDefault(); return false; }
+  return true;
+}
+
+function appShortcut(ev) {
+  const k = ev.key.toLowerCase();
+  // Alt+Arrow: move focus between panes (only when the tab is split)
+  if (ev.altKey && !ev.ctrlKey && !ev.shiftKey && k.startsWith('arrow')) return moveFocus(k.slice(5));
+  if (!ev.ctrlKey || ev.altKey) return false;
+  const tab = activeTab();
+  if (ev.shiftKey && k === 't') { newTab(); return true; }
+  if (ev.shiftKey && k === 'd') { splitPane('row'); return true; }
+  if (ev.shiftKey && k === 'e') { splitPane('col'); return true; }
+  if (ev.shiftKey && k === 'w') { if (tab) closePane(tab.id, focusedNode(tab).id); return true; }
+  if (k === 'tab') { cycle(ev.shiftKey ? -1 : 1); return true; }
+  if (!ev.shiftKey && (k === '=' || k === '+')) { setFontSize(state.fontSize + 1); return true; }
+  if (!ev.shiftKey && k === '-') { setFontSize(state.fontSize - 1); return true; }
+  if (!ev.shiftKey && k === '0') { setFontSize(14); return true; }
+  if (!ev.shiftKey && k === ',') { openSettings('themes'); return true; }
+  return false;
+}
+window.addEventListener('keydown', (ev) => {
+  if (modalOpen) return;
+  if (ev.target.closest && ev.target.closest('.xterm')) return;   // handled by xterm handler
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+  if (appShortcut(ev)) ev.preventDefault();
+}, true);
+
+/* ====================== rendering ====================== */
+function render() { renderSidebar(); renderTabs(); renderStatus(); renderTools(); }
+
+function tabAlive(tab) { return paneNodes(tab.layout).some((n) => panes.get(n.id)?.alive); }
+
+function renderSidebar() {
+  $('#sessCount').textContent = pad(state.tabs.length);
+  $('#sessList').innerHTML = state.tabs.map((t, i) => {
+    const f = focusedNode(t);
+    const n = paneNodes(t.layout).length;
+    const cls = ['sess', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity'].filter(Boolean).join(' ');
+    return `<li class="${cls}" data-tab="${t.id}">
+      <div class="name"><span class="idx">${pad(i + 1)}</span><span class="nm">${esc(t.name)}</span><span class="dot"></span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>
+      <div class="meta"><bdi>${esc(shellOf(f.shellId).short)} · ${esc(f.cwd || '~')}</bdi></div>
+      <button class="kill" data-kill="${t.id}" title="Session beenden">⏻ KILL</button>
+    </li>`;
+  }).join('');
+}
+
+function renderTabs() {
+  $('#tabs').innerHTML = state.tabs.map((t, i) => {
+    const n = paneNodes(t.layout).length;
+    const cls = ['tab', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity'].filter(Boolean).join(' ');
+    return `<div class="${cls}" data-tab="${t.id}" title="${esc(focusedNode(t).cwd || '')}"><span class="n">${pad(i + 1)}</span><span class="t">${esc(t.name)}</span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
+  }).join('') + `<button class="tab-add" title="Neue Session (Ctrl+Shift+T)">+</button>`;
+  const a = $('#tabs .tab.active');
+  if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function renderTools() {
+  const tab = activeTab();
+  $('#closePane').classList.toggle('hidden', !tab || paneNodes(tab.layout).length < 2);
+}
+
+function renderStatus() {
+  const tab = activeTab();
+  if (!tab) return;
+  const f = focusedNode(tab), p = panes.get(f.id);
+  if (!p) return;
+  const list = paneNodes(tab.layout);
+  const st = $('#stState');
+  st.textContent = p.alive ? '● ONLINE' : '○ TERMINATED';
+  st.classList.toggle('dead', !p.alive);
+  $('#stShell').textContent = shellOf(f.shellId).label.toUpperCase() + (list.length > 1 ? ` · PANE ${list.indexOf(f) + 1}/${list.length}` : '');
+  $('#stCwd').textContent = f.cwd || '';
+  $('#stSize').textContent = `${p.term.cols}×${p.term.rows} · ${state.fontSize}PX`;
+}
+
+function markActivity(tabId) {
+  if (tabId === state.activeId || activity.has(tabId)) return;
+  activity.add(tabId);
+  document.querySelectorAll(`[data-tab="${tabId}"]`).forEach((e) => e.classList.add('activity'));
+}
+
+/* ====================== rename ====================== */
+function startRename(id, host) {
+  const t = tabById(id);
+  if (!t || !host) return;
+  const input = document.createElement('input');
+  input.className = 'rename';
+  input.value = t.name;
+  input.maxLength = 40;
+  host.replaceWith(input);
+  input.focus(); input.select();
+  let done = false;
+  const finish = (commit) => {
+    if (done) return; done = true;
+    if (commit && input.value.trim()) t.name = input.value.trim();
+    render(); saveSoon();
+    const a = activeTab();
+    if (a) panes.get(focusedNode(a).id)?.term.focus();
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); e.stopPropagation(); });
+  input.addEventListener('blur', () => finish(true));
+}
+
+/* ====================== menus ====================== */
+function showMenu(anchor, items) {
+  const menu = $('#menu');
+  menu.innerHTML = items.map((it, i) => `<button data-i="${i}" class="${it.sel ? 'sel' : ''}">${it.html}</button>`).join('');
+  menu.classList.remove('hidden');
+  const b = anchor.getBoundingClientRect();
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.max(6, Math.min(b.left, innerWidth - w - 6)) + 'px';
+  menu.style.top = (b.bottom + h + 4 > innerHeight ? b.top - h - 4 : b.bottom + 4) + 'px';
+  menu.onclick = (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    hideMenu();
+    items[+btn.dataset.i].run();
+  };
+}
+function hideMenu() { $('#menu').classList.add('hidden'); }
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menu') && !e.target.closest('#themeBtn') && !e.target.closest('#newMenuBtn')) hideMenu(); });
+
+function shellMenu(anchor) {
+  showMenu(anchor, shells.map((s) => ({
+    html: `${esc(s.label.toUpperCase())}<span class="hint">${esc(s.short)}</span>`,
+    sel: s.id === (state.defaultShell || shells[0].id),
+    run: () => newTab(s.id),
+  })));
+}
+
+function themeMenu(anchor) {
+  const items = Object.entries(allThemes()).map(([k, t]) => ({
+    html: `<span class="sw">${[t.ui.bg, t.ui.accent, t.ui.accent2, t.term.foreground].map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(t.label)}${t.custom ? '<span class="hint">CUSTOM</span>' : ''}`,
+    sel: k === state.theme,
+    run: () => { applyTheme(k); saveSoon(); focusActive(); },
+  }));
+  items.push({ html: '⚙ THEMES · EDITOR · WALLPAPER …', run: () => openSettings('themes') });
+  showMenu(anchor, items);
+}
+
+/* ====================== confirm dialog ====================== */
+function confirmDialog({ title, body, ok = 'CONFIRM' }) {
+  return new Promise((resolve) => {
+    if (modalOpen) return resolve(false);
+    modalOpen = true;
+    hideMenu();
+    $('#dlgTitle').textContent = title;
+    $('#dlgBody').innerHTML = body;
+    $('#dlgOk').textContent = ok + ' [Y]';
+    const modal = $('#modal');
+    modal.classList.remove('hidden');
+    $('#dlgCancel').focus();   // safe default: Enter cancels
+    const done = (v) => {
+      modalOpen = false;
+      modal.classList.add('hidden');
+      document.removeEventListener('keydown', onKey, true);
+      $('#dlgOk').onclick = $('#dlgCancel').onclick = modal.onmousedown = null;
+      resolve(v);
+      if (!v) { const a = activeTab(); if (a) panes.get(focusedNode(a).id)?.term.focus(); }
+    };
+    const onKey = (e) => {
+      e.stopPropagation();
+      const k = e.key.toLowerCase();
+      if (k === 'escape' || k === 'n') { e.preventDefault(); done(false); }
+      else if (k === 'y' || k === 'j') { e.preventDefault(); done(true); }
+      else if (k === 'enter') { e.preventDefault(); done(document.activeElement === $('#dlgOk')); }
+      else if (k === 'tab' || k.startsWith('arrow')) {
+        e.preventDefault();
+        (document.activeElement === $('#dlgOk') ? $('#dlgCancel') : $('#dlgOk')).focus();
+      } else e.preventDefault();
+    };
+    document.addEventListener('keydown', onKey, true);
+    $('#dlgOk').onclick = () => done(true);
+    $('#dlgCancel').onclick = () => done(false);
+    modal.onmousedown = (e) => { if (e.target === modal) done(false); };
+  });
+}
+
+/* ====================== wiring ====================== */
+function wire() {
+  $('#sessList').addEventListener('click', (e) => {
+    const kill = e.target.closest('[data-kill]');
+    if (kill) { e.stopPropagation(); closeTab(kill.dataset.kill); return; }
+    const li = e.target.closest('.sess');
+    if (li) activateTab(li.dataset.tab);
+  });
+  $('#sessList').addEventListener('dblclick', (e) => {
+    const li = e.target.closest('.sess');
+    if (li && !e.target.closest('[data-kill]')) startRename(li.dataset.tab, li.querySelector('.nm'));
+  });
+  $('#tabs').addEventListener('click', (e) => {
+    if (e.target.closest('.tab-add')) { newTab(); return; }
+    const t = e.target.closest('.tab');
+    if (t) activateTab(t.dataset.tab);
+  });
+  $('#tabs').addEventListener('dblclick', (e) => {
+    const t = e.target.closest('.tab');
+    if (t) startRename(t.dataset.tab, t.querySelector('.t'));
+  });
+  // middle click on tabs: deliberately does nothing
+  $('#tabs').addEventListener('auxclick', (e) => e.preventDefault());
+  $('#tabs').addEventListener('wheel', (e) => { $('#tabs').scrollLeft += e.deltaY; }, { passive: true });
+
+  $('#splitRight').onclick = () => splitPane('row');
+  $('#splitDown').onclick = () => splitPane('col');
+  $('#closePane').onclick = () => { const t = activeTab(); if (t) closePane(t.id, focusedNode(t).id); };
+
+  $('#newBtn').onclick = () => newTab();
+  $('#newMenuBtn').onclick = (e) => shellMenu(e.currentTarget);
+  $('#archiveBtn').onclick = () => nx.openDataDir();
+  $('#themeBtn').onclick = (e) => themeMenu(e.currentTarget);
+
+  $('#wMin').onclick = () => nx.minimize();
+  $('#wMax').onclick = () => nx.maximize();
+  $('#wClose').onclick = () => nx.close();
+  nx.onMaximized((m) => { $('#wMax').innerHTML = m ? '&#x2750;' : '&#x25A1;'; });
+
+  nx.onRequestClose(async () => {
+    const n = state.tabs.length;
+    const np = state.tabs.reduce((s, t) => s + paneNodes(t.layout).length, 0);
+    const ok = await confirmDialog({
+      title: 'SYSTEM SHUTDOWN',
+      body: `Terminal beenden und <b>${n} Session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} Panes)` : ''} stoppen?` +
+        `<div class="sub">Alle Tabs und Splits inkl. Verlauf und Verzeichnis werden gespeichert und beim nächsten Start wiederhergestellt.</div>`,
+      ok: 'SHUTDOWN',
+    });
+    if (!ok) return;
+    clearTimeout(saveTimer);
+    for (const p of panes.values()) p.dirty = true;
+    await nx.saveState(snapshot());
+    nx.closeConfirmed();
+  });
+
+  nx.onData((id, d) => {
+    const p = panes.get(id);
+    if (!p) return;
+    p.term.write(d);
+    p.dirty = true;
+    markActivity(p.tabId);
+  });
+  nx.onExit((id, code) => {
+    const p = panes.get(id);
+    if (!p) return;
+    p.alive = false;
+    p.dirty = true;
+    p.term.write(`\r\n\x1b[0m\x1b[38;5;203m[ PROCESS TERMINATED · EXIT ${code} ]\x1b[0m \x1b[2mENTER = restart\x1b[0m\r\n`);
+    render();
+    saveSoon();
+  });
+
+  // sidebar splitter
+  const sp = $('#splitter');
+  sp.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    sp.classList.add('drag');
+    document.body.classList.add('resizing', 'resize-x');
+    const move = (ev) => {
+      state.sidebarWidth = clamp(ev.clientX, 170, 480);
+      document.documentElement.style.setProperty('--sbw', state.sidebarWidth + 'px');
+    };
+    const up = () => {
+      sp.classList.remove('drag');
+      document.body.classList.remove('resizing', 'resize-x');
+      removeEventListener('mousemove', move); removeEventListener('mouseup', up);
+      saveSoon();
+    };
+    addEventListener('mousemove', move); addEventListener('mouseup', up);
+  });
+
+  const clock = () => { $('#stClock').textContent = new Date().toLocaleTimeString('de-DE'); };
+  clock(); setInterval(clock, 1000);
+
+  // periodic autosave (crash safety)
+  setInterval(() => { if ([...panes.values()].some((p) => p.dirty)) save(); }, 5000);
+}
+
+/* ====================== boot ====================== */
+function migrate(saved) {
+  if (!saved) return [];
+  if (Array.isArray(saved.tabs)) return saved.tabs;
+  // v1: one terminal per session
+  if (Array.isArray(saved.sessions)) {
+    return saved.sessions.map((s) => ({
+      id: s.id, name: s.name, created: s.created, focusPane: s.id,
+      layout: { type: 'pane', id: s.id, shellId: s.shellId, cwd: s.cwd, buffer: s.buffer },
+    }));
+  }
+  return [];
+}
+
+(async function boot() {
+  wire();
+  shells = await nx.shells();
+  const saved = await nx.loadState();
+  if (saved) {
+    for (const k of ['theme', 'fontSize', 'sidebarWidth', 'counter', 'defaultShell']) if (saved[k] != null) state[k] = saved[k];
+    if (saved.customThemes && typeof saved.customThemes === 'object') {
+      for (const [k, t] of Object.entries(saved.customThemes)) state.customThemes[k] = normalizeTheme(t);
+    }
+    state.look = { ...LOOK_DEFAULTS, ...(saved.look || {}) };
+  }
+  try { await loadImportedFonts(); } catch {}
+  applyTheme(state.theme);
+  document.documentElement.style.setProperty('--sbw', state.sidebarWidth + 'px');
+  try { await document.fonts.load(`${state.fontSize}px ${fontStack()}`); } catch {}
+
+  if (!shells.length) {
+    $('#terminals').innerHTML = '<p style="padding:20px">Keine Shell gefunden.</p>';
+    return;
+  }
+  const list = migrate(saved);
+  if (list.length) {
+    for (const t of list) await openTab(t, true);
+    activateTab(list.some((t) => t.id === saved.activeId) ? saved.activeId : state.tabs[0].id);
+  } else {
+    await newTab();
+  }
+  render();
+})();

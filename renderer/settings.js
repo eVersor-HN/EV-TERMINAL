@@ -1,0 +1,400 @@
+'use strict';
+/* global stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
+          saveSoon, confirmDialog, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
+
+/* ====================== theme sanitizing (custom + imported) ====================== */
+const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+function normalizeTheme(src) {
+  const base = THEMES.cyberpunk;
+  const o = src && typeof src === 'object' ? src : {};
+  const col = (v, fb) => (typeof v === 'string' && COLOR_RE.test(v.trim()) ? v.trim() : fb);
+  const ui = {}, term = {};
+  for (const k of THEME_HELPERS.UI_KEYS) ui[k] = col(o.ui && o.ui[k], base.ui[k]);
+  ui.glow = o.ui && o.ui.glow && o.ui.glow !== 'none' ? `0 0 12px ${THEME_HELPERS.hexA(ui.accent, 0.35)}` : 'none';
+  ui.scan = o.ui && o.ui.scan ? 1 : 0;
+  const tk = ['background', 'foreground', 'cursor', 'cursorAccent', 'selectionBackground', ...THEME_HELPERS.ANSI_KEYS];
+  for (const k of tk) term[k] = col(o.term && o.term[k], base.term[k]);
+  return { label: String(o.label || 'CUSTOM').replace(/[<>]/g, '').slice(0, 24), custom: true, ui, term };
+}
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const hex6 = (c) => {
+  const h = String(c).replace('#', '');
+  return '#' + (h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6));
+};
+
+/* ====================== drawer ====================== */
+const S = { open: false, section: 'themes', draft: null, draftKey: null };
+const SECTIONS = { themes: 'THEMES', editor: 'EDITOR', wallpaper: 'WALLPAPER', display: 'DISPLAY' };
+
+(function buildSettings() {
+  const el = document.createElement('aside');
+  el.id = 'settings';
+  el.className = 'hidden';
+  el.innerHTML = `
+    <div class="st-head"><span class="label">SYSTEM CONFIG</span><button class="btn-ghost st-close">CLOSE [ESC]</button></div>
+    <nav class="st-tabs">${Object.entries(SECTIONS).map(([k, v]) => `<button data-st="${k}">${v}</button>`).join('')}</nav>
+    <div class="st-body"></div>`;
+  document.body.append(el);
+  el.querySelector('.st-close').onclick = closeSettings;
+  el.querySelector('.st-tabs').onclick = (e) => { const b = e.target.closest('[data-st]'); if (b) showSection(b.dataset.st); };
+  document.addEventListener('keydown', (e) => {
+    if (S.open && e.key === 'Escape' && !document.querySelector('#modal:not(.hidden)')) { e.preventDefault(); closeSettings(); }
+  });
+  $('#cfgBtn').onclick = () => (S.open ? closeSettings() : openSettings('themes'));
+  const t = document.createElement('div');
+  t.id = 'toast';
+  t.className = 'hidden';
+  document.body.append(t);
+})();
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toast.tm);
+  toast.tm = setTimeout(() => t.classList.add('hidden'), 1800);
+}
+
+function openSettings(section) {
+  S.open = true;
+  $('#settings').classList.remove('hidden');
+  showSection(section || S.section);
+}
+function closeSettings() {
+  if (S.draft) { S.draft = null; applyLook(); }
+  S.open = false;
+  $('#settings').classList.add('hidden');
+  focusActive();
+}
+function showSection(name) {
+  if (name !== 'editor' && S.draft) { S.draft = null; S.draftKey = null; applyLook(); }
+  S.section = name;
+  document.querySelectorAll('#settings [data-st]').forEach((b) => b.classList.toggle('active', b.dataset.st === name));
+  const body = $('#settings .st-body');
+  body.scrollTop = 0;
+  ({ themes: renderThemes, editor: renderEditor, wallpaper: renderWall, display: renderDisplay })[name](body);
+}
+
+/* ====================== THEMES ====================== */
+function themeCard(k, t) {
+  const m = t.term;
+  return `<div class="th-card ${k === state.theme ? 'sel' : ''}" data-key="${esc(k)}" style="background:${m.background};border-color:${t.ui.border}">
+    <div class="th-bar" style="background:${t.ui.panel}"><i style="background:${t.ui.accent}"></i><i style="background:${t.ui.accent2}"></i></div>
+    <div class="th-code" style="color:${m.foreground}"><span style="color:${m.green}">~/nx</span> <span style="color:${t.ui.accent}">❯</span> ls <span style="color:${m.blue}">src</span> <span style="color:${m.yellow}">*.js</span></div>
+    <div class="th-ansi">${THEME_HELPERS.ANSI_KEYS.slice(0, 8).map((a) => `<i style="background:${m[a]}"></i>`).join('')}</div>
+    <div class="th-name" style="color:${t.ui.text};background:${t.ui.panel}">${esc(t.label)}${t.custom ? '<span class="tag">CUSTOM</span>' : ''}</div>
+    ${t.custom ? `<div class="th-ops"><button data-edit="${esc(k)}">EDIT</button><button data-del="${esc(k)}">DEL</button></div>` : ''}
+  </div>`;
+}
+
+function renderThemes(body) {
+  const all = allThemes();
+  const custom = Object.entries(all).filter(([, t]) => t.custom);
+  const builtin = Object.entries(all).filter(([, t]) => !t.custom);
+  body.innerHTML = `
+    <div class="st-actions">
+      <button class="btn-primary" data-act="new">+ NEW THEME FROM CURRENT</button>
+      <button class="btn-ghost" data-act="import">IMPORT JSON (CLIPBOARD)</button>
+    </div>
+    ${custom.length ? `<h4>CUSTOM · ${custom.length}</h4><div class="th-grid">${custom.map(([k, t]) => themeCard(k, t)).join('')}</div>` : ''}
+    <h4>BUILT-IN · ${builtin.length}</h4>
+    <div class="th-grid">${builtin.map(([k, t]) => themeCard(k, t)).join('')}</div>`;
+  body.onclick = async (e) => {
+    const act = e.target.closest('[data-act]');
+    if (act && act.dataset.act === 'new') return startEdit(state.theme, true);
+    if (act && act.dataset.act === 'import') return importTheme();
+    const ed = e.target.closest('[data-edit]');
+    if (ed) return startEdit(ed.dataset.edit, false);
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const k = del.dataset.del, t = state.customThemes[k];
+      const ok = await confirmDialog({ title: 'DELETE THEME', body: `Eigenes Theme <b>${esc(t.label)}</b> löschen?`, ok: 'DELETE' });
+      if (!ok) return;
+      delete state.customThemes[k];
+      if (state.theme === k) applyTheme('cyberpunk');
+      saveSoon();
+      return renderThemes(body);
+    }
+    const card = e.target.closest('.th-card');
+    if (card) {
+      applyTheme(card.dataset.key);
+      saveSoon();
+      body.querySelectorAll('.th-card').forEach((c) => c.classList.toggle('sel', c === card));
+    }
+  };
+}
+
+async function importTheme() {
+  try {
+    const raw = await nx.clipRead();
+    const t = normalizeTheme(JSON.parse(raw));
+    const k = 'custom-' + uid();
+    state.customThemes[k] = t;
+    applyTheme(k);
+    saveSoon();
+    toast(`IMPORTED · ${t.label}`);
+    showSection('themes');
+  } catch {
+    toast('CLIPBOARD ENTHÄLT KEIN GÜLTIGES THEME-JSON');
+  }
+}
+
+/* ====================== EDITOR ====================== */
+function startEdit(key, asNew) {
+  const base = allThemes()[key] || currentTheme();
+  S.draft = clone(base);
+  S.draftKey = base.custom && !asNew ? key : null;
+  if (!S.draftKey) S.draft.label = (base.label + ' MOD').slice(0, 24);
+  S.section = 'editor';
+  openSettings('editor');
+}
+
+const UI_LABELS = { bg: 'BACKGROUND', panel: 'PANEL', panel2: 'PANEL HOVER', border: 'BORDER', text: 'TEXT', muted: 'MUTED', accent: 'ACCENT', accent2: 'ACCENT 2', danger: 'DANGER', ok: 'ONLINE / OK' };
+const TERM_LABELS = { background: 'BACKGROUND', foreground: 'FOREGROUND', cursor: 'CURSOR', selectionBackground: 'SELECTION' };
+
+function field(path, label, value) {
+  return `<label class="cf"><input type="color" data-path="${path}" value="${hex6(value)}"><span>${label}</span><code>${hex6(value)}</code></label>`;
+}
+
+function renderEditor(body) {
+  if (!S.draft) {
+    const cur = currentTheme();
+    S.draft = clone(cur);
+    S.draftKey = cur.custom ? state.theme : null;
+    if (!S.draftKey) S.draft.label = (cur.label + ' MOD').slice(0, 24);
+  }
+  const d = S.draft;
+  applyLook(d);
+  body.innerHTML = `
+    <div class="ed-row"><label>NAME</label><input id="edName" maxlength="24" value="${esc(d.label)}"></div>
+    <div class="ed-note">${S.draftKey ? 'Du bearbeitest ein eigenes Theme. Änderungen sind live sichtbar.' : 'Built-in Themes bleiben unverändert – SAVE legt ein neues eigenes Theme an. Änderungen sind live sichtbar.'}</div>
+    <h4>INTERFACE</h4>
+    <div class="ed-grid">${THEME_HELPERS.UI_KEYS.map((k) => field('ui.' + k, UI_LABELS[k], d.ui[k])).join('')}</div>
+    <h4>TERMINAL</h4>
+    <div class="ed-grid">${Object.entries(TERM_LABELS).map(([k, l]) => field('term.' + k, l, d.term[k])).join('')}</div>
+    <h4>ANSI COLORS</h4>
+    <div class="ed-grid ansi">${THEME_HELPERS.ANSI_KEYS.map((k) => field('term.' + k, k.replace('bright', 'BR ').toUpperCase(), d.term[k])).join('')}</div>
+    <h4>EFFECTS</h4>
+    <div class="ed-checks">
+      <label><input type="checkbox" id="edGlow" ${d.ui.glow && d.ui.glow !== 'none' ? 'checked' : ''}> NEON GLOW</label>
+      <label><input type="checkbox" id="edScan" ${d.ui.scan ? 'checked' : ''}> SCANLINES</label>
+    </div>
+    <div class="st-actions sticky">
+      <button class="btn-primary" id="edSave">SAVE</button>
+      ${S.draftKey ? '<button class="btn-ghost" id="edSaveNew">SAVE AS NEW</button>' : ''}
+      <button class="btn-ghost" id="edCopy">COPY JSON</button>
+      <button class="btn-ghost" id="edCancel">DISCARD</button>
+    </div>`;
+
+  body.oninput = (e) => {
+    const inp = e.target;
+    if (inp.id === 'edName') { d.label = inp.value; return; }
+    if (inp.id === 'edGlow') { d.ui.glow = inp.checked ? 'on' : 'none'; applyLook(d); return; }
+    if (inp.id === 'edScan') { d.ui.scan = inp.checked ? 1 : 0; applyLook(d); return; }
+    const path = inp.dataset.path;
+    if (!path) return;
+    const [grp, key] = path.split('.');
+    d[grp][key] = key === 'selectionBackground' ? inp.value + '55' : inp.value;
+    if (grp === 'ui' && key === 'bg' && hex6(d.term.background) === hex6(inp.dataset.prev || '')) d.term.background = inp.value;
+    inp.dataset.prev = inp.value;
+    inp.parentElement.querySelector('code').textContent = inp.value;
+    applyLook(d);
+  };
+  body.querySelectorAll('input[type=color]').forEach((i) => { i.dataset.prev = i.value; });
+  body.onclick = (e) => {
+    const id = e.target.id;
+    if (id === 'edSave' || id === 'edSaveNew') {
+      const key = id === 'edSave' && S.draftKey ? S.draftKey : 'custom-' + uid();
+      const t = normalizeTheme({ ...d, label: d.label || 'CUSTOM' });
+      state.customThemes[key] = t;
+      S.draft = null;
+      S.draftKey = null;
+      applyTheme(key);
+      saveSoon();
+      toast(`SAVED · ${t.label}`);
+      showSection('themes');
+    } else if (id === 'edCopy') {
+      const t = normalizeTheme(d);
+      delete t.custom;
+      nx.clipWrite(JSON.stringify(t, null, 2));
+      toast('THEME-JSON KOPIERT');
+    } else if (id === 'edCancel') {
+      S.draft = null;
+      S.draftKey = null;
+      applyLook();
+      showSection('themes');
+    }
+  };
+  body.onchange = null;
+}
+
+/* ====================== WALLPAPER ====================== */
+async function renderWall(body) {
+  const L = state.look, cur = L.wallpaper;
+  const ui = currentTheme().ui;
+  const images = await nx.wallList();
+  const isSel = (w) => (!cur && !w) || (cur && w && cur.kind === w.kind && (cur.id === w.id && cur.name === w.name));
+  body.innerHTML = `
+    <div class="st-actions"><button class="btn-primary" id="wlAdd">+ BILD WÄHLEN …</button></div>
+    <h4>WALLPAPER</h4>
+    <div class="wl-grid">
+      <div class="wl-card ${isSel(null) ? 'sel' : ''}" data-none="1" style="background:${ui.bg}"><span>NONE</span></div>
+      ${Object.entries(WALL_PRESETS).map(([id, p]) => `<div class="wl-card ${isSel({ kind: 'preset', id }) ? 'sel' : ''}" data-preset="${id}" style="background:${p.css(ui)}"><span>${p.label}</span></div>`).join('')}
+      ${images.map((n) => `<div class="wl-card ${isSel({ kind: 'image', name: n }) ? 'sel' : ''}" data-img="${esc(n)}" style="background:url('nxwall://${encodeURIComponent(n)}') center / cover no-repeat, ${ui.bg}"><span>IMAGE</span><button class="wl-del" data-delimg="${esc(n)}" title="Bild löschen">DEL</button></div>`).join('')}
+    </div>
+    <h4>ANPASSEN</h4>
+    <div class="ctl"><label>ABDUNKELN</label><input type="range" id="wlTint" min="0" max="95" value="${Math.round(L.wallTint * 100)}"><code id="wlTintV">${Math.round(L.wallTint * 100)}%</code></div>
+    <div class="ctl"><label>UNSCHÄRFE</label><input type="range" id="wlBlur" min="0" max="24" value="${L.wallBlur}"><code id="wlBlurV">${L.wallBlur}px</code></div>
+    <div class="ctl"><label>DARSTELLUNG</label>${select('wlFit', [['cover', 'FÜLLEN'], ['contain', 'EINPASSEN'], ['tile', 'KACHELN'], ['center', 'ZENTRIERT']], L.wallFit)}</div>
+    <div class="ctl"><label>BEREICH</label>${select('wlScope', [['terminal', 'NUR TERMINAL'], ['window', 'GANZES FENSTER']], L.wallScope)}</div>
+    <div class="ed-note">Bilder werden nach <code>%APPDATA%\\Terminal\\wallpapers</code> kopiert. Presets nutzen die Farben des aktiven Themes.</div>`;
+
+  const set = (wp) => { L.wallpaper = wp; applyLook(); saveSoon(); renderWall(body); };
+  body.onclick = async (e) => {
+    if (e.target.id === 'wlAdd') { const n = await nx.wallPick(); if (n) set({ kind: 'image', name: n }); return; }
+    const del = e.target.closest('[data-delimg]');
+    if (del) {
+      e.stopPropagation();
+      const ok = await confirmDialog({ title: 'DELETE WALLPAPER', body: 'Dieses Bild aus der Wallpaper-Sammlung löschen?', ok: 'DELETE' });
+      if (!ok) return;
+      await nx.wallDelete(del.dataset.delimg);
+      if (cur && cur.kind === 'image' && cur.name === del.dataset.delimg) L.wallpaper = null;
+      applyLook(); saveSoon(); renderWall(body);
+      return;
+    }
+    const c = e.target.closest('.wl-card');
+    if (!c) return;
+    if (c.dataset.none) set(null);
+    else if (c.dataset.preset) set({ kind: 'preset', id: c.dataset.preset });
+    else if (c.dataset.img) set({ kind: 'image', name: c.dataset.img });
+  };
+  body.oninput = (e) => {
+    const t = e.target;
+    if (t.id === 'wlTint') { L.wallTint = t.value / 100; $('#wlTintV').textContent = t.value + '%'; }
+    else if (t.id === 'wlBlur') { L.wallBlur = +t.value; $('#wlBlurV').textContent = t.value + 'px'; }
+    else if (t.id === 'wlFit') L.wallFit = t.value;
+    else if (t.id === 'wlScope') L.wallScope = t.value;
+    else return;
+    applyLook(); saveSoon();
+  };
+}
+
+function select(id, opts, val) {
+  return `<select id="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+}
+
+/* ====================== DISPLAY ====================== */
+const FONTS = ['Cascadia Mono', 'Cascadia Code', 'Consolas', 'Lucida Console', 'Courier New', 'JetBrains Mono', 'Fira Code', 'Hack', 'Source Code Pro', 'IBM Plex Mono', 'Iosevka'];
+let systemFonts = null;
+async function getSystemFonts() {
+  if (systemFonts) return systemFonts;
+  try {
+    const list = await window.queryLocalFonts();
+    systemFonts = [...new Set(list.map((f) => f.family))].sort((a, b) => a.localeCompare(b));
+  } catch { systemFonts = []; }
+  return systemFonts;
+}
+const importedFamilies = () => [...new Set(Object.values(state.look.importedFonts))];
+
+const LOOK_RESET = { fontFamily: 'Cascadia Mono', lineHeight: 1.15, letterSpacing: 0, fontWeight: 'normal', fontWeightBold: 'bold',
+  cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, uiFont: 'Cascadia Mono', uiScale: 1 };
+const WEIGHTS = [['100', '100 THIN'], ['200', '200'], ['300', '300 LIGHT'], ['normal', '400 NORMAL'], ['500', '500 MEDIUM'], ['600', '600'], ['bold', '700 BOLD'], ['800', '800'], ['900', '900 BLACK']];
+
+async function renderDisplay(body) {
+  const L = state.look;
+  const sys = await getSystemFonts();
+  const all = [...new Set([...importedFamilies(), ...FONTS, ...sys])];
+  const files = await nx.fontList();
+  const famOf = (f) => L.importedFonts[f] || f;
+  body.innerHTML = `
+    <datalist id="fontList">${all.map((f) => `<option value="${esc(f)}"></option>`).join('')}</datalist>
+    <h4>TERMINAL-SCHRIFT</h4>
+    <div class="ctl"><label>FONT</label><input id="dsFont" list="fontList" value="${esc(L.fontFamily)}" spellcheck="false"></div>
+    <div class="font-preview" id="dsPreview">PS C:\\&gt; ls -la | grep <b>*.js</b> &nbsp;0O 1lI {}[]() =&gt; != ===</div>
+    <div class="ctl"><label>GRÖSSE</label><input type="range" id="dsSize" min="8" max="32" value="${state.fontSize}"><code id="dsSizeV">${state.fontSize}px</code></div>
+    <div class="ctl"><label>ZEILENHÖHE</label><input type="range" id="dsLine" min="0.9" max="1.8" step="0.05" value="${L.lineHeight}"><code id="dsLineV">${L.lineHeight}</code></div>
+    <div class="ctl"><label>ZEICHENABSTAND</label><input type="range" id="dsSpacing" min="-1" max="4" step="0.5" value="${L.letterSpacing}"><code id="dsSpacingV">${L.letterSpacing}px</code></div>
+    <div class="ctl"><label>STÄRKE</label>${select('dsWeight', WEIGHTS, String(L.fontWeight))}</div>
+    <div class="ctl"><label>STÄRKE FETT</label>${select('dsWeightBold', WEIGHTS, String(L.fontWeightBold))}</div>
+
+    <h4>INTERFACE</h4>
+    <div class="ctl"><label>UI-SCHRIFT</label><input id="dsUiFont" list="fontList" value="${esc(L.uiFont)}" spellcheck="false"></div>
+    <div class="ctl"><label>UI-SKALIERUNG</label><input type="range" id="dsScale" min="0.8" max="1.5" step="0.05" value="${L.uiScale}"><code id="dsScaleV">${Math.round(L.uiScale * 100)}%</code></div>
+
+    <h4>EIGENE SCHRIFTEN</h4>
+    <div class="st-actions"><button class="btn-primary" id="dsImport">+ SCHRIFT IMPORTIEREN (TTF / OTF / WOFF)</button></div>
+    <div class="font-files">${files.length
+      ? files.map((f) => `<div class="ff"><span data-fam="${esc(famOf(f))}">${esc(famOf(f))}</span><code>${esc(f)}</code><button data-usefont="${esc(famOf(f))}">NUTZEN</button><button class="danger" data-delfont="${esc(f)}">DEL</button></div>`).join('')
+      : '<div class="ed-note">Noch keine importiert. Installierte Systemschriften stehen oben im Font-Feld zur Auswahl.</div>'}</div>
+
+    <h4>CURSOR</h4>
+    <div class="ctl"><label>FORM</label>${select('dsCursor', [['bar', 'BALKEN'], ['block', 'BLOCK'], ['underline', 'UNTERSTRICH']], L.cursorStyle)}</div>
+    <div class="ctl"><label>BLINKEN</label><input type="checkbox" id="dsBlink" ${L.cursorBlink ? 'checked' : ''}></div>
+    <h4>EFFEKTE</h4>
+    <div class="ctl"><label>SCANLINES</label>${select('dsScan', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.scan)}</div>
+    <div class="ctl"><label>NEON GLOW</label>${select('dsGlow', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.glow)}</div>
+    <div class="ctl"><label>INAKTIVE PANES DIMMEN</label><input type="checkbox" id="dsDim" ${L.paneDim ? 'checked' : ''}></div>
+    <div class="st-actions sticky"><button class="btn-ghost" id="dsReset">RESET DISPLAY</button></div>`;
+
+  // font previews are styled via JS (not inline HTML) so font names can't break out of the style attribute
+  body.querySelectorAll('[data-fam]').forEach((el) => { el.style.fontFamily = stackOf(el.dataset.fam); });
+  const preview = () => {
+    const p = $('#dsPreview');
+    if (!p) return;
+    p.style.fontFamily = stackOf(L.fontFamily);
+    p.style.fontSize = state.fontSize + 'px';
+    p.style.fontWeight = L.fontWeight;
+    p.style.letterSpacing = L.letterSpacing + 'px';
+    p.querySelector('b').style.fontWeight = L.fontWeightBold;
+  };
+  preview();
+
+  body.onclick = async (e) => {
+    const t = e.target;
+    if (t.id === 'dsReset') {
+      Object.assign(L, LOOK_RESET);
+      setFontSize(14);
+      applyLook(); saveSoon(); renderDisplay(body);
+    } else if (t.id === 'dsImport') {
+      const added = await nx.fontPick();
+      if (!added.length) return;
+      for (const f of added) L.importedFonts[f.file] = f.family;
+      await loadImportedFonts();
+      L.fontFamily = added[0].family;
+      applyLook(); saveSoon();
+      toast(`${added.length} SCHRIFT${added.length > 1 ? 'EN' : ''} IMPORTIERT`);
+      renderDisplay(body);
+    } else if (t.dataset.usefont) {
+      L.fontFamily = t.dataset.usefont;
+      applyLook(); saveSoon(); renderDisplay(body);
+    } else if (t.dataset.delfont) {
+      const f = t.dataset.delfont;
+      const ok = await confirmDialog({ title: 'DELETE FONT', body: `Importierte Schrift <b>${esc(famOf(f))}</b> entfernen?`, ok: 'DELETE' });
+      if (!ok) return;
+      await nx.fontDelete(f);
+      delete L.importedFonts[f];
+      saveSoon(); renderDisplay(body);
+    }
+  };
+  body.oninput = (e) => {
+    const t = e.target;
+    switch (t.id) {
+      case 'dsFont': if (t.value.trim()) L.fontFamily = t.value.trim(); break;
+      case 'dsUiFont': if (t.value.trim()) L.uiFont = t.value.trim(); break;
+      case 'dsSize': $('#dsSizeV').textContent = t.value + 'px'; setFontSize(+t.value); break;
+      case 'dsLine': L.lineHeight = +t.value; $('#dsLineV').textContent = t.value; break;
+      case 'dsSpacing': L.letterSpacing = +t.value; $('#dsSpacingV').textContent = t.value + 'px'; break;
+      case 'dsWeight': L.fontWeight = t.value; break;
+      case 'dsWeightBold': L.fontWeightBold = t.value; break;
+      case 'dsScale': L.uiScale = +t.value; $('#dsScaleV').textContent = Math.round(t.value * 100) + '%'; break;
+      case 'dsCursor': L.cursorStyle = t.value; break;
+      case 'dsBlink': L.cursorBlink = t.checked; break;
+      case 'dsScan': L.scan = t.value; break;
+      case 'dsGlow': L.glow = t.value; break;
+      case 'dsDim': L.paneDim = t.checked; break;
+      default: return;
+    }
+    preview();
+    applyLook(); saveSoon();
+  };
+}

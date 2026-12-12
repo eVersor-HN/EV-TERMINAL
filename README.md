@@ -1,0 +1,164 @@
+# TERMINAL
+
+Nothing closes by accident. Everything comes back.
+
+**Download:** [latest release (TERMINAL releases)](https://github.com/eVersor-HN/TERMINAL/releases/latest)
+— grab `Terminal-vX.Y.Z-setup.exe` to install (Start menu + desktop shortcut), or
+`Terminal-vX.Y.Z-portable.exe` to run it without installing.
+
+![TERMINAL — sessions on the left, split panes on the right](docs/screenshot-main.png)
+
+TERMINAL is a minimalist, cyberpunk-corpo terminal for Windows. Sessions live in
+a list on the left, the normal tab view sits on the right — and there is no
+little X on any tab. Terminating a session is a deliberate action from the
+session list, and every close (session, pane or the whole window) asks for
+confirmation first, with CANCEL as the default.
+
+When you quit, every tab is saved: its scrollback, its working directory, its
+split layout and its own command history. The next start reopens exactly what
+you left.
+
+------------------------------------------------------------
+STATUS / LICENSE
+------------------------------------------------------------
+
+Open-source software licensed under the GNU General Public License v3.0.
+
+Actively developed and daily-driven on Windows 11. Sessions, split panes,
+persistence, themes, the theme editor, wallpapers and font import are done.
+Running programs cannot survive a restart (no terminal can do that) — the
+screen content, directory and history are restored and a fresh shell starts.
+
+------------------------------------------------------------
+SUPPORT THE PROJECT
+------------------------------------------------------------
+
+Ko-fi: https://ko-fi.com/eversorhn
+PayPal: https://paypal.me/FAMarco
+Bitcoin: `bc1qv92c3eyeqvhgfnez7spfd7v2aytkhpshsl65yv`
+
+------------------------------------------------------------
+LOCAL FIRST / PRIVATE BY DESIGN
+------------------------------------------------------------
+
+- Runs entirely on your machine. No backend, no server component.
+- No account, no telemetry, no analytics, no update pings.
+- The app itself makes no network connections. Links you click in the
+  terminal open in your default browser.
+- Everything is stored locally in `%APPDATA%\Terminal`.
+
+------------------------------------------------------------
+OFFICIAL SOURCE
+------------------------------------------------------------
+
+Author: eVersor-HN
+Official repository: https://github.com/eVersor-HN/TERMINAL
+
+------------------------------------------------------------
+DOWNLOAD / INSTALL
+------------------------------------------------------------
+
+1. Open the [latest release](https://github.com/eVersor-HN/TERMINAL/releases/latest).
+2. Download `Terminal-vX.Y.Z-setup.exe` (installer) or
+   `Terminal-vX.Y.Z-portable.exe` (no install).
+3. The builds are not code-signed, so Windows SmartScreen may warn on first
+   start: click "More info" → "Run anyway".
+
+------------------------------------------------------------
+FEATURES
+------------------------------------------------------------
+
+CONTROL
+- Session list on the left, tab strip on the right — tabs have no close button.
+- Terminate sessions only from the list (⏻ KILL), always behind a confirmation.
+- Closing the window (X, Alt+F4) asks first, then saves everything.
+- Confirmation dialogs default to CANCEL: Enter cancels, Y confirms.
+- A shell that exits stays visible; ENTER restarts it.
+- Terminated sessions are archived (scrollback + history), not deleted.
+
+WORKFLOW
+- Split panes inside a tab: side by side (Ctrl+Shift+D) or stacked
+  (Ctrl+Shift+E), as deep as you like.
+- Drag dividers to resize, double-click a divider for 50/50.
+- Alt+Arrow moves focus between panes; the active pane is marked subtly.
+- PowerShell 7, Windows PowerShell, CMD, Git Bash and WSL — whatever is
+  installed.
+- Rename sessions by double-clicking them.
+- Live working-directory tracking per pane.
+
+PERSISTENCE
+- Every tab and pane comes back after a restart: scrollback, directory,
+  layout, divider positions.
+- Per-pane command history (arrow-up) for PowerShell and Bash.
+- Autosave every few seconds, so even a crash loses almost nothing.
+
+LOOK
+- 30 built-in themes: Cyberpunk, Corpo, Executive, Clinic, Dark, Light, OLED,
+  Ghost, Neon Ice, Amber CRT, Phosphor, Toxic, Synthwave, Vaporwave,
+  Neo Tokyo, Noir Rain, Blood Moon, Ember, Abyss, Polar, Solar Dusk,
+  Solar Dawn, Vampire, Retro Earth, Monolith, Pastel Mocha, Paper, Rose Gold,
+  Mainframe, Tactical.
+- Theme editor: every interface color and all 16 terminal colors, glow and
+  scanlines, live preview. Export and import themes as JSON.
+- Wallpapers: your own images or 7 procedural backgrounds that follow the
+  active theme. Dim, blur, fit, and terminal-only or whole-window scope.
+- Fonts: any installed font, or import your own `.ttf` / `.otf` / `.woff`.
+  Size, line height, letter spacing, normal and bold weight, separate
+  interface font, UI scaling, cursor style.
+
+![Theme browser with 30 built-in themes](docs/screenshot-themes.png)
+
+------------------------------------------------------------
+KEYBOARD
+------------------------------------------------------------
+
+```
+Ctrl+Shift+T        new session
+Ctrl+Tab            next / previous session (with Shift)
+Ctrl+Shift+D        split side by side
+Ctrl+Shift+E        split stacked
+Alt+Arrow           move focus between panes
+Ctrl+Shift+W        close active pane / session (asks first)
+Ctrl+C / Ctrl+V     copy (when text is selected) / paste
+Right click         copy selection, or paste
+Ctrl+Plus / Minus   font size, Ctrl+0 resets
+Ctrl+,              settings (themes, editor, wallpaper, display)
+```
+
+------------------------------------------------------------
+BUILD FROM SOURCE
+------------------------------------------------------------
+
+Requirements: Node.js 20 or newer, Windows 10/11 x64.
+
+```
+git clone https://github.com/eVersor-HN/TERMINAL.git
+cd TERMINAL
+npm install
+npm start          # run from source
+npm run dist       # build setup + portable .exe into dist/
+```
+
+Stack: Electron, xterm.js, node-pty (ConPTY). No native build step is needed —
+node-pty ships prebuilt Windows binaries.
+
+------------------------------------------------------------
+SECURITY / PRIVACY NOTES
+------------------------------------------------------------
+
+- Shells run with your normal user rights, exactly like any other terminal.
+- The renderer is sandboxed with context isolation; it talks to the shells
+  only through a small preload bridge.
+- Stored locally in `%APPDATA%\Terminal`: session state (`state.json`),
+  per-pane history, the archive of terminated sessions, imported wallpapers
+  and fonts. Delete that folder to reset everything.
+- Saved scrollback can contain anything that was printed in a terminal,
+  including secrets you echoed. Treat the data folder accordingly.
+- No user data is collected, stored remotely, or transmitted.
+
+------------------------------------------------------------
+SYSTEM REQUIREMENTS
+------------------------------------------------------------
+
+- Windows 10 (1809) or Windows 11, x64.
+- No GPU or special hardware requirement.
