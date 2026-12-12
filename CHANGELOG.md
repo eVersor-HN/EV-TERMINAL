@@ -4,6 +4,26 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.2.0 — 2026-12-12
+
+NEW
+
+- Drag & drop layout: drag tabs or sessions to reorder them; drag a tab onto the edge of a pane to
+  merge it in as a split; drag a pane by its ⠿ grip to another edge, onto another tab, or into the
+  empty tab strip / session list to make it its own tab. Shells keep running.
+- Syntax colors: commands, parameters, strings, variables, keywords, numbers, types, comments,
+  errors and suggestions are colored while you type (PowerShell). Colored prompt with ADMIN marker
+  and git branch (PowerShell, Bash; CMD path). Defaults follow the active theme; every part can be
+  set individually, with presets THEME / NEON / MINIMAL / CLASSIC. Custom prompts (oh-my-posh,
+  starship) are left alone.
+- ⇲ ÜBERNEHMEN: take over a shell that is open in another terminal (Windows Terminal, classic
+  console, VS Code). Its visible text, title and folder come over as a new session; optionally the
+  original is closed. Running programs can't be moved between terminals.
+- Dim inactive panes from 0 % (off) to 100 % (hidden) to focus on the active one
+  (⚙ CONFIG → DISPLAY).
+- Drop a folder on the window to open a session there; drop files to paste their quoted paths;
+  drop text to paste it.
+
 ## 1.1.0 — 2026-12-12
 
 NEW

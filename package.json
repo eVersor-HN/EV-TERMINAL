@@ -1,6 +1,6 @@
 {
   "name": "terminal",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Minimalist cyberpunk/corpo terminal for Windows: persistent sessions, split panes, 30 themes, theme editor, wallpapers and accident-proof tabs",
   "main": "main.js",
   "scripts": {
@@ -41,7 +41,8 @@
       "preload.js",
       "renderer/**",
       "package.json",
-      "!**/*.map"
+      "!**/*.map",
+      "helpers/**"
     ],
     "asarUnpack": [
       "node_modules/@lydell/**"

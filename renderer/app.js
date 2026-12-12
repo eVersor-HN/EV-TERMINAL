@@ -41,6 +41,7 @@ const LOOK_DEFAULTS = {
   scan: 'theme',            // theme | on | off
   glow: 'theme',            // theme | on | off
   paneDim: true,
+  paneDimLevel: 22,         // % dimming of inactive panes (0 = off … 100 = hidden)
   fontWeight: 'normal',      // terminal text weight
   fontWeightBold: 'bold',
   letterSpacing: 0,
@@ -49,6 +50,78 @@ const LOOK_DEFAULTS = {
   importedFonts: {},        // file -> family name
 };
 state.look = { ...LOOK_DEFAULTS };
+
+/*
+ * Syntax colors. A color ref is an ANSI name (follows the theme's terminal palette),
+ * a UI name prefixed "ui:" (follows the theme's interface colors) or a "#rrggbb" hex.
+ */
+const SYNTAX_TOKENS = ['Command', 'Parameter', 'String', 'Variable', 'Operator', 'Keyword', 'Number', 'Type', 'Member', 'Comment', 'Error', 'Default', 'InlinePrediction'];
+const PROMPT_PARTS = ['admin', 'prefix', 'path', 'git', 'symbol'];
+const SYNTAX_PRESETS = {
+  theme: { label: 'THEME', tokens: {
+    Command: { c: 'ui:accent', b: 1 }, Parameter: { c: 'cyan' }, String: { c: 'green' }, Variable: { c: 'brightMagenta' },
+    Operator: { c: 'ui:muted' }, Keyword: { c: 'ui:accent2', b: 1 }, Number: { c: 'brightYellow' }, Type: { c: 'blue' },
+    Member: { c: 'brightCyan' }, Comment: { c: 'ui:muted', i: 1 }, Error: { c: 'ui:danger', b: 1 }, Default: { c: 'ui:text' },
+    InlinePrediction: { c: 'ui:muted', i: 1 } },
+    prompt: { admin: { c: 'ui:danger', b: 1 }, prefix: { c: 'ui:muted' }, path: { c: 'ui:accent', b: 1 }, git: { c: 'ui:accent2' }, symbol: { c: 'ui:text' } } },
+  neon: { label: 'NEON', tokens: {
+    Command: { c: 'ui:accent', b: 1 }, Parameter: { c: 'ui:accent2' }, String: { c: 'brightGreen' }, Variable: { c: 'brightCyan' },
+    Operator: { c: 'ui:accent2' }, Keyword: { c: 'brightMagenta', b: 1 }, Number: { c: 'ui:accent' }, Type: { c: 'brightBlue' },
+    Member: { c: 'brightCyan' }, Comment: { c: 'ui:muted', i: 1 }, Error: { c: 'ui:danger', b: 1 }, Default: { c: 'brightWhite' },
+    InlinePrediction: { c: 'ui:muted', i: 1 } },
+    prompt: { admin: { c: 'ui:danger', b: 1 }, prefix: { c: 'ui:accent2' }, path: { c: 'ui:accent', b: 1 }, git: { c: 'brightMagenta' }, symbol: { c: 'ui:accent' } } },
+  minimal: { label: 'MINIMAL', tokens: {
+    Command: { c: 'ui:text', b: 1 }, Parameter: { c: 'ui:muted' }, String: { c: 'ui:accent' }, Variable: { c: 'ui:text' },
+    Operator: { c: 'ui:muted' }, Keyword: { c: 'ui:text', b: 1 }, Number: { c: 'ui:text' }, Type: { c: 'ui:muted' },
+    Member: { c: 'ui:text' }, Comment: { c: 'ui:muted', i: 1 }, Error: { c: 'ui:danger' }, Default: { c: 'ui:text' },
+    InlinePrediction: { c: 'ui:muted' } },
+    prompt: { admin: { c: 'ui:danger', b: 1 }, prefix: { c: 'ui:muted' }, path: { c: 'ui:text', b: 1 }, git: { c: 'ui:muted' }, symbol: { c: 'ui:accent' } } },
+  classic: { label: 'CLASSIC', tokens: {
+    Command: { c: 'brightYellow' }, Parameter: { c: 'brightBlack' }, String: { c: 'cyan' }, Variable: { c: 'brightGreen' },
+    Operator: { c: 'brightBlack' }, Keyword: { c: 'brightGreen' }, Number: { c: 'brightWhite' }, Type: { c: 'white' },
+    Member: { c: 'brightWhite' }, Comment: { c: 'green' }, Error: { c: 'brightRed' }, Default: { c: 'white' },
+    InlinePrediction: { c: 'brightBlack' } },
+    prompt: { admin: { c: 'brightRed', b: 1 }, prefix: { c: 'white' }, path: { c: 'white' }, git: { c: 'magenta' }, symbol: { c: 'white' } } },
+};
+const syntaxDefaults = () => ({ enabled: true, colorPrompt: true, git: true, ...JSON.parse(JSON.stringify(SYNTAX_PRESETS.theme)) });
+state.syntax = syntaxDefaults();
+
+const ANSI_SGR = { black: 30, red: 31, green: 32, yellow: 33, blue: 34, magenta: 35, cyan: 36, white: 37,
+  brightBlack: 90, brightRed: 91, brightGreen: 92, brightYellow: 93, brightBlue: 94, brightMagenta: 95, brightCyan: 96, brightWhite: 97 };
+function refHex(ref, t) {
+  if (!ref) return t.term.foreground;
+  if (ref.startsWith('#')) return ref;
+  if (ref.startsWith('ui:')) return t.ui[ref.slice(3)] || t.ui.text;
+  return t.term[ref] || t.term.foreground;
+}
+function sgrOf(spec, t) {
+  const parts = [];
+  if (spec.b) parts.push(1);
+  if (spec.i) parts.push(3);
+  const ref = spec.c || '';
+  if (ANSI_SGR[ref]) parts.push(ANSI_SGR[ref]);          // palette color: recolors live with the theme
+  else {
+    const h = refHex(ref, t).replace('#', '');
+    const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+    parts.push(38, 2, parseInt(f.slice(0, 2), 16), parseInt(f.slice(2, 4), 16), parseInt(f.slice(4, 6), 16));
+  }
+  return parts.join(';');
+}
+function syntaxConfig(t) {
+  const S = state.syntax;
+  if (!S.enabled) return { colorPrompt: false, git: false, tokens: {}, prompt: {} };
+  const tokens = {}, prompt = {};
+  for (const k of SYNTAX_TOKENS) if (S.tokens[k]) tokens[k] = sgrOf(S.tokens[k], t);
+  for (const k of PROMPT_PARTS) if (S.prompt[k]) prompt[k] = sgrOf(S.prompt[k], t);
+  return { colorPrompt: !!S.colorPrompt, git: !!S.git, tokens, prompt };
+}
+let synTimer = null;
+function pushSyntax(t, now) {
+  const cfg = syntaxConfig(t || currentTheme());
+  clearTimeout(synTimer);
+  if (now) return nx.syntaxWrite(cfg);
+  synTimer = setTimeout(() => nx.syntaxWrite(cfg), 300);
+}
 const panes = new Map();     // paneId -> runtime { node, tabId, el, xt, term, fit, ser, opened, alive, spawning, dirty, cache }
 const hosts = new Map();     // tabId  -> host element
 const activity = new Set();  // tabIds with unseen output
@@ -150,11 +223,14 @@ function applyLook(draft) {
   const glow = L.glow === 'on' || (L.glow === 'theme' && themeGlow);
   r.setProperty('--glow', glow ? `0 0 12px ${THEME_HELPERS.hexA(t.ui.accent, 0.35)}` : 'none');
   document.body.classList.toggle('scan', L.scan === 'on' || (L.scan === 'theme' && !!t.ui.scan));
-  document.body.classList.toggle('nodim', !L.paneDim);
+  const dim = L.paneDim === false ? 0 : Math.max(0, Math.min(100, Number(L.paneDimLevel) || 0));
+  r.setProperty('--pane-dim', String(1 - dim / 100));
+  document.body.classList.toggle('nodim', dim === 0);
   r.setProperty('--mono', stackOf(L.uiFont));
   if (applyLook.zoom !== L.uiScale) { applyLook.zoom = L.uiScale; nx.setZoom(L.uiScale); }
   $('#themeName').textContent = t.label;
   applyWall(t);
+  pushSyntax(t);
   const tt = termTheme(t);
   for (const p of panes.values()) {
     const o = p.term.options;
@@ -217,7 +293,12 @@ function createPane(node, tab) {
   el.className = 'pane';
   const xt = document.createElement('div');
   xt.className = 'xt';
-  el.append(xt);
+  const grip = document.createElement('div');
+  grip.className = 'pane-grip';
+  grip.draggable = true;
+  grip.title = 'Pane ziehen: an einen Rand, auf einen Tab oder in die leere Tab-Leiste';
+  grip.textContent = '⠿';
+  el.append(xt, grip);
 
   const term = new Terminal({
     fontFamily: fontStack(),
@@ -286,7 +367,9 @@ async function openPane(id, restore) {
     p.restoredFrom = p.cache;
     p.term.write(p.cache);
     const when = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    p.term.write(`\r\n\x1b[0m\x1b[2m── RESTORED · ${when} ──\x1b[0m\r\n`);
+    const label = p.node.importLabel || `RESTORED · ${when}`;
+    delete p.node.importLabel;
+    p.term.write(`\r\n\x1b[0m\x1b[2m── ${label} ──\x1b[0m\r\n`);
   }
   delete p.node.buffer;
   await spawn(id);
@@ -436,16 +519,16 @@ async function openTab(tab, restore) {
   for (const n of paneNodes(tab.layout)) await openPane(n.id, restore);
 }
 
-async function newTab(shellId) {
+async function newTab(shellId, cwd) {
   state.counter++;
   const prev = activeTab();
   const pn = {
     type: 'pane',
     id: uid(),
     shellId: shellId || state.defaultShell || (shells[0] && shells[0].id),
-    cwd: prev ? focusedNode(prev).cwd : null,
+    cwd: cwd || (prev ? focusedNode(prev).cwd : null),
   };
-  if (shellId) state.defaultShell = shellId;
+  if (shellId && !cwd) state.defaultShell = shellId;
   const tab = { id: uid(), name: 'SESSION-' + pad(state.counter), created: Date.now(), focusPane: pn.id, layout: pn };
   await openTab(tab, false);
   render();
@@ -591,7 +674,7 @@ function renderSidebar() {
     const f = focusedNode(t);
     const n = paneNodes(t.layout).length;
     const cls = ['sess', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity'].filter(Boolean).join(' ');
-    return `<li class="${cls}" data-tab="${t.id}">
+    return `<li class="${cls}" data-tab="${t.id}" draggable="true">
       <div class="name"><span class="idx">${pad(i + 1)}</span><span class="nm">${esc(t.name)}</span><span class="dot"></span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>
       <div class="meta"><bdi>${esc(shellOf(f.shellId).short)} · ${esc(f.cwd || '~')}</bdi></div>
       <button class="kill" data-kill="${t.id}" title="Session beenden">⏻ KILL</button>
@@ -603,7 +686,7 @@ function renderTabs() {
   $('#tabs').innerHTML = state.tabs.map((t, i) => {
     const n = paneNodes(t.layout).length;
     const cls = ['tab', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity'].filter(Boolean).join(' ');
-    return `<div class="${cls}" data-tab="${t.id}" title="${esc(focusedNode(t).cwd || '')}"><span class="n">${pad(i + 1)}</span><span class="t">${esc(t.name)}</span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
+    return `<div class="${cls}" data-tab="${t.id}" draggable="true" title="${esc(focusedNode(t).cwd || '')}"><span class="n">${pad(i + 1)}</span><span class="t">${esc(t.name)}</span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
   }).join('') + `<button class="tab-add" title="Neue Session (Ctrl+Shift+T)">+</button>`;
   const a = $('#tabs .tab.active');
   if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -761,6 +844,26 @@ function wire() {
   $('#closePane').onclick = () => { const t = activeTab(); if (t) closePane(t.id, focusedNode(t).id); };
 
   $('#newBtn').onclick = () => newTab();
+  $('#adoptBtn').onclick = () => openAdopt();
+
+  // drag & drop: folder -> new session there, file -> paste quoted path, text -> paste
+  document.addEventListener('dragover', (e) => { e.preventDefault(); if (!DND.kind) document.body.classList.add('dropping'); });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+  document.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    if (DND.kind) return;
+    document.body.classList.remove('dropping');
+    const tab = activeTab();
+    const pane = tab && panes.get(focusedNode(tab).id);
+    const files = [...(e.dataTransfer.files || [])].map((f) => nx.pathForFile(f)).filter(Boolean);
+    if (files.length) {
+      if (files.length === 1 && await nx.isDir(files[0])) { await newTab(null, files[0]); return; }
+      if (pane) pane.term.paste(files.map((f) => (/\s/.test(f) ? `"${f}"` : f)).join(' '));
+      return;
+    }
+    const text = e.dataTransfer.getData('text/plain');
+    if (text && pane) pane.term.paste(text);
+  });
   $('#newMenuBtn').onclick = (e) => shellMenu(e.currentTarget);
   $('#archiveBtn').onclick = () => nx.openDataDir();
   $('#themeBtn').onclick = (e) => themeMenu(e.currentTarget);
@@ -853,9 +956,14 @@ function migrate(saved) {
       for (const [k, t] of Object.entries(saved.customThemes)) state.customThemes[k] = normalizeTheme(t);
     }
     state.look = { ...LOOK_DEFAULTS, ...(saved.look || {}) };
+    if (saved.syntax) {
+      const d = syntaxDefaults();
+      state.syntax = { ...d, ...saved.syntax, tokens: { ...d.tokens, ...(saved.syntax.tokens || {}) }, prompt: { ...d.prompt, ...(saved.syntax.prompt || {}) } };
+    }
   }
   try { await loadImportedFonts(); } catch {}
   applyTheme(state.theme);
+  await pushSyntax(null, true);
   document.documentElement.style.setProperty('--sbw', state.sidebarWidth + 'px');
   try { await document.fonts.load(`${state.fontSize}px ${fontStack()}`); } catch {}
 

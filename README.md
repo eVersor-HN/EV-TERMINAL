@@ -80,9 +80,17 @@ WORKFLOW
 - Split panes inside a tab: side by side (Ctrl+Shift+D) or stacked
   (Ctrl+Shift+E), as deep as you like.
 - Drag dividers to resize, double-click a divider for 50/50.
-- Alt+Arrow moves focus between panes; the active pane is marked subtly.
+- Alt+Arrow moves focus between panes; the active pane is marked subtly, and
+  inactive panes can be dimmed anywhere from 0 to 100 %.
 - PowerShell 7, Windows PowerShell, CMD, Git Bash and WSL — whatever is
   installed.
+- Drag & drop layout: reorder tabs and sessions, drag a tab onto a pane edge to
+  merge it in as a split, drag a pane by its ⠿ grip somewhere else, onto another
+  tab, or into the empty tab strip to make it its own tab.
+- Take over shells from other terminals (⇲ ÜBERNEHMEN): visible text, title and
+  folder come over as a new session.
+- Drop a folder on the window to open a session there, drop files to paste
+  their paths.
 - Rename sessions by double-clicking them.
 - Live working-directory tracking per pane.
 
@@ -100,6 +108,9 @@ LOOK
   Mainframe, Tactical.
 - Theme editor: every interface color and all 16 terminal colors, glow and
   scanlines, live preview. Export and import themes as JSON.
+- Syntax colors while typing (PowerShell) and a colored prompt with ADMIN
+  marker and git branch (PowerShell, Bash, CMD). Follows the theme by default,
+  every token individually adjustable, presets included.
 - Wallpapers: your own images or 7 procedural backgrounds that follow the
   active theme. Dim, blur, fit, and terminal-only or whole-window scope.
 - Fonts: any installed font, or import your own `.ttf` / `.otf` / `.woff`.
@@ -122,7 +133,7 @@ Ctrl+Shift+W        close active pane / session (asks first)
 Ctrl+C / Ctrl+V     copy (when text is selected) / paste
 Right click         copy selection, or paste
 Ctrl+Plus / Minus   font size, Ctrl+0 resets
-Ctrl+,              settings (themes, editor, wallpaper, display)
+Ctrl+,              settings (themes, editor, syntax, wallpaper, display)
 ```
 
 ------------------------------------------------------------
@@ -147,6 +158,9 @@ SECURITY / PRIVACY NOTES
 ------------------------------------------------------------
 
 - Shells run with your normal user rights, exactly like any other terminal.
+- ⇲ ÜBERNEHMEN reads another console's screen text and working directory via
+  the Windows console API (same user only). It never injects input into the
+  other process; it only ends it if you tick "Original danach beenden".
 - The renderer is sandboxed with context isolation; it talks to the shells
   only through a small preload bridge.
 - Stored locally in `%APPDATA%\Terminal`: session state (`state.json`),

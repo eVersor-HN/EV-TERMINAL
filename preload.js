@@ -1,5 +1,5 @@
 'use strict';
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('nx', {
   shells: () => ipcRenderer.invoke('shells'),
@@ -14,6 +14,13 @@ contextBridge.exposeInMainWorld('nx', {
   saveState: (s) => ipcRenderer.invoke('state:save', s),
   archive: (id, name, content) => ipcRenderer.invoke('archive:write', id, name, content),
 
+  adoptList: () => ipcRenderer.invoke('adopt:list'),
+  adoptRead: (pid) => ipcRenderer.invoke('adopt:read', pid),
+  adoptKill: (pid) => ipcRenderer.invoke('adopt:kill', pid),
+  isDir: (p) => ipcRenderer.invoke('fs:isdir', p),
+  pathForFile: (f) => { try { return webUtils.getPathForFile(f); } catch { return ''; } },
+
+  syntaxWrite: (cfg) => ipcRenderer.invoke('syntax:write', cfg),
   fontPick: () => ipcRenderer.invoke('font:pick'),
   fontList: () => ipcRenderer.invoke('font:list'),
   fontDelete: (n) => ipcRenderer.invoke('font:delete', n),

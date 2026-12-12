@@ -1,5 +1,5 @@
 'use strict';
-/* global stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
+/* global SYNTAX_TOKENS, PROMPT_PARTS, SYNTAX_PRESETS, refHex, pushSyntax, stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
           saveSoon, confirmDialog, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
 
 /* ====================== theme sanitizing (custom + imported) ====================== */
@@ -24,7 +24,7 @@ const hex6 = (c) => {
 
 /* ====================== drawer ====================== */
 const S = { open: false, section: 'themes', draft: null, draftKey: null };
-const SECTIONS = { themes: 'THEMES', editor: 'EDITOR', wallpaper: 'WALLPAPER', display: 'DISPLAY' };
+const SECTIONS = { themes: 'THEMES', editor: 'EDITOR', syntax: 'SYNTAX', wallpaper: 'WALLPAPER', display: 'DISPLAY' };
 
 (function buildSettings() {
   const el = document.createElement('aside');
@@ -72,7 +72,7 @@ function showSection(name) {
   document.querySelectorAll('#settings [data-st]').forEach((b) => b.classList.toggle('active', b.dataset.st === name));
   const body = $('#settings .st-body');
   body.scrollTop = 0;
-  ({ themes: renderThemes, editor: renderEditor, wallpaper: renderWall, display: renderDisplay })[name](body);
+  ({ themes: renderThemes, editor: renderEditor, syntax: renderSyntax, wallpaper: renderWall, display: renderDisplay })[name](body);
 }
 
 /* ====================== THEMES ====================== */
@@ -297,7 +297,7 @@ async function getSystemFonts() {
 const importedFamilies = () => [...new Set(Object.values(state.look.importedFonts))];
 
 const LOOK_RESET = { fontFamily: 'Cascadia Mono', lineHeight: 1.15, letterSpacing: 0, fontWeight: 'normal', fontWeightBold: 'bold',
-  cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, uiFont: 'Cascadia Mono', uiScale: 1 };
+  cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, paneDimLevel: 22, uiFont: 'Cascadia Mono', uiScale: 1 };
 const WEIGHTS = [['100', '100 THIN'], ['200', '200'], ['300', '300 LIGHT'], ['normal', '400 NORMAL'], ['500', '500 MEDIUM'], ['600', '600'], ['bold', '700 BOLD'], ['800', '800'], ['900', '900 BLACK']];
 
 async function renderDisplay(body) {
@@ -333,7 +333,7 @@ async function renderDisplay(body) {
     <h4>EFFEKTE</h4>
     <div class="ctl"><label>SCANLINES</label>${select('dsScan', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.scan)}</div>
     <div class="ctl"><label>NEON GLOW</label>${select('dsGlow', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.glow)}</div>
-    <div class="ctl"><label>INAKTIVE PANES DIMMEN</label><input type="checkbox" id="dsDim" ${L.paneDim ? 'checked' : ''}></div>
+    <div class="ctl"><label>INAKTIVE PANES DIMMEN</label><input type="range" id="dsDim" min="0" max="100" step="1" value="${L.paneDim === false ? 0 : L.paneDimLevel}"><code id="dsDimV">${L.paneDim === false ? 0 : L.paneDimLevel}%</code></div>
     <div class="st-actions sticky"><button class="btn-ghost" id="dsReset">RESET DISPLAY</button></div>`;
 
   // font previews are styled via JS (not inline HTML) so font names can't break out of the style attribute
@@ -391,10 +391,105 @@ async function renderDisplay(body) {
       case 'dsBlink': L.cursorBlink = t.checked; break;
       case 'dsScan': L.scan = t.value; break;
       case 'dsGlow': L.glow = t.value; break;
-      case 'dsDim': L.paneDim = t.checked; break;
+      case 'dsDim': L.paneDim = true; L.paneDimLevel = +t.value; $('#dsDimV').textContent = t.value + '%'; break;
       default: return;
     }
     preview();
     applyLook(); saveSoon();
+  };
+}
+
+/* ====================== SYNTAX ====================== */
+const TOKEN_LABELS = {
+  Command: 'BEFEHL', Parameter: 'PARAMETER', String: 'STRING', Variable: 'VARIABLE', Operator: 'OPERATOR', Keyword: 'KEYWORD',
+  Number: 'ZAHL', Type: 'TYP', Member: 'MEMBER', Comment: 'KOMMENTAR', Error: 'FEHLER', Default: 'STANDARD', InlinePrediction: 'VORSCHLAG',
+};
+const PROMPT_LABELS = { admin: 'ADMIN-MARKER', prefix: 'PRÄFIX (PS / USER)', path: 'PFAD', git: 'GIT-BRANCH', symbol: 'PROMPT-ZEICHEN' };
+const REF_OPTIONS = [
+  ['ui:accent', 'THEME · ACCENT'], ['ui:accent2', 'THEME · ACCENT 2'], ['ui:text', 'THEME · TEXT'], ['ui:muted', 'THEME · MUTED'],
+  ['ui:danger', 'THEME · DANGER'], ['ui:ok', 'THEME · OK'],
+  ...THEME_HELPERS.ANSI_KEYS.map((k) => [k, 'ANSI · ' + k.replace('bright', 'BRIGHT ').toUpperCase()]),
+  ['#', 'EIGENE FARBE …'],
+];
+
+function synRow(group, key, label, spec) {
+  const t = currentTheme();
+  const isHex = (spec.c || '').startsWith('#');
+  return `<div class="syn-row" data-g="${group}" data-k="${key}">
+    <span class="syn-sw" style="background:${refHex(spec.c, t)}"></span>
+    <label>${label}</label>
+    ${select('', REF_OPTIONS, isHex ? '#' : spec.c).replace('<select id="">', '<select data-f="c">')}
+    <input type="color" data-f="hex" value="${hex6(refHex(spec.c, t))}" class="${isHex ? '' : 'hidden'}">
+    <label class="syn-chk"><input type="checkbox" data-f="b" ${spec.b ? 'checked' : ''}>B</label>
+    <label class="syn-chk"><input type="checkbox" data-f="i" ${spec.i ? 'checked' : ''}>I</label>
+  </div>`;
+}
+
+function synPreview() {
+  const t = currentTheme(), S = state.syntax;
+  const sp = (spec, txt) => {
+    if (!S.enabled) return esc(txt);
+    return `<span style="color:${refHex(spec.c, t)};font-weight:${spec.b ? 700 : 400};font-style:${spec.i ? 'italic' : 'normal'}">${esc(txt)}</span>`;
+  };
+  const T = S.tokens, P = S.prompt;
+  const prompt = S.enabled && S.colorPrompt
+    ? `${sp(P.admin, 'ADMIN')} ${sp(P.prefix, 'PS')} ${sp(P.path, 'C:\\Projects\\api')}${S.git ? ' ' + sp(P.git, '(main)') : ''}${sp(P.symbol, '>')} `
+    : esc('PS C:\\Projects\\api> ');
+  return `<div class="syn-preview" style="background:${state.look.wallpaper ? t.ui.bg : t.term.background};color:${t.term.foreground}">
+    <div>${prompt}${sp(T.Command, 'sudo')} ${sp(T.Command, 'Get-ChildItem')} ${sp(T.Parameter, '-Path')} ${sp(T.String, '"./src"')} ${sp(T.Parameter, '-Recurse')} ${sp(T.Operator, '|')} ${sp(T.Command, 'Where-Object')} ${sp(T.Default, '{')} ${sp(T.Variable, '$_')}${sp(T.Operator, '.')}${sp(T.Member, 'Length')} ${sp(T.Operator, '-gt')} ${sp(T.Number, '1024')} ${sp(T.Default, '}')} ${sp(T.Comment, '# big files')}</div>
+    <div>${prompt}${sp(T.Keyword, 'foreach')} ${sp(T.Default, '(')}${sp(T.Variable, '$f')} ${sp(T.Keyword, 'in')} ${sp(T.Type, '[IO.File]')}${sp(T.Operator, '::')}${sp(T.Member, 'ReadAllLines')}${sp(T.Default, '(')}${sp(T.Variable, '$path')}${sp(T.Default, '))')} ${sp(T.Error, '"unclosed')}</div>
+    <div>${prompt}${sp(T.Command, 'git')} ${sp(T.Default, 'status')}${sp(T.InlinePrediction, ' --short --branch')}</div>
+  </div>`;
+}
+
+function renderSyntax(body) {
+  const S = state.syntax;
+  body.innerHTML = `
+    <div class="ed-note">Färbt Befehle, Parameter, Strings usw. beim Tippen (PowerShell) und den Prompt (PowerShell, Bash, CMD).
+      Theme-Farben wechseln automatisch mit dem Theme. Änderungen greifen beim nächsten Prompt – einfach Enter drücken.</div>
+    <div id="synPrev">${synPreview()}</div>
+    <h4>PRESET</h4>
+    <div class="st-actions">${Object.entries(SYNTAX_PRESETS).map(([k, p]) => `<button class="btn-ghost" data-preset="${k}">${p.label}</button>`).join('')}</div>
+    <h4>OPTIONEN</h4>
+    <div class="ed-checks">
+      <label><input type="checkbox" id="synOn" ${S.enabled ? 'checked' : ''}> SYNTAX-FARBEN</label>
+      <label><input type="checkbox" id="synPrompt" ${S.colorPrompt ? 'checked' : ''}> PROMPT EINFÄRBEN</label>
+      <label><input type="checkbox" id="synGit" ${S.git ? 'checked' : ''}> GIT-BRANCH IM PROMPT</label>
+    </div>
+    <h4>EINGABE (POWERSHELL)</h4>
+    <div class="syn-grid">${SYNTAX_TOKENS.map((k) => synRow('tokens', k, TOKEN_LABELS[k], S.tokens[k])).join('')}</div>
+    <h4>PROMPT</h4>
+    <div class="syn-grid">${PROMPT_PARTS.map((k) => synRow('prompt', k, PROMPT_LABELS[k], S.prompt[k])).join('')}</div>
+    <div class="ed-note">Eigene Prompts (z.B. oh-my-posh, starship) bleiben unangetastet – dann gelten nur die Eingabe-Farben.
+      ADMIN erscheint in Sessions mit Administratorrechten (z.B. nach <code>sudo</code> / „Als Administrator ausführen“).</div>`;
+
+  const refresh = () => { $('#synPrev').innerHTML = synPreview(); pushSyntax(); saveSoon(); };
+  body.onclick = (e) => {
+    const p = e.target.closest('[data-preset]');
+    if (!p) return;
+    const pr = JSON.parse(JSON.stringify(SYNTAX_PRESETS[p.dataset.preset]));
+    state.syntax.tokens = pr.tokens;
+    state.syntax.prompt = pr.prompt;
+    pushSyntax(); saveSoon();
+    renderSyntax(body);
+  };
+  body.oninput = (e) => {
+    const t = e.target;
+    if (t.id === 'synOn') { S.enabled = t.checked; return refresh(); }
+    if (t.id === 'synPrompt') { S.colorPrompt = t.checked; return refresh(); }
+    if (t.id === 'synGit') { S.git = t.checked; return refresh(); }
+    const row = t.closest('.syn-row');
+    if (!row) return;
+    const spec = S[row.dataset.g][row.dataset.k];
+    const f = t.dataset.f;
+    if (f === 'c') {
+      const hexIn = row.querySelector('[data-f="hex"]');
+      if (t.value === '#') { hexIn.classList.remove('hidden'); spec.c = hexIn.value; }
+      else { hexIn.classList.add('hidden'); spec.c = t.value; hexIn.value = hex6(refHex(spec.c, currentTheme())); }
+    } else if (f === 'hex') spec.c = t.value;
+    else if (f === 'b') spec.b = t.checked ? 1 : 0;
+    else if (f === 'i') spec.i = t.checked ? 1 : 0;
+    row.querySelector('.syn-sw').style.background = refHex(spec.c, currentTheme());
+    refresh();
   };
 }

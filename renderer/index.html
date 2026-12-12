@@ -9,7 +9,7 @@
 </head>
 <body>
   <header id="titlebar">
-    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.1</span></div>
+    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.2</span></div>
     <div class="drag"></div>
     <button id="themeBtn" class="tb-btn" title="Theme wechseln">THEME: <span id="themeName"></span> ▾</button>
     <button id="cfgBtn" class="tb-btn" title="Einstellungen (Ctrl+,)">⚙ CONFIG</button>
@@ -32,6 +32,7 @@
           <button id="newBtn" class="btn-primary">+ NEW SESSION</button>
           <button id="newMenuBtn" class="btn-primary narrow" title="Shell wählen">▾</button>
         </div>
+        <button id="adoptBtn" class="btn-ghost" title="Offene Shell aus einem anderen Terminal übernehmen">⇲ ÜBERNEHMEN</button>
         <button id="archiveBtn" class="btn-ghost">OPEN ARCHIVE / DATA</button>
       </div>
     </aside>
@@ -76,5 +77,7 @@
   <script src="themes.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>
+  <script src="adopt.js"></script>
+  <script src="dnd.js"></script>
 </body>
 </html>
