@@ -27,7 +27,7 @@ const count = (w, h, per, d, lo, hi) => Math.max(lo, Math.min(hi, Math.round((w 
 
 window.FX = {
   neuro: {
-    label: 'NEURO-LINKS', desc: 'Driftende Knoten, Synapsen und Signale',
+    label: 'NEURO-LINKS', desc: 'Driftende Knoten, Synapsen und Signale', descEn: 'Drifting nodes, synapses and signals',
     init(w, h, d) {
       const n = count(w, h, 16000, d, 12, 160);
       return { nodes: Array.from({ length: n }, () => ({ x: rnd(0, w), y: rnd(0, h), vx: rnd(-18, 18), vy: rnd(-18, 18) })), pulses: [], acc: 0 };
@@ -66,7 +66,7 @@ window.FX = {
   },
 
   glitch: {
-    label: 'GLITCH', desc: 'Zerrissene Bildzeilen, RGB-Versatz, Störblöcke',
+    label: 'GLITCH', desc: 'Zerrissene Bildzeilen, RGB-Versatz, Störblöcke', descEn: 'Torn scanlines, RGB shift, noise blocks',
     init() { return { slices: [] }; },
     draw(c, st, w, h, dt, t, C, d) {
       c.clearRect(0, 0, w, h);
@@ -90,7 +90,7 @@ window.FX = {
   },
 
   rain: {
-    label: 'DATA RAIN', desc: 'Fallende Zeichenkolonnen',
+    label: 'DATA RAIN', desc: 'Fallende Zeichenkolonnen', descEn: 'Falling columns of characters',
     init(w, h, d) {
       const fs = 15, cols = Math.ceil(w / fs);
       return { fs, drops: Array.from({ length: cols }, () => ({ y: rnd(-h, 0), v: rnd(60, 160), on: Math.random() < 0.55 * d })) };
@@ -112,7 +112,7 @@ window.FX = {
   },
 
   scan: {
-    label: 'SCAN SWEEP', desc: 'Abtastbalken über Zeilenraster',
+    label: 'SCAN SWEEP', desc: 'Abtastbalken über Zeilenraster', descEn: 'Scanning beam over a line grid',
     init() { return {}; },
     draw(c, st, w, h, dt, t, C) {
       c.clearRect(0, 0, w, h);
@@ -127,7 +127,7 @@ window.FX = {
   },
 
   hex: {
-    label: 'HEX GRID', desc: 'Wabenraster mit pulsierenden Zellen',
+    label: 'HEX GRID', desc: 'Wabenraster mit pulsierenden Zellen', descEn: 'Honeycomb grid with pulsing cells',
     init(w, h, d) {
       const r = 26 / Math.sqrt(d), cells = [];
       const dx = r * Math.sqrt(3), dy = r * 1.5;
@@ -150,7 +150,7 @@ window.FX = {
   },
 
   horizon: {
-    label: 'HORIZON GRID', desc: 'Perspektivisches Neon-Raster in Bewegung',
+    label: 'HORIZON GRID', desc: 'Perspektivisches Neon-Raster in Bewegung', descEn: 'Moving perspective neon grid',
     init() { return {}; },
     draw(c, st, w, h, dt, t, C, d) {
       c.clearRect(0, 0, w, h);
@@ -176,7 +176,7 @@ window.FX = {
   },
 
   radar: {
-    label: 'RADAR', desc: 'Rotierender Sweep mit Kontakten',
+    label: 'RADAR', desc: 'Rotierender Sweep mit Kontakten', descEn: 'Rotating sweep with contacts',
     init(w, h, d) {
       return { blips: Array.from({ length: Math.round(14 * d) }, () => ({ a: rnd(0, Math.PI * 2), r: rnd(0.15, 0.95) })) };
     },
@@ -200,7 +200,7 @@ window.FX = {
   },
 
   circuit: {
-    label: 'CIRCUIT', desc: 'Leiterbahnen wachsen im Raster',
+    label: 'CIRCUIT', desc: 'Leiterbahnen wachsen im Raster', descEn: 'Circuit traces growing on a grid',
     init(w, h, d) {
       const g = 22, mk = () => ({ x: Math.round(rnd(0, w) / g) * g, y: Math.round(rnd(0, h) / g) * g, dir: (Math.random() * 4) | 0, life: rnd(1, 4) });
       return { g, mk, ag: Array.from({ length: Math.round(10 * d) + 2 }, mk) };
@@ -229,7 +229,7 @@ window.FX = {
   },
 
   embers: {
-    label: 'EMBERS', desc: 'Aufsteigende Funken',
+    label: 'EMBERS', desc: 'Aufsteigende Funken', descEn: 'Rising sparks',
     init(w, h, d) {
       const mk = (y) => ({ x: rnd(0, w), y: y ?? h + 10, v: rnd(15, 55), r: rnd(0.6, 2.4), ph: rnd(0, 6), b: Math.random() < 0.35 });
       return { mk, p: Array.from({ length: count(w, h, 9000, d, 15, 220) }, () => mk(rnd(0, h))) };
@@ -247,7 +247,7 @@ window.FX = {
   },
 
   warp: {
-    label: 'WARP', desc: 'Sterne im Hyperraum-Sprung',
+    label: 'WARP', desc: 'Sterne im Hyperraum-Sprung', descEn: 'Stars in a hyperspace jump',
     init(w, h, d) {
       const mk = () => ({ x: rnd(-1, 1), y: rnd(-1, 1), z: rnd(0.2, 1) });
       return { mk, s: Array.from({ length: count(w, h, 1800, d, 80, 700) }, mk) };
@@ -269,7 +269,7 @@ window.FX = {
   },
 
   static: {
-    label: 'STATIC', desc: 'Signalrauschen und Bildrisse',
+    label: 'STATIC', desc: 'Signalrauschen und Bildrisse', descEn: 'Signal noise and picture tears',
     init() { return {}; },
     draw(c, st, w, h, dt, t, C, d) {
       c.clearRect(0, 0, w, h);
@@ -283,7 +283,7 @@ window.FX = {
   },
 
   wave: {
-    label: 'OSCILLOSCOPE', desc: 'Überlagerte Signalwellen',
+    label: 'OSCILLOSCOPE', desc: 'Überlagerte Signalwellen', descEn: 'Overlapping signal waves',
     init() { return {}; },
     draw(c, st, w, h, dt, t, C) {
       c.clearRect(0, 0, w, h);
@@ -302,7 +302,7 @@ window.FX = {
   },
 
   orbits: {
-    label: 'ORBITS', desc: 'Satelliten auf geneigten Umlaufbahnen',
+    label: 'ORBITS', desc: 'Satelliten auf geneigten Umlaufbahnen', descEn: 'Satellites on tilted orbits',
     init(w, h, d) {
       return { o: Array.from({ length: Math.round(6 * d) + 2 }, (_, i) => ({ r: 0.15 + i * 0.09, tilt: rnd(0.25, 0.6), rot: rnd(0, Math.PI), sp: rnd(0.3, 1.1) * (Math.random() < 0.5 ? -1 : 1), ph: rnd(0, 6) })) };
     },
@@ -325,7 +325,7 @@ window.FX = {
   },
 
   helix: {
-    label: 'HELIX', desc: 'Rotierender Doppelstrang',
+    label: 'HELIX', desc: 'Rotierender Doppelstrang', descEn: 'Rotating double strand',
     init() { return {}; },
     draw(c, st, w, h, dt, t, C, d) {
       c.clearRect(0, 0, w, h);
@@ -343,7 +343,7 @@ window.FX = {
   },
 
   pulse: {
-    label: 'PULSE RINGS', desc: 'Sich ausbreitende Schockwellen',
+    label: 'PULSE RINGS', desc: 'Sich ausbreitende Schockwellen', descEn: 'Expanding shock waves',
     init() { return { r: [], acc: 0 }; },
     draw(c, st, w, h, dt, t, C, d) {
       c.clearRect(0, 0, w, h);
@@ -361,7 +361,7 @@ window.FX = {
   },
 
   binary: {
-    label: 'BINARY STREAM', desc: 'Laufende Bitströme',
+    label: 'BINARY STREAM', desc: 'Laufende Bitströme', descEn: 'Running bit streams',
     init(w, h, d) {
       const lh = 18, rows = [];
       for (let y = lh; y < h + lh; y += lh) {
@@ -384,7 +384,7 @@ window.FX = {
   },
 
   packets: {
-    label: 'DATA PACKETS', desc: 'Pakete rasen über ein Netzraster',
+    label: 'DATA PACKETS', desc: 'Pakete rasen über ein Netzraster', descEn: 'Packets racing across a network grid',
     init() { return { p: [], acc: 0 }; },
     draw(c, st, w, h, dt, t, C, d) {
       c.clearRect(0, 0, w, h);
@@ -412,7 +412,7 @@ window.FX = {
   },
 
   lasers: {
-    label: 'LASER GRID', desc: 'Schwenkende Laserstrahlen',
+    label: 'LASER GRID', desc: 'Schwenkende Laserstrahlen', descEn: 'Sweeping laser beams',
     init(w, h, d) {
       const corners = [[0, 0], [w, 0], [0, h], [w, h]];
       return { b: Array.from({ length: Math.round(4 * d) + 1 }, (_, i) => ({ c: corners[i % 4], ph: rnd(0, 6), sp: rnd(0.35, 0.9), col: i % 2 })) };
@@ -433,7 +433,7 @@ window.FX = {
   },
 
   equalizer: {
-    label: 'EQUALIZER', desc: 'Pegelbalken mit fallenden Spitzen',
+    label: 'EQUALIZER', desc: 'Pegelbalken mit fallenden Spitzen', descEn: 'Level bars with falling peaks',
     init(w, h, d) {
       const bw = 10 / Math.sqrt(d) + 4;
       return { bw, bars: Array.from({ length: Math.ceil(w / bw) }, () => ({ ph: rnd(0, 6), f: rnd(0.6, 2.2), peak: 0 })) };
@@ -454,7 +454,7 @@ window.FX = {
   },
 
   aurora: {
-    label: 'AURORA', desc: 'Fließende Lichtbänder',
+    label: 'AURORA', desc: 'Fließende Lichtbänder', descEn: 'Flowing ribbons of light',
     init() { return {}; },
     draw(c, st, w, h, dt, t, C) {
       c.clearRect(0, 0, w, h);

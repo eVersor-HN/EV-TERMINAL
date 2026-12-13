@@ -9,46 +9,46 @@
 </head>
 <body>
   <header id="titlebar">
-    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.5</span></div>
+    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.6</span></div>
     <div class="drag"></div>
-    <button id="cfgBtn" class="tb-btn" title="Einstellungen &amp; Themes (Ctrl+,)">⚙ CONFIG</button>
+    <button id="cfgBtn" class="tb-btn">⚙ <span data-de="EINSTELLUNGEN" data-en="SETTINGS"></span></button>
     <div class="win-ctl">
-      <button id="wMin" title="Minimieren">&#x2013;</button>
-      <button id="wMax" title="Maximieren">&#x25A1;</button>
-      <button id="wClose" class="danger" title="Beenden">&#x2715;</button>
+      <button id="wMin" data-tde="Minimieren" data-ten="Minimize">&#x2013;</button>
+      <button id="wMax" data-tde="Maximieren / Wiederherstellen" data-ten="Maximize / restore">&#x25A1;</button>
+      <button id="wClose" class="danger" data-tde="Beenden" data-ten="Quit">&#x2715;</button>
     </div>
   </header>
 
   <main id="layout">
     <aside id="sidebar">
       <div class="sb-head">
-        <span class="label">SESSIONS</span>
+        <span class="label" data-de="SESSIONS" data-en="SESSIONS"></span>
         <span id="sessCount" class="count">00</span>
         <button id="sbHide" class="sb-toggle" title="Seitenleiste einklappen">«</button>
       </div>
-      <button id="sessUp" class="scroller v hidden" title="Liste nach oben">▲</button>
+      <button id="sessUp" class="scroller v hidden" data-tde="Liste nach oben" data-ten="Scroll list up">▲</button>
       <ul id="sessList"></ul>
-      <button id="sessDown" class="scroller v hidden" title="Liste nach unten">▼</button>
+      <button id="sessDown" class="scroller v hidden" data-tde="Liste nach unten" data-ten="Scroll list down">▼</button>
       <div class="sb-foot">
         <div class="new-row">
-          <button id="newBtn" class="btn-primary">+ NEW SESSION</button>
-          <button id="newMenuBtn" class="btn-primary narrow" title="Shell wählen">▾</button>
+          <button id="newBtn" class="btn-primary" data-de="+ NEUE SESSION" data-en="+ NEW SESSION"></button>
+          <button id="newMenuBtn" class="btn-primary narrow" data-tde="Shell wählen" data-ten="Choose shell">▾</button>
         </div>
-        <button id="adoptBtn" class="btn-ghost" title="Offene Shell aus einem anderen Terminal übernehmen">⇲ ÜBERNEHMEN</button>
-        <button id="archiveBtn" class="btn-ghost">OPEN ARCHIVE / DATA</button>
+        <button id="adoptBtn" class="btn-ghost" data-tde="Offene Shell aus einem anderen Terminal übernehmen" data-ten="Take over an open shell from another terminal">⇲ <span data-de="ÜBERNEHMEN" data-en="ADOPT"></span></button>
+        <button id="archiveBtn" class="btn-ghost" data-de="ARCHIV / DATEN ÖFFNEN" data-en="OPEN ARCHIVE / DATA"></button>
       </div>
     </aside>
     <div id="splitter"></div>
     <section id="workspace">
       <div id="tabbar">
         <button id="sbShow" class="sb-toggle" title="Seitenleiste ausklappen">»</button>
-        <button id="tabsL" class="scroller hidden" title="Tabs nach links">◀</button>
+        <button id="tabsL" class="scroller hidden" data-tde="Tabs nach links" data-ten="Scroll tabs left">◀</button>
         <nav id="tabs"></nav>
-        <button id="tabsR" class="scroller hidden" title="Tabs nach rechts">▶</button>
+        <button id="tabsR" class="scroller hidden" data-tde="Tabs nach rechts" data-ten="Scroll tabs right">▶</button>
         <div id="paneTools">
-          <button id="splitRight" title="Nebeneinander teilen (Ctrl+Shift+D)"><span class="ico ico-row"></span>SPLIT</button>
-          <button id="splitDown" title="Untereinander teilen (Ctrl+Shift+E)"><span class="ico ico-col"></span>SPLIT</button>
-          <button id="closePane" class="hidden" title="Aktives Pane beenden (Ctrl+Shift+W)">⏻ PANE</button>
+          <button id="splitRight"><span class="ico ico-row"></span><span data-de="TEILEN" data-en="SPLIT"></span></button>
+          <button id="splitDown"><span class="ico ico-col"></span><span data-de="TEILEN" data-en="SPLIT"></span></button>
+          <button id="closePane" class="hidden">⏻ PANE</button>
         </div>
       </div>
       <div id="terminals"><div id="wall" class="hidden"><div class="wall-img"></div></div></div>
@@ -56,7 +56,7 @@
   </main>
 
   <footer id="statusbar">
-    <span id="stState" class="st-state">● SHELL AKTIV</span>
+    <span id="stState" class="st-state"></span>
     <span id="stShell"></span>
     <span id="stCwd" class="grow"></span>
     <span id="stSize"></span>
@@ -69,8 +69,8 @@
       <div class="dlg-head"><span class="dlg-mark">!</span><span id="dlgTitle"></span></div>
       <div id="dlgBody" class="dlg-body"></div>
       <div class="dlg-actions">
-        <button id="dlgCancel" class="btn-ghost">CANCEL [ESC]</button>
-        <button id="dlgOk" class="btn-danger">CONFIRM</button>
+        <button id="dlgCancel" class="btn-ghost" data-de="ABBRECHEN [ESC]" data-en="CANCEL [ESC]"></button>
+        <button id="dlgOk" class="btn-danger"></button>
       </div>
     </div>
   </div>
@@ -83,6 +83,7 @@
   <script src="../node_modules/@xterm/addon-unicode11/lib/addon-unicode11.js"></script>
   <script src="../node_modules/@xterm/addon-webgl/lib/addon-webgl.js"></script>
   <script src="themes.js"></script>
+  <script src="i18n.js"></script>
   <script src="fx.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>

@@ -1,6 +1,6 @@
 'use strict';
 /* global SYNTAX_TOKENS, PROMPT_PARTS, SYNTAX_PRESETS, refHex, pushSyntax, stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
-          saveSoon, confirmDialog, fxActive, fxApply, renderInput, renderHelp, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
+          saveSoon, confirmDialog, T, I18N, setLang, onLang, applyStaticText, fxActive, fxApply, renderInput, renderHelp, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
 
 /* ====================== theme sanitizing (custom + imported) ====================== */
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -24,15 +24,16 @@ const hex6 = (c) => {
 
 /* ====================== drawer ====================== */
 const S = { open: false, section: 'themes', draft: null, draftKey: null };
-const SECTIONS = { themes: 'THEMES', editor: 'EDITOR', syntax: 'SYNTAX', fx: 'FX', wallpaper: 'WALLPAPER', display: 'DISPLAY' };
+const SECTIONS = { themes: ['THEMES', 'THEMES'], editor: ['EDITOR', 'EDITOR'], syntax: ['SYNTAX', 'SYNTAX'], fx: ['FX', 'FX'], wallpaper: ['WALLPAPER', 'WALLPAPER'], display: ['ANZEIGE', 'DISPLAY'] };
+const sectionLabel = (k) => T(...(SECTIONS[k] || [k, k]));
 
 (function buildSettings() {
   const el = document.createElement('aside');
   el.id = 'settings';
   el.className = 'hidden';
   el.innerHTML = `
-    <div class="st-head"><span class="label">SYSTEM CONFIG</span><button class="btn-ghost st-close">CLOSE [ESC]</button></div>
-    <nav class="st-tabs">${Object.entries(SECTIONS).map(([k, v]) => `<button data-st="${k}">${v}</button>`).join('')}</nav>
+    <div class="st-head"><span class="label" data-de="EINSTELLUNGEN" data-en="SETTINGS"></span><button class="btn-ghost st-close" data-de="SCHLIESSEN [ESC]" data-en="CLOSE [ESC]"></button></div>
+    <nav class="st-tabs">${Object.keys(SECTIONS).map((k) => `<button data-st="${k}"></button>`).join('')}</nav>
     <div class="st-body"></div>`;
   document.body.append(el);
   el.querySelector('.st-close').onclick = closeSettings;
@@ -45,7 +46,13 @@ const SECTIONS = { themes: 'THEMES', editor: 'EDITOR', syntax: 'SYNTAX', fx: 'FX
   t.id = 'toast';
   t.className = 'hidden';
   document.body.append(t);
+  // language change: relabel tabs and redraw the open section
+  onLang(() => {
+    el.querySelectorAll('[data-st]').forEach((b) => { b.textContent = sectionLabel(b.dataset.st); });
+    if (S.open) showSection(S.section);
+  });
 })();
+function relabelSettings() { document.querySelectorAll('#settings [data-st]').forEach((b) => { b.textContent = sectionLabel(b.dataset.st); }); }
 
 function toast(msg) {
   const t = $('#toast');
@@ -84,8 +91,8 @@ function themeCard(k, t) {
     <div class="th-bar" style="background:${t.ui.panel}"><i style="background:${t.ui.accent}"></i><i style="background:${t.ui.accent2}"></i></div>
     <div class="th-code" style="color:${m.foreground}"><span style="color:${m.green}">~/nx</span> <span style="color:${t.ui.accent}">❯</span> ls <span style="color:${m.blue}">src</span> <span style="color:${m.yellow}">*.js</span></div>
     <div class="th-ansi">${THEME_HELPERS.ANSI_KEYS.slice(0, 8).map((a) => `<i style="background:${m[a]}"></i>`).join('')}</div>
-    <div class="th-name" style="color:${t.ui.text};background:${t.ui.panel}">${esc(t.label)}${t.custom ? '<span class="tag">CUSTOM</span>' : ''}</div>
-    ${t.custom ? `<div class="th-ops"><button data-edit="${esc(k)}">EDIT</button><button data-del="${esc(k)}">DEL</button></div>` : ''}
+    <div class="th-name" style="color:${t.ui.text};background:${t.ui.panel}">${esc(t.label)}${t.custom ? `<span class="tag">${T('EIGENES', 'CUSTOM')}</span>` : ''}</div>
+    ${t.custom ? `<div class="th-ops"><button data-edit="${esc(k)}">${T('BEARB.', 'EDIT')}</button><button data-del="${esc(k)}">${T('LÖSCHEN', 'DEL')}</button></div>` : ''}
   </div>`;
 }
 
@@ -95,11 +102,11 @@ function renderThemes(body) {
   const builtin = Object.entries(all).filter(([, t]) => !t.custom);
   body.innerHTML = `
     <div class="st-actions">
-      <button class="btn-primary" data-act="new">+ NEW THEME FROM CURRENT</button>
-      <button class="btn-ghost" data-act="import">IMPORT JSON (CLIPBOARD)</button>
+      <button class="btn-primary" data-act="new">${T('+ NEUES THEME AUS AKTUELLEM', '+ NEW THEME FROM CURRENT')}</button>
+      <button class="btn-ghost" data-act="import">${T('JSON IMPORTIEREN (ZWISCHENABLAGE)', 'IMPORT JSON (CLIPBOARD)')}</button>
     </div>
-    ${custom.length ? `<h4>CUSTOM · ${custom.length}</h4><div class="th-grid">${custom.map(([k, t]) => themeCard(k, t)).join('')}</div>` : ''}
-    <h4>BUILT-IN · ${builtin.length}</h4>
+    ${custom.length ? `<h4>${T('EIGENE', 'CUSTOM')} · ${custom.length}</h4><div class="th-grid">${custom.map(([k, t]) => themeCard(k, t)).join('')}</div>` : ''}
+    <h4>${T('EINGEBAUT', 'BUILT-IN')} · ${builtin.length}</h4>
     <div class="th-grid">${builtin.map(([k, t]) => themeCard(k, t)).join('')}</div>`;
   body.onclick = async (e) => {
     const act = e.target.closest('[data-act]');
@@ -110,7 +117,7 @@ function renderThemes(body) {
     const del = e.target.closest('[data-del]');
     if (del) {
       const k = del.dataset.del, t = state.customThemes[k];
-      const ok = await confirmDialog({ title: 'DELETE THEME', body: `Eigenes Theme <b>${esc(t.label)}</b> löschen?`, ok: 'DELETE' });
+      const ok = await confirmDialog({ title: T('THEME LÖSCHEN', 'DELETE THEME'), body: T(`Eigenes Theme <b>${esc(t.label)}</b> löschen?`, `Delete custom theme <b>${esc(t.label)}</b>?`), ok: T('LÖSCHEN', 'DELETE') });
       if (!ok) return;
       delete state.customThemes[k];
       if (state.theme === k) applyTheme('cyberpunk');
@@ -134,10 +141,10 @@ async function importTheme() {
     state.customThemes[k] = t;
     applyTheme(k);
     saveSoon();
-    toast(`IMPORTED · ${t.label}`);
+    toast(`${T('IMPORTIERT', 'IMPORTED')} · ${t.label}`);
     showSection('themes');
   } catch {
-    toast('CLIPBOARD ENTHÄLT KEIN GÜLTIGES THEME-JSON');
+    toast(T('ZWISCHENABLAGE ENTHÄLT KEIN GÜLTIGES THEME-JSON', 'CLIPBOARD HOLDS NO VALID THEME JSON'));
   }
 }
 
@@ -151,8 +158,8 @@ function startEdit(key, asNew) {
   openSettings('editor');
 }
 
-const UI_LABELS = { bg: 'BACKGROUND', panel: 'PANEL', panel2: 'PANEL HOVER', border: 'BORDER', text: 'TEXT', muted: 'MUTED', accent: 'ACCENT', accent2: 'ACCENT 2', danger: 'DANGER', ok: 'OK / SHELL AKTIV' };
-const TERM_LABELS = { background: 'BACKGROUND', foreground: 'FOREGROUND', cursor: 'CURSOR', selectionBackground: 'SELECTION' };
+const UI_LABELS = () => ({ bg: T('HINTERGRUND', 'BACKGROUND'), panel: T('PANEL', 'PANEL'), panel2: T('PANEL HOVER', 'PANEL HOVER'), border: T('RAHMEN', 'BORDER'), text: T('TEXT', 'TEXT'), muted: T('GEDÄMPFT', 'MUTED'), accent: T('AKZENT', 'ACCENT'), accent2: T('AKZENT 2', 'ACCENT 2'), danger: T('WARNUNG', 'DANGER'), ok: T('OK / SHELL AKTIV', 'OK / SHELL RUNNING') });
+const TERM_LABELS = () => ({ background: T('HINTERGRUND', 'BACKGROUND'), foreground: T('VORDERGRUND', 'FOREGROUND'), cursor: 'CURSOR', selectionBackground: T('MARKIERUNG', 'SELECTION') });
 
 function field(path, label, value) {
   return `<label class="cf"><input type="color" data-path="${path}" value="${hex6(value)}"><span>${label}</span><code>${hex6(value)}</code></label>`;
@@ -169,23 +176,23 @@ function renderEditor(body) {
   applyLook(d);
   body.innerHTML = `
     <div class="ed-row"><label>NAME</label><input id="edName" maxlength="24" value="${esc(d.label)}"></div>
-    <div class="ed-note">${S.draftKey ? 'Du bearbeitest ein eigenes Theme. Änderungen sind live sichtbar.' : 'Built-in Themes bleiben unverändert – SAVE legt ein neues eigenes Theme an. Änderungen sind live sichtbar.'}</div>
-    <h4>INTERFACE</h4>
-    <div class="ed-grid">${THEME_HELPERS.UI_KEYS.map((k) => field('ui.' + k, UI_LABELS[k], d.ui[k])).join('')}</div>
+    <div class="ed-note">${S.draftKey ? T('Du bearbeitest ein eigenes Theme. Änderungen sind live sichtbar.', 'You are editing a custom theme. Changes are visible live.') : T('Eingebaute Themes bleiben unverändert – SPEICHERN legt ein neues eigenes Theme an. Änderungen sind live sichtbar.', 'Built-in themes stay unchanged – SAVE creates a new custom theme. Changes are visible live.')}</div>
+    <h4>${T('OBERFLÄCHE', 'INTERFACE')}</h4>
+    <div class="ed-grid">${THEME_HELPERS.UI_KEYS.map((k) => field('ui.' + k, UI_LABELS()[k], d.ui[k])).join('')}</div>
     <h4>TERMINAL</h4>
-    <div class="ed-grid">${Object.entries(TERM_LABELS).map(([k, l]) => field('term.' + k, l, d.term[k])).join('')}</div>
-    <h4>ANSI COLORS</h4>
+    <div class="ed-grid">${Object.entries(TERM_LABELS()).map(([k, l]) => field('term.' + k, l, d.term[k])).join('')}</div>
+    <h4>${T('ANSI-FARBEN', 'ANSI COLORS')}</h4>
     <div class="ed-grid ansi">${THEME_HELPERS.ANSI_KEYS.map((k) => field('term.' + k, k.replace('bright', 'BR ').toUpperCase(), d.term[k])).join('')}</div>
-    <h4>EFFECTS</h4>
+    <h4>${T('EFFEKTE', 'EFFECTS')}</h4>
     <div class="ed-checks">
       <label><input type="checkbox" id="edGlow" ${d.ui.glow && d.ui.glow !== 'none' ? 'checked' : ''}> NEON GLOW</label>
       <label><input type="checkbox" id="edScan" ${d.ui.scan ? 'checked' : ''}> SCANLINES</label>
     </div>
     <div class="st-actions sticky">
-      <button class="btn-primary" id="edSave">SAVE</button>
-      ${S.draftKey ? '<button class="btn-ghost" id="edSaveNew">SAVE AS NEW</button>' : ''}
-      <button class="btn-ghost" id="edCopy">COPY JSON</button>
-      <button class="btn-ghost" id="edCancel">DISCARD</button>
+      <button class="btn-primary" id="edSave">${T('SPEICHERN', 'SAVE')}</button>
+      ${S.draftKey ? `<button class="btn-ghost" id="edSaveNew">${T('ALS NEUES SPEICHERN', 'SAVE AS NEW')}</button>` : ''}
+      <button class="btn-ghost" id="edCopy">${T('JSON KOPIEREN', 'COPY JSON')}</button>
+      <button class="btn-ghost" id="edCancel">${T('VERWERFEN', 'DISCARD')}</button>
     </div>`;
 
   body.oninput = (e) => {
@@ -213,13 +220,13 @@ function renderEditor(body) {
       S.draftKey = null;
       applyTheme(key);
       saveSoon();
-      toast(`SAVED · ${t.label}`);
+      toast(`${T('GESPEICHERT', 'SAVED')} · ${t.label}`);
       showSection('themes');
     } else if (id === 'edCopy') {
       const t = normalizeTheme(d);
       delete t.custom;
       nx.clipWrite(JSON.stringify(t, null, 2));
-      toast('THEME-JSON KOPIERT');
+      toast(T('THEME-JSON KOPIERT', 'THEME JSON COPIED'));
     } else if (id === 'edCancel') {
       S.draft = null;
       S.draftKey = null;
@@ -237,19 +244,19 @@ async function renderWall(body) {
   const images = await nx.wallList();
   const isSel = (w) => (!cur && !w) || (cur && w && cur.kind === w.kind && (cur.id === w.id && cur.name === w.name));
   body.innerHTML = `
-    <div class="st-actions"><button class="btn-primary" id="wlAdd">+ BILD WÄHLEN …</button></div>
+    <div class="st-actions"><button class="btn-primary" id="wlAdd">${T('+ BILD WÄHLEN …', '+ CHOOSE IMAGE …')}</button></div>
     <h4>WALLPAPER</h4>
     <div class="wl-grid">
-      <div class="wl-card ${isSel(null) ? 'sel' : ''}" data-none="1" style="background:${ui.bg}"><span>NONE</span></div>
-      ${Object.entries(WALL_PRESETS).map(([id, p]) => `<div class="wl-card ${isSel({ kind: 'preset', id }) ? 'sel' : ''}" data-preset="${id}" style="background:${p.css(ui)}"><span>${p.label}</span></div>`).join('')}
-      ${images.map((n) => `<div class="wl-card ${isSel({ kind: 'image', name: n }) ? 'sel' : ''}" data-img="${esc(n)}" style="background:url('nxwall://${encodeURIComponent(n)}') center / cover no-repeat, ${ui.bg}"><span>IMAGE</span><button class="wl-del" data-delimg="${esc(n)}" title="Bild löschen">DEL</button></div>`).join('')}
+      <div class="wl-card ${isSel(null) ? 'sel' : ''}" data-none="1" style="background:${ui.bg}"><span>${T('KEINS', 'NONE')}</span></div>
+      ${Object.entries(WALL_PRESETS).map(([id, p]) => `<div class="wl-card ${isSel({ kind: 'preset', id }) ? 'sel' : ''}" data-preset="${id}" style="background:${p.css(ui)}"><span>${esc(T(p.labelDe || p.label, p.label))}</span></div>`).join('')}
+      ${images.map((n) => `<div class="wl-card ${isSel({ kind: 'image', name: n }) ? 'sel' : ''}" data-img="${esc(n)}" style="background:url('nxwall://${encodeURIComponent(n)}') center / cover no-repeat, ${ui.bg}"><span>${T('BILD', 'IMAGE')}</span><button class="wl-del" data-delimg="${esc(n)}" title="${T('Bild löschen', 'Delete image')}">${T('LÖSCHEN', 'DEL')}</button></div>`).join('')}
     </div>
-    <h4>ANPASSEN</h4>
-    <div class="ctl"><label>ABDUNKELN</label><input type="range" id="wlTint" min="0" max="95" value="${Math.round(L.wallTint * 100)}"><code id="wlTintV">${Math.round(L.wallTint * 100)}%</code></div>
-    <div class="ctl"><label>UNSCHÄRFE</label><input type="range" id="wlBlur" min="0" max="24" value="${L.wallBlur}"><code id="wlBlurV">${L.wallBlur}px</code></div>
-    <div class="ctl"><label>DARSTELLUNG</label>${select('wlFit', [['cover', 'FÜLLEN'], ['contain', 'EINPASSEN'], ['tile', 'KACHELN'], ['center', 'ZENTRIERT']], L.wallFit)}</div>
-    <div class="ctl"><label>BEREICH</label>${select('wlScope', [['terminal', 'NUR TERMINAL'], ['window', 'GANZES FENSTER']], L.wallScope)}</div>
-    <div class="ed-note">Bilder werden nach <code>%APPDATA%\\Terminal\\wallpapers</code> kopiert. Presets nutzen die Farben des aktiven Themes.</div>`;
+    <h4>${T('ANPASSEN', 'ADJUST')}</h4>
+    <div class="ctl"><label>${T('ABDUNKELN', 'DIM')}</label><input type="range" id="wlTint" min="0" max="95" value="${Math.round(L.wallTint * 100)}"><code id="wlTintV">${Math.round(L.wallTint * 100)}%</code></div>
+    <div class="ctl"><label>${T('UNSCHÄRFE', 'BLUR')}</label><input type="range" id="wlBlur" min="0" max="24" value="${L.wallBlur}"><code id="wlBlurV">${L.wallBlur}px</code></div>
+    <div class="ctl"><label>${T('DARSTELLUNG', 'FIT')}</label>${select('wlFit', [['cover', T('FÜLLEN', 'COVER')], ['contain', T('EINPASSEN', 'CONTAIN')], ['tile', T('KACHELN', 'TILE')], ['center', T('ZENTRIERT', 'CENTER')]], L.wallFit)}</div>
+    <div class="ctl"><label>${T('BEREICH', 'SCOPE')}</label>${select('wlScope', [['terminal', T('NUR TERMINAL', 'TERMINAL ONLY')], ['window', T('GANZES FENSTER', 'WHOLE WINDOW')]], L.wallScope)}</div>
+    <div class="ed-note">${T('Bilder werden nach <code>%APPDATA%\\Terminal\\wallpapers</code> kopiert. Presets nutzen die Farben des aktiven Themes.', 'Images are copied to <code>%APPDATA%\\Terminal\\wallpapers</code>. Presets use the colors of the active theme.')}</div>`;
 
   const set = (wp) => { L.wallpaper = wp; applyLook(); saveSoon(); renderWall(body); };
   body.onclick = async (e) => {
@@ -257,7 +264,7 @@ async function renderWall(body) {
     const del = e.target.closest('[data-delimg]');
     if (del) {
       e.stopPropagation();
-      const ok = await confirmDialog({ title: 'DELETE WALLPAPER', body: 'Dieses Bild aus der Wallpaper-Sammlung löschen?', ok: 'DELETE' });
+      const ok = await confirmDialog({ title: T('WALLPAPER LÖSCHEN', 'DELETE WALLPAPER'), body: T('Dieses Bild aus der Wallpaper-Sammlung löschen?', 'Delete this image from the wallpaper collection?'), ok: T('LÖSCHEN', 'DELETE') });
       if (!ok) return;
       await nx.wallDelete(del.dataset.delimg);
       if (cur && cur.kind === 'image' && cur.name === del.dataset.delimg) L.wallpaper = null;
@@ -301,7 +308,7 @@ const importedFamilies = () => [...new Set(Object.values(state.look.importedFont
 const LOOK_RESET = { fontFamily: 'Cascadia Mono', lineHeight: 1.15, letterSpacing: 0, fontWeight: 'normal', fontWeightBold: 'bold',
   cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, paneDimLevel: 22, uiFont: 'Cascadia Mono', uiScale: 1,
   sidebar: true, barResize: true, titleH: 34, tabH: 30, statusH: 24 };
-const WEIGHTS = [['100', '100 THIN'], ['200', '200'], ['300', '300 LIGHT'], ['normal', '400 NORMAL'], ['500', '500 MEDIUM'], ['600', '600'], ['bold', '700 BOLD'], ['800', '800'], ['900', '900 BLACK']];
+const WEIGHTS = () => [['100', T('100 DÜNN', '100 THIN')], ['200', '200'], ['300', T('300 LEICHT', '300 LIGHT')], ['normal', '400 NORMAL'], ['500', T('500 MITTEL', '500 MEDIUM')], ['600', '600'], ['bold', T('700 FETT', '700 BOLD')], ['800', '800'], ['900', T('900 SCHWARZ', '900 BLACK')]];
 
 async function renderDisplay(body) {
   const L = state.look;
@@ -310,42 +317,44 @@ async function renderDisplay(body) {
   const files = await nx.fontList();
   const famOf = (f) => L.importedFonts[f] || f;
   body.innerHTML = `
+    <h4>${T('SPRACHE', 'LANGUAGE')}</h4>
+    <div class="ctl"><label>${T('SPRACHE', 'LANGUAGE')}</label>${select('dsLang', [['de', 'DEUTSCH'], ['en', 'ENGLISH']], I18N.lang)}</div>
     <datalist id="fontList">${all.map((f) => `<option value="${esc(f)}"></option>`).join('')}</datalist>
-    <h4>TERMINAL-SCHRIFT</h4>
-    <div class="ctl"><label>FONT</label><input id="dsFont" list="fontList" value="${esc(L.fontFamily)}" spellcheck="false"></div>
+    <h4>${T('TERMINAL-SCHRIFT', 'TERMINAL FONT')}</h4>
+    <div class="ctl"><label>${T('SCHRIFT', 'FONT')}</label><input id="dsFont" list="fontList" value="${esc(L.fontFamily)}" spellcheck="false"></div>
     <div class="font-preview" id="dsPreview">PS C:\\&gt; ls -la | grep <b>*.js</b> &nbsp;0O 1lI {}[]() =&gt; != ===</div>
-    <div class="ctl"><label>GRÖSSE</label><input type="range" id="dsSize" min="8" max="32" value="${state.fontSize}"><code id="dsSizeV">${state.fontSize}px</code></div>
-    <div class="ctl"><label>ZEILENHÖHE</label><input type="range" id="dsLine" min="0.9" max="1.8" step="0.05" value="${L.lineHeight}"><code id="dsLineV">${L.lineHeight}</code></div>
-    <div class="ctl"><label>ZEICHENABSTAND</label><input type="range" id="dsSpacing" min="-1" max="4" step="0.5" value="${L.letterSpacing}"><code id="dsSpacingV">${L.letterSpacing}px</code></div>
-    <div class="ctl"><label>STÄRKE</label>${select('dsWeight', WEIGHTS, String(L.fontWeight))}</div>
-    <div class="ctl"><label>STÄRKE FETT</label>${select('dsWeightBold', WEIGHTS, String(L.fontWeightBold))}</div>
+    <div class="ctl"><label>${T('GRÖSSE', 'SIZE')}</label><input type="range" id="dsSize" min="8" max="32" value="${state.fontSize}"><code id="dsSizeV">${state.fontSize}px</code></div>
+    <div class="ctl"><label>${T('ZEILENHÖHE', 'LINE HEIGHT')}</label><input type="range" id="dsLine" min="0.9" max="1.8" step="0.05" value="${L.lineHeight}"><code id="dsLineV">${L.lineHeight}</code></div>
+    <div class="ctl"><label>${T('ZEICHENABSTAND', 'LETTER SPACING')}</label><input type="range" id="dsSpacing" min="-1" max="4" step="0.5" value="${L.letterSpacing}"><code id="dsSpacingV">${L.letterSpacing}px</code></div>
+    <div class="ctl"><label>${T('STÄRKE', 'WEIGHT')}</label>${select('dsWeight', WEIGHTS(), String(L.fontWeight))}</div>
+    <div class="ctl"><label>${T('STÄRKE FETT', 'BOLD WEIGHT')}</label>${select('dsWeightBold', WEIGHTS(), String(L.fontWeightBold))}</div>
 
-    <h4>INTERFACE</h4>
-    <div class="ctl"><label>UI-SCHRIFT</label><input id="dsUiFont" list="fontList" value="${esc(L.uiFont)}" spellcheck="false"></div>
-    <div class="ctl"><label>UI-SKALIERUNG</label><input type="range" id="dsScale" min="0.7" max="1.6" step="0.05" value="${L.uiScale}"><code id="dsScaleV">${Math.round(L.uiScale * 100)}%</code></div>
+    <h4>${T('OBERFLÄCHE', 'INTERFACE')}</h4>
+    <div class="ctl"><label>${T('UI-SCHRIFT', 'UI FONT')}</label><input id="dsUiFont" list="fontList" value="${esc(L.uiFont)}" spellcheck="false"></div>
+    <div class="ctl"><label>${T('UI-SKALIERUNG', 'UI SCALE')}</label><input type="range" id="dsScale" min="0.7" max="1.6" step="0.05" value="${L.uiScale}"><code id="dsScaleV">${Math.round(L.uiScale * 100)}%</code></div>
 
-    <h4>EIGENE SCHRIFTEN</h4>
-    <div class="st-actions"><button class="btn-primary" id="dsImport">+ SCHRIFT IMPORTIEREN (TTF / OTF / WOFF)</button></div>
+    <h4>${T('EIGENE SCHRIFTEN', 'YOUR FONTS')}</h4>
+    <div class="st-actions"><button class="btn-primary" id="dsImport">${T('+ SCHRIFT IMPORTIEREN (TTF / OTF / WOFF)', '+ IMPORT FONT (TTF / OTF / WOFF)')}</button></div>
     <div class="font-files">${files.length
-      ? files.map((f) => `<div class="ff"><span data-fam="${esc(famOf(f))}">${esc(famOf(f))}</span><code>${esc(f)}</code><button data-usefont="${esc(famOf(f))}">NUTZEN</button><button class="danger" data-delfont="${esc(f)}">DEL</button></div>`).join('')
-      : '<div class="ed-note">Noch keine importiert. Installierte Systemschriften stehen oben im Font-Feld zur Auswahl.</div>'}</div>
+      ? files.map((f) => `<div class="ff"><span data-fam="${esc(famOf(f))}">${esc(famOf(f))}</span><code>${esc(f)}</code><button data-usefont="${esc(famOf(f))}">${T('NUTZEN', 'USE')}</button><button class="danger" data-delfont="${esc(f)}">${T('LÖSCHEN', 'DEL')}</button></div>`).join('')
+      : `<div class="ed-note">${T('Noch keine importiert. Installierte Systemschriften stehen oben im Schrift-Feld zur Auswahl.', 'None imported yet. Installed system fonts are available in the font field above.')}</div>`}</div>
 
     <h4>CURSOR</h4>
-    <div class="ctl"><label>FORM</label>${select('dsCursor', [['bar', 'BALKEN'], ['block', 'BLOCK'], ['underline', 'UNTERSTRICH']], L.cursorStyle)}</div>
-    <div class="ctl"><label>BLINKEN</label><input type="checkbox" id="dsBlink" ${L.cursorBlink ? 'checked' : ''}></div>
-    <h4>EFFEKTE</h4>
-    <div class="ctl"><label>SCANLINES</label>${select('dsScan', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.scan)}</div>
-    <div class="ctl"><label>NEON GLOW</label>${select('dsGlow', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.glow)}</div>
-    <div class="ctl"><label>INAKTIVE PANES DIMMEN</label><input type="range" id="dsDim" min="0" max="100" step="1" value="${L.paneDim === false ? 0 : L.paneDimLevel}"><code id="dsDimV">${L.paneDim === false ? 0 : L.paneDimLevel}%</code></div>
-    <h4>LEISTEN</h4>
-    <div class="ctl"><label>SEITENLEISTE ANZEIGEN</label><input type="checkbox" id="dsSidebar" ${L.sidebar !== false ? 'checked' : ''}></div>
-    <div class="ctl"><label>MIT DER MAUS ANPASSBAR</label><input type="checkbox" id="dsBarResize" ${L.barResize !== false ? 'checked' : ''}></div>
-    <div class="ctl"><label>TITELLEISTE</label><input type="range" id="dsTitleH" min="${BAR_LIMITS.titleH[0]}" max="${BAR_LIMITS.titleH[1]}" value="${L.titleH}"><code id="dsTitleHV">${L.titleH}px</code></div>
-    <div class="ctl"><label>TAB-LEISTE</label><input type="range" id="dsTabH" min="${BAR_LIMITS.tabH[0]}" max="${BAR_LIMITS.tabH[1]}" value="${L.tabH}"><code id="dsTabHV">${L.tabH}px</code></div>
-    <div class="ctl"><label>STATUSLEISTE</label><input type="range" id="dsStatusH" min="${BAR_LIMITS.statusH[0]}" max="${BAR_LIMITS.statusH[1]}" value="${L.statusH}"><code id="dsStatusHV">${L.statusH}px</code></div>
-    <div class="ed-note">Ziehen: rechter Rand der Seitenleiste, unterer Rand von Titel- und Tab-Leiste, oberer Rand der Statusleiste. Doppelklick auf den Rand = Standard.</div>
-    <div class="st-actions"><button class="btn-ghost" id="dsFull">VOLLBILD (${esc(keyHint('fullscreen') || '—')})</button><button class="btn-ghost" id="dsFocus">FOKUS-MODUS (${esc(keyHint('focusMode') || '—')})</button><button class="btn-ghost" id="dsBarsReset">LEISTEN ZURÜCKSETZEN</button></div>
-    <div class="st-actions sticky"><button class="btn-ghost" id="dsReset">RESET DISPLAY</button></div>`;
+    <div class="ctl"><label>${T('FORM', 'SHAPE')}</label>${select('dsCursor', [['bar', T('BALKEN', 'BAR')], ['block', 'BLOCK'], ['underline', T('UNTERSTRICH', 'UNDERLINE')]], L.cursorStyle)}</div>
+    <div class="ctl"><label>${T('BLINKEN', 'BLINK')}</label><input type="checkbox" id="dsBlink" ${L.cursorBlink ? 'checked' : ''}></div>
+    <h4>${T('EFFEKTE', 'EFFECTS')}</h4>
+    <div class="ctl"><label>SCANLINES</label>${select('dsScan', [['theme', T('WIE THEME', 'LIKE THEME')], ['on', T('AN', 'ON')], ['off', T('AUS', 'OFF')]], L.scan)}</div>
+    <div class="ctl"><label>NEON GLOW</label>${select('dsGlow', [['theme', T('WIE THEME', 'LIKE THEME')], ['on', T('AN', 'ON')], ['off', T('AUS', 'OFF')]], L.glow)}</div>
+    <div class="ctl"><label>${T('INAKTIVE PANES DIMMEN', 'DIM INACTIVE PANES')}</label><input type="range" id="dsDim" min="0" max="100" step="1" value="${L.paneDim === false ? 0 : L.paneDimLevel}"><code id="dsDimV">${L.paneDim === false ? 0 : L.paneDimLevel}%</code></div>
+    <h4>${T('LEISTEN', 'BARS')}</h4>
+    <div class="ctl"><label>${T('SEITENLEISTE ANZEIGEN', 'SHOW SESSION LIST')}</label><input type="checkbox" id="dsSidebar" ${L.sidebar !== false ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('MIT DER MAUS ANPASSBAR', 'RESIZABLE WITH THE MOUSE')}</label><input type="checkbox" id="dsBarResize" ${L.barResize !== false ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('TITELLEISTE', 'TITLE BAR')}</label><input type="range" id="dsTitleH" min="${BAR_LIMITS.titleH[0]}" max="${BAR_LIMITS.titleH[1]}" value="${L.titleH}"><code id="dsTitleHV">${L.titleH}px</code></div>
+    <div class="ctl"><label>${T('TAB-LEISTE', 'TAB BAR')}</label><input type="range" id="dsTabH" min="${BAR_LIMITS.tabH[0]}" max="${BAR_LIMITS.tabH[1]}" value="${L.tabH}"><code id="dsTabHV">${L.tabH}px</code></div>
+    <div class="ctl"><label>${T('STATUSLEISTE', 'STATUS BAR')}</label><input type="range" id="dsStatusH" min="${BAR_LIMITS.statusH[0]}" max="${BAR_LIMITS.statusH[1]}" value="${L.statusH}"><code id="dsStatusHV">${L.statusH}px</code></div>
+    <div class="ed-note">${T('Ziehen: rechter Rand der Seitenleiste, unterer Rand von Titel- und Tab-Leiste, oberer Rand der Statusleiste. Doppelklick auf den Rand = Standard.', 'Drag: right edge of the session list, bottom edge of title and tab bar, top edge of the status bar. Double-click an edge = default.')}</div>
+    <div class="st-actions"><button class="btn-ghost" id="dsFull">${T('VOLLBILD', 'FULLSCREEN')} (${esc(keyHint('fullscreen') || '—')})</button><button class="btn-ghost" id="dsFocus">${T('FOKUS-MODUS', 'FOCUS MODE')} (${esc(keyHint('focusMode') || '—')})</button><button class="btn-ghost" id="dsBarsReset">${T('LEISTEN ZURÜCKSETZEN', 'RESET BARS')}</button></div>
+    <div class="st-actions sticky"><button class="btn-ghost" id="dsReset">${T('ANZEIGE ZURÜCKSETZEN', 'RESET DISPLAY')}</button></div>`;
 
   // font previews are styled via JS (not inline HTML) so font names can't break out of the style attribute
   body.querySelectorAll('[data-fam]').forEach((el) => { el.style.fontFamily = stackOf(el.dataset.fam); });
@@ -376,14 +385,14 @@ async function renderDisplay(body) {
       await loadImportedFonts();
       L.fontFamily = added[0].family;
       applyLook(); saveSoon();
-      toast(`${added.length} SCHRIFT${added.length > 1 ? 'EN' : ''} IMPORTIERT`);
+      toast(T(`${added.length} SCHRIFT${added.length > 1 ? 'EN' : ''} IMPORTIERT`, `${added.length} FONT${added.length > 1 ? 'S' : ''} IMPORTED`));
       renderDisplay(body);
     } else if (t.dataset.usefont) {
       L.fontFamily = t.dataset.usefont;
       applyLook(); saveSoon(); renderDisplay(body);
     } else if (t.dataset.delfont) {
       const f = t.dataset.delfont;
-      const ok = await confirmDialog({ title: 'DELETE FONT', body: `Importierte Schrift <b>${esc(famOf(f))}</b> entfernen?`, ok: 'DELETE' });
+      const ok = await confirmDialog({ title: T('SCHRIFT LÖSCHEN', 'DELETE FONT'), body: T(`Importierte Schrift <b>${esc(famOf(f))}</b> entfernen?`, `Remove imported font <b>${esc(famOf(f))}</b>?`), ok: T('LÖSCHEN', 'DELETE') });
       if (!ok) return;
       await nx.fontDelete(f);
       delete L.importedFonts[f];
@@ -393,6 +402,7 @@ async function renderDisplay(body) {
   body.oninput = (e) => {
     const t = e.target;
     switch (t.id) {
+      case 'dsLang': setLang(t.value); return;
       case 'dsFont': if (t.value.trim()) L.fontFamily = t.value.trim(); break;
       case 'dsUiFont': if (t.value.trim()) L.uiFont = t.value.trim(); break;
       case 'dsSize': $('#dsSizeV').textContent = t.value + 'px'; setFontSize(+t.value); break;
@@ -419,16 +429,16 @@ async function renderDisplay(body) {
 }
 
 /* ====================== SYNTAX ====================== */
-const TOKEN_LABELS = {
-  Command: 'BEFEHL', Parameter: 'PARAMETER', String: 'STRING', Variable: 'VARIABLE', Operator: 'OPERATOR', Keyword: 'KEYWORD',
-  Number: 'ZAHL', Type: 'TYP', Member: 'MEMBER', Comment: 'KOMMENTAR', Error: 'FEHLER', Default: 'STANDARD', InlinePrediction: 'VORSCHLAG',
-};
-const PROMPT_LABELS = { admin: 'ADMIN-MARKER', prefix: 'PRÄFIX (PS / USER)', path: 'PFAD', git: 'GIT-BRANCH', symbol: 'PROMPT-ZEICHEN' };
-const REF_OPTIONS = [
-  ['ui:accent', 'THEME · ACCENT'], ['ui:accent2', 'THEME · ACCENT 2'], ['ui:text', 'THEME · TEXT'], ['ui:muted', 'THEME · MUTED'],
-  ['ui:danger', 'THEME · DANGER'], ['ui:ok', 'THEME · OK'],
+const TOKEN_LABELS = () => ({
+  Command: T('BEFEHL', 'COMMAND'), Parameter: 'PARAMETER', String: 'STRING', Variable: 'VARIABLE', Operator: 'OPERATOR', Keyword: 'KEYWORD',
+  Number: T('ZAHL', 'NUMBER'), Type: T('TYP', 'TYPE'), Member: 'MEMBER', Comment: T('KOMMENTAR', 'COMMENT'), Error: T('FEHLER', 'ERROR'), Default: T('STANDARD', 'DEFAULT'), InlinePrediction: T('VORSCHLAG', 'SUGGESTION'),
+});
+const PROMPT_LABELS = () => ({ admin: T('ADMIN-MARKER', 'ADMIN MARKER'), prefix: T('PRÄFIX (PS / USER)', 'PREFIX (PS / USER)'), path: T('PFAD', 'PATH'), git: 'GIT BRANCH', symbol: T('PROMPT-ZEICHEN', 'PROMPT SYMBOL') });
+const REF_OPTIONS = () => [
+  ['ui:accent', T('THEME · AKZENT', 'THEME · ACCENT')], ['ui:accent2', T('THEME · AKZENT 2', 'THEME · ACCENT 2')], ['ui:text', 'THEME · TEXT'], ['ui:muted', T('THEME · GEDÄMPFT', 'THEME · MUTED')],
+  ['ui:danger', T('THEME · WARNUNG', 'THEME · DANGER')], ['ui:ok', 'THEME · OK'],
   ...THEME_HELPERS.ANSI_KEYS.map((k) => [k, 'ANSI · ' + k.replace('bright', 'BRIGHT ').toUpperCase()]),
-  ['#', 'EIGENE FARBE …'],
+  ['#', T('EIGENE FARBE …', 'CUSTOM COLOR …')],
 ];
 
 function synRow(group, key, label, spec) {
@@ -437,7 +447,7 @@ function synRow(group, key, label, spec) {
   return `<div class="syn-row" data-g="${group}" data-k="${key}">
     <span class="syn-sw" style="background:${refHex(spec.c, t)}"></span>
     <label>${label}</label>
-    ${select('', REF_OPTIONS, isHex ? '#' : spec.c).replace('<select id="">', '<select data-f="c">')}
+    ${select('', REF_OPTIONS(), isHex ? '#' : spec.c).replace('<select id="">', '<select data-f="c">')}
     <input type="color" data-f="hex" value="${hex6(refHex(spec.c, t))}" class="${isHex ? '' : 'hidden'}">
     <label class="syn-chk"><input type="checkbox" data-f="b" ${spec.b ? 'checked' : ''}>B</label>
     <label class="syn-chk"><input type="checkbox" data-f="i" ${spec.i ? 'checked' : ''}>I</label>
@@ -464,28 +474,26 @@ function synPreview() {
 function renderSyntax(body) {
   const S = state.syntax;
   body.innerHTML = `
-    <div class="ed-note">Färbt Befehle, Parameter, Strings usw. beim Tippen (PowerShell) und den Prompt (PowerShell, Bash, CMD).
-      Theme-Farben wechseln automatisch mit dem Theme. Änderungen greifen beim nächsten Prompt – einfach Enter drücken.</div>
+    <div class="ed-note">${T('Färbt Befehle, Parameter, Strings usw. beim Tippen (PowerShell) und den Prompt (PowerShell, Bash, CMD). Theme-Farben wechseln automatisch mit dem Theme. Änderungen greifen beim nächsten Prompt – einfach Enter drücken.', 'Colors commands, parameters, strings etc. while typing (PowerShell) and the prompt (PowerShell, Bash, CMD). Theme colors change with the theme. Changes apply at the next prompt – just press Enter.')}</div>
     <div id="synPrev">${synPreview()}</div>
     <h4>PRESET</h4>
     <div class="st-actions">${Object.entries(SYNTAX_PRESETS).map(([k, p]) => `<button class="btn-ghost" data-preset="${k}">${p.label}</button>`).join('')}</div>
-    <h4>OPTIONEN</h4>
+    <h4>${T('OPTIONEN', 'OPTIONS')}</h4>
     <div class="ed-checks">
-      <label><input type="checkbox" id="synOn" ${S.enabled ? 'checked' : ''}> SYNTAX-FARBEN</label>
-      <label><input type="checkbox" id="synPrompt" ${S.colorPrompt ? 'checked' : ''}> PROMPT EINFÄRBEN</label>
-      <label><input type="checkbox" id="synGit" ${S.git ? 'checked' : ''}> GIT-BRANCH IM PROMPT</label>
+      <label><input type="checkbox" id="synOn" ${S.enabled ? 'checked' : ''}> ${T('SYNTAX-FARBEN', 'SYNTAX COLORS')}</label>
+      <label><input type="checkbox" id="synPrompt" ${S.colorPrompt ? 'checked' : ''}> ${T('PROMPT EINFÄRBEN', 'COLOR THE PROMPT')}</label>
+      <label><input type="checkbox" id="synGit" ${S.git ? 'checked' : ''}> ${T('GIT-BRANCH IM PROMPT', 'GIT BRANCH IN PROMPT')}</label>
     </div>
-    <h4>TAB-VERVOLLSTÄNDIGUNG</h4>
-    <div class="ctl"><label>TAB-TASTE</label>${select('cmpMode', [['menu', 'MENÜ – ALLE TREFFER ZUM AUSWÄHLEN'], ['cycle', 'DURCHSCHALTEN – EINER NACH DEM ANDEREN']], (S.complete || {}).mode || 'menu')}</div>
-    <div class="ctl"><label>VORSCHLÄGE BEIM TIPPEN</label>${select('cmpPredict', [['inline', 'INLINE (GRAU, → ÜBERNIMMT)'], ['list', 'LISTE (↑↓ AUSWÄHLEN)'], ['off', 'AUS']], (S.complete || {}).predict || 'inline')}</div>
-    <div class="ctl"><label>GROSS/KLEIN IGNORIEREN</label><input type="checkbox" id="cmpCase" ${(S.complete || {}).ignoreCase !== false ? 'checked' : ''}></div>
-    <div class="ed-note">Tab ergänzt Befehle, Parameter, Pfade und Variablen. Shift+Tab geht zurück. Vorschläge aus der History brauchen PowerShell 7 (in Windows PowerShell 5.1 nicht verfügbar). Bash nutzt Menü und Groß/Klein-Einstellung; CMD ergänzt Pfade wie gewohnt.</div>
-    <h4>EINGABE (POWERSHELL)</h4>
-    <div class="syn-grid">${SYNTAX_TOKENS.map((k) => synRow('tokens', k, TOKEN_LABELS[k], S.tokens[k])).join('')}</div>
+    <h4>${T('TAB-VERVOLLSTÄNDIGUNG', 'TAB COMPLETION')}</h4>
+    <div class="ctl"><label>${T('TAB-TASTE', 'TAB KEY')}</label>${select('cmpMode', [['menu', T('MENÜ – ALLE TREFFER ZUM AUSWÄHLEN', 'MENU – PICK FROM ALL MATCHES')], ['cycle', T('DURCHSCHALTEN – EINER NACH DEM ANDEREN', 'CYCLE – ONE AFTER ANOTHER')]], (S.complete || {}).mode || 'menu')}</div>
+    <div class="ctl"><label>${T('VORSCHLÄGE BEIM TIPPEN', 'SUGGESTIONS WHILE TYPING')}</label>${select('cmpPredict', [['inline', T('INLINE (GRAU, → ÜBERNIMMT)', 'INLINE (GREY, → ACCEPTS)')], ['list', T('LISTE (↑↓ AUSWÄHLEN)', 'LIST (↑↓ TO PICK)')], ['off', T('AUS', 'OFF')]], (S.complete || {}).predict || 'inline')}</div>
+    <div class="ctl"><label>${T('GROSS/KLEIN IGNORIEREN', 'IGNORE CASE')}</label><input type="checkbox" id="cmpCase" ${(S.complete || {}).ignoreCase !== false ? 'checked' : ''}></div>
+    <div class="ed-note">${T('Tab ergänzt Befehle, Parameter, Pfade und Variablen. Shift+Tab geht zurück. Vorschläge aus der History brauchen PowerShell 7 (in Windows PowerShell 5.1 nicht verfügbar). Bash nutzt Menü und Groß/Klein-Einstellung; CMD ergänzt Pfade wie gewohnt.', 'Tab completes commands, parameters, paths and variables. Shift+Tab goes back. History suggestions need PowerShell 7 (not available in Windows PowerShell 5.1). Bash uses the menu and case setting; CMD completes paths as usual.')}</div>
+    <h4>${T('EINGABE (POWERSHELL)', 'INPUT (POWERSHELL)')}</h4>
+    <div class="syn-grid">${SYNTAX_TOKENS.map((k) => synRow('tokens', k, TOKEN_LABELS()[k], S.tokens[k])).join('')}</div>
     <h4>PROMPT</h4>
-    <div class="syn-grid">${PROMPT_PARTS.map((k) => synRow('prompt', k, PROMPT_LABELS[k], S.prompt[k])).join('')}</div>
-    <div class="ed-note">Eigene Prompts (z.B. oh-my-posh, starship) bleiben unangetastet – dann gelten nur die Eingabe-Farben.
-      ADMIN erscheint in Sessions mit Administratorrechten (z.B. nach <code>sudo</code> / „Als Administrator ausführen“).</div>`;
+    <div class="syn-grid">${PROMPT_PARTS.map((k) => synRow('prompt', k, PROMPT_LABELS()[k], S.prompt[k])).join('')}</div>
+    <div class="ed-note">${T('Eigene Prompts (z. B. oh-my-posh, starship) bleiben unangetastet – dann gelten nur die Eingabe-Farben. ADMIN erscheint in Sessions mit Administratorrechten (z. B. nach <code>sudo</code> / „Als Administrator ausführen“).', 'Custom prompts (e.g. oh-my-posh, starship) stay untouched – then only the input colors apply. ADMIN appears in sessions with administrator rights (e.g. after <code>sudo</code> / “Run as administrator”).')}</div>`;
 
   const refresh = () => { $('#synPrev').innerHTML = synPreview(); pushSyntax(); saveSoon(); };
   body.onclick = (e) => {
@@ -527,22 +535,22 @@ function renderFx(body) {
   const F = state.fx, th = currentTheme();
   const themeCols = !F.color1 && !F.color2;
   body.innerHTML = `
-    <div class="ed-note">Animierte Hintergründe – nur im Terminalbereich, hinter dem Text. Farben folgen dem aktiven Theme, solange keine eigenen gesetzt sind. Läuft nicht, während das Fenster minimiert ist.</div>
-    <h4>EFFEKT</h4>
+    <div class="ed-note">${T('Animierte Hintergründe – nur im Terminalbereich, hinter dem Text. Farben folgen dem aktiven Theme, solange keine eigenen gesetzt sind. Läuft nicht, während das Fenster minimiert ist.', 'Animated backgrounds – only in the terminal area, behind the text. Colors follow the active theme unless you set your own. Paused while the window is minimized.')}</div>
+    <h4>${T('EFFEKT', 'EFFECT')}</h4>
     <div class="fx-grid">
-      <div class="fx-card ${!F.id ? 'sel' : ''}" data-fx=""><b>NONE</b><span>Kein Effekt</span></div>
-      ${Object.entries(window.FX).map(([k, e]) => `<div class="fx-card ${F.id === k ? 'sel' : ''}" data-fx="${k}"><b>${esc(e.label)}</b><span>${esc(e.desc)}</span></div>`).join('')}
+      <div class="fx-card ${!F.id ? 'sel' : ''}" data-fx=""><b>${T('KEINER', 'NONE')}</b><span>${T('Kein Effekt', 'No effect')}</span></div>
+      ${Object.entries(window.FX).map(([k, e]) => `<div class="fx-card ${F.id === k ? 'sel' : ''}" data-fx="${k}"><b>${esc(e.label)}</b><span>${esc(T(e.desc, e.descEn || e.desc))}</span></div>`).join('')}
     </div>
-    <h4>REGLER</h4>
-    <div class="ctl"><label>SICHTBARKEIT</label><input type="range" id="fxOp" min="0" max="100" value="${Math.round(F.opacity * 100)}"><code id="fxOpV">${Math.round(F.opacity * 100)}%</code></div>
-    <div class="ctl"><label>TEMPO</label><input type="range" id="fxSp" min="10" max="300" step="5" value="${Math.round(F.speed * 100)}"><code id="fxSpV">${Math.round(F.speed * 100)}%</code></div>
-    <div class="ctl"><label>DICHTE</label><input type="range" id="fxDe" min="25" max="200" step="5" value="${Math.round(F.density * 100)}"><code id="fxDeV">${Math.round(F.density * 100)}%</code></div>
-    <div class="ctl"><label>BILDRATE</label>${select('fxFps', [['24', '24 FPS (SPARSAM)'], ['30', '30 FPS'], ['60', '60 FPS (FLÜSSIG)']], String(F.fps || 30))}</div>
-    <h4>FARBEN</h4>
-    <div class="ctl"><label>THEME-FARBEN NUTZEN</label><input type="checkbox" id="fxTheme" ${themeCols ? 'checked' : ''}></div>
+    <h4>${T('REGLER', 'CONTROLS')}</h4>
+    <div class="ctl"><label>${T('SICHTBARKEIT', 'VISIBILITY')}</label><input type="range" id="fxOp" min="0" max="100" value="${Math.round(F.opacity * 100)}"><code id="fxOpV">${Math.round(F.opacity * 100)}%</code></div>
+    <div class="ctl"><label>${T('TEMPO', 'SPEED')}</label><input type="range" id="fxSp" min="10" max="300" step="5" value="${Math.round(F.speed * 100)}"><code id="fxSpV">${Math.round(F.speed * 100)}%</code></div>
+    <div class="ctl"><label>${T('DICHTE', 'DENSITY')}</label><input type="range" id="fxDe" min="25" max="200" step="5" value="${Math.round(F.density * 100)}"><code id="fxDeV">${Math.round(F.density * 100)}%</code></div>
+    <div class="ctl"><label>${T('BILDRATE', 'FRAME RATE')}</label>${select('fxFps', [['24', T('24 FPS (SPARSAM)', '24 FPS (LIGHT)')], ['30', '30 FPS'], ['60', T('60 FPS (FLÜSSIG)', '60 FPS (SMOOTH)')]], String(F.fps || 30))}</div>
+    <h4>${T('FARBEN', 'COLORS')}</h4>
+    <div class="ctl"><label>${T('THEME-FARBEN NUTZEN', 'USE THEME COLORS')}</label><input type="checkbox" id="fxTheme" ${themeCols ? 'checked' : ''}></div>
     <div class="fx-cols ${themeCols ? 'off' : ''}">
-      <label class="cf"><input type="color" id="fxC1" value="${hex6(F.color1 || th.ui.accent)}"><span>FARBE 1</span><code>${hex6(F.color1 || th.ui.accent)}</code></label>
-      <label class="cf"><input type="color" id="fxC2" value="${hex6(F.color2 || th.ui.accent2)}"><span>FARBE 2</span><code>${hex6(F.color2 || th.ui.accent2)}</code></label>
+      <label class="cf"><input type="color" id="fxC1" value="${hex6(F.color1 || th.ui.accent)}"><span>${T('FARBE 1', 'COLOR 1')}</span><code>${hex6(F.color1 || th.ui.accent)}</code></label>
+      <label class="cf"><input type="color" id="fxC2" value="${hex6(F.color2 || th.ui.accent2)}"><span>${T('FARBE 2', 'COLOR 2')}</span><code>${hex6(F.color2 || th.ui.accent2)}</code></label>
     </div>`;
   // full applyLook (re-themes every terminal) only when the terminals' transparency must change;
   // slider drags otherwise just reconfigure the effect

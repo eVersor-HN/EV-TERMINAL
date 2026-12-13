@@ -1,17 +1,17 @@
 'use strict';
-/* global state, esc, $, ACTIONS, SECTIONS, keyHint */
+/* global state, esc, $, ACTIONS, SECTIONS, keyHint, T, I18N */
 
 /*
  * ⚙ CONFIG → HILFE: every area, button and option explained. Shortcuts are read live from the
  * user's own key bindings, so the help never shows outdated combos.
  */
-const K = (a) => { const l = (state.input.keys[a] || []); return l.length ? l.map((c) => `<kbd>${esc(c)}</kbd>`).join(' / ') : '<i>nicht belegt</i>'; };
+const K = (a) => { const l = (state.input.keys[a] || []); return l.length ? l.map((c) => `<kbd>${esc(c)}</kbd>`).join(' / ') : `<i>${T('nicht belegt', 'not assigned')}</i>`; };
 
-const HELP = () => [
+const HELP_DE = () => [
   ['start', 'ÜBERBLICK – DAS FENSTER', `
     <p>Das Fenster besteht aus fünf Teilen:</p>
     <ul>
-      <li><b>Titelleiste</b> (oben): Name und Version, <b>⚙ CONFIG</b> und die Fensterknöpfe.</li>
+      <li><b>Titelleiste</b> (oben): Name und Version, <b>⚙ EINSTELLUNGEN</b> und die Fensterknöpfe.</li>
       <li><b>Seitenleiste</b> (links): alle Sessions als Liste, darunter die Knöpfe für neue Sessions.</li>
       <li><b>Tab-Leiste</b> (über dem Terminal): dieselben Sessions als Tabs, rechts die Knöpfe zum Teilen.</li>
       <li><b>Terminalbereich</b>: die Shell(s) der aktiven Session, auf Wunsch in mehrere Panes geteilt.</li>
@@ -23,9 +23,9 @@ const HELP = () => [
   ['title', 'TITELLEISTE', `
     <ul>
       <li><b>&gt;_ TERMINAL v…</b> – Name und Version. Die ganze freie Fläche der Leiste dient zum Verschieben des Fensters; Doppelklick darauf maximiert.</li>
-      <li><b>⚙ CONFIG</b> – öffnet/schließt die Einstellungen (${K('settings')}). Schließen auch mit <kbd>Esc</kbd> oder <b>CLOSE</b>.</li>
+      <li><b>⚙ EINSTELLUNGEN</b> – öffnet/schließt die Einstellungen (${K('settings')}). Schließen auch mit <kbd>Esc</kbd> oder <b>SCHLIESSEN</b>.</li>
       <li><b>–</b> minimiert, <b>□</b> maximiert bzw. stellt wieder her.</li>
-      <li><b>✕</b> beendet das Programm. Vorher kommt eine Rückfrage (<b>SYSTEM SHUTDOWN</b>). Alle Sessions, Splits, Verläufe und Ordner werden gespeichert und beim nächsten Start wiederhergestellt.</li>
+      <li><b>✕</b> beendet das Programm. Vorher kommt eine Rückfrage (<b>TERMINAL BEENDEN</b>). Alle Sessions, Splits, Verläufe und Ordner werden gespeichert und beim nächsten Start wiederhergestellt.</li>
       <li>Die Höhe der Leiste lässt sich am unteren Rand mit der Maus ziehen (siehe <b>LEISTEN</b>).</li>
     </ul>`],
 
@@ -35,13 +35,13 @@ const HELP = () => [
       <li>Jeder Eintrag zeigt <b>Nummer</b>, <b>Name</b>, einen <b>Punkt</b> (türkis = Shell läuft, rot = beendet), <b>⊞2</b> = Anzahl der Panes, und darunter <b>Shell · Ordner</b> des aktiven Panes.</li>
       <li>Ein farbiger <b>•</b> hinter dem Namen heißt: In dieser Session ist neue Ausgabe erschienen, während du woanders warst.</li>
       <li><b>Klick</b> wechselt zur Session. <b>Doppelklick</b> benennt sie um (Enter = übernehmen, Esc = abbrechen).</li>
-      <li><b>⏻ KILL</b> beendet die Session nach Rückfrage. Ihr Verlauf wandert ins Archiv und wird nicht wiederhergestellt.</li>
+      <li><b>⏻ BEENDEN</b> beendet die Session nach Rückfrage. Ihr Verlauf wandert ins Archiv und wird nicht wiederhergestellt.</li>
       <li><b>Ziehen</b> eines Eintrags sortiert um. Ein Pane (am Griff ⠿) auf einen Eintrag ziehen verschiebt es in diese Session, in den leeren Bereich gezogen wird es eine eigene Session.</li>
       <li><b>▲ / ▼</b> erscheinen, wenn die Liste länger als das Fenster ist – Klick scrollt, Gedrückthalten scrollt weiter. Mausrad und Scrollbalken gehen natürlich auch.</li>
-      <li><b>+ NEW SESSION</b> öffnet eine neue Session mit der Standard-Shell im Ordner des aktiven Panes (${K('newTab')}).</li>
+      <li><b>+ NEUE SESSION</b> öffnet eine neue Session mit der Standard-Shell im Ordner des aktiven Panes (${K('newTab')}).</li>
       <li><b>▾</b> daneben: Shell auswählen (PowerShell 7, Windows PowerShell, CMD, Git Bash, WSL – je nachdem, was installiert ist). Die Wahl wird zur neuen Standard-Shell.</li>
       <li><b>⇲ ÜBERNEHMEN</b> – siehe Kapitel <b>ÜBERNEHMEN</b>.</li>
-      <li><b>OPEN ARCHIVE / DATA</b> öffnet den Datenordner im Explorer (Archiv, Verläufe, Wallpaper, Schriften, Einstellungen).</li>
+      <li><b>ARCHIV / DATEN ÖFFNEN</b> öffnet den Datenordner im Explorer (Archiv, Verläufe, Wallpaper, Schriften, Einstellungen).</li>
       <li>Die <b>Breite</b> lässt sich am rechten Rand der Leiste ziehen.</li>
     </ul>`],
 
@@ -51,13 +51,13 @@ const HELP = () => [
       <li><b>+</b> am Ende öffnet eine neue Session.</li>
       <li>Bei vielen Tabs: <b>◀ / ▶</b> (Klick oder Gedrückthalten), der <b>Scrollbalken</b> unter den Tabs oder das <b>Mausrad</b> über der Leiste.</li>
       <li><b>Ziehen</b> eines Tabs: auf einen anderen Tab = umsortieren; an den Rand eines Panes im Terminalbereich = die ganze Session wird dort als Split eingefügt.</li>
-      <li>Rechts: <b>SPLIT ▯▯</b> teilt nebeneinander (${K('splitRight')}), <b>SPLIT ▭</b> untereinander (${K('splitDown')}), <b>⏻ PANE</b> (nur bei mehreren Panes) beendet das aktive Pane (${K('closePane')}).</li>
+      <li>Rechts: <b>TEILEN ▯▯</b> nebeneinander (${K('splitRight')}), <b>TEILEN ▭</b> untereinander (${K('splitDown')}), <b>⏻ PANE</b> (nur bei mehreren Panes) beendet das aktive Pane (${K('closePane')}).</li>
       <li>Ein durchgestrichener Tab bedeutet: Die Shell darin wurde beendet.</li>
     </ul>`],
 
   ['panes', 'PANES – TEILEN, ZOOMEN, ANORDNEN', `
     <ul>
-      <li>Das <b>aktive Pane</b> hat einen feinen Rahmen und oben links eine kleine Markierung. Die anderen werden leicht <b>gedimmt</b> (Stärke unter DISPLAY).</li>
+      <li>Das <b>aktive Pane</b> hat einen feinen Rahmen und oben links eine kleine Markierung. Die anderen werden leicht <b>gedimmt</b> (Stärke unter ANZEIGE).</li>
       <li><b>◉</b> (oben rechts im Pane, bei Mouse-over): dieses Pane nie dimmen. Nochmal klicken hebt das auf.</li>
       <li><b>⠿</b> (Griff oben rechts): Pane ziehen – an den Rand eines anderen Panes (blaue Fläche zeigt wohin), auf einen Tab/Eintrag (in diese Session) oder in die leere Tab-Leiste (eigene Session). Die Shell läuft dabei einfach weiter.</li>
       <li><b>Trennlinie</b> zwischen Panes ziehen = Größe ändern, <b>Doppelklick</b> darauf = 50 : 50.</li>
@@ -71,7 +71,7 @@ const HELP = () => [
     <ul>
       <li><b>Kopieren</b>: ${K('copy')}. <kbd>Ctrl+C</kbd> kopiert nur, wenn Text markiert ist – sonst bricht es wie gewohnt das laufende Programm ab.</li>
       <li><b>Einfügen</b>: ${K('paste')}.</li>
-      <li><b>Rechtsklick</b>: je nach Einstellung (INPUT) Markierung kopieren bzw. einfügen, immer einfügen, ein Kontextmenü oder nichts.</li>
+      <li><b>Rechtsklick</b>: je nach Einstellung (EINGABE) Markierung kopieren bzw. einfügen, immer einfügen, ein Kontextmenü oder nichts.</li>
       <li><b>Mittlere Maustaste</b>: einfügen (abschaltbar).</li>
       <li>Werden <b>mehrere Zeilen</b> eingefügt, fragt TERMINAL vorher nach und zeigt eine Vorschau – jede Zeile würde sofort als eigener Befehl laufen.</li>
     </ul>
@@ -79,7 +79,7 @@ const HELP = () => [
     <ul>
       <li>Ziehen markiert, <b>Doppelklick</b> ein Wort, <b>Dreifachklick</b> die Zeile, <b>Shift+Klick</b> erweitert die Markierung.</li>
       <li><b>Alt+Klick</b> setzt den Cursor in der Eingabezeile an diese Stelle.</li>
-      <li>Alles markieren: ${K('selectAll')}. Optional: <b>MARKIEREN = KOPIEREN</b> (INPUT).</li>
+      <li>Alles markieren: ${K('selectAll')}. Optional: <b>MARKIEREN = KOPIEREN</b> (EINGABE).</li>
     </ul>
     <h5>Suchen</h5>
     <ul>
@@ -95,7 +95,7 @@ const HELP = () => [
       <li><b>Drag &amp; Drop</b> aus dem Explorer: ein Ordner öffnet eine neue Session dort, Dateien fügen ihren (bei Leerzeichen gequoteten) Pfad ein, Text wird eingefügt.</li>
       <li><b>Tab</b> vervollständigt Befehle, Parameter und Pfade (Menü oder Durchschalten, siehe SYNTAX). <kbd>↑</kbd> holt frühere Befehle – jedes Pane hat seinen eigenen Verlauf.</li>
       <li>Ist eine Shell beendet (z. B. mit <code>exit</code>), startet <kbd>Enter</kbd> sie im selben Ordner neu.</li>
-      <li>Signalton (Bell) eines Programms: kurzes Aufblinken des Panes, Ton oder aus (INPUT).</li>
+      <li>Signalton (Bell) eines Programms: kurzes Aufblinken des Panes, Ton oder aus (EINGABE).</li>
     </ul>`],
 
   ['status', 'STATUSLEISTE', `
@@ -112,10 +112,10 @@ const HELP = () => [
     <ul>
       <li><b>Vollbild</b> (${K('fullscreen')}): wie im Browser. Die Titelleiste verschwindet; fährt die Maus an den oberen Bildschirmrand, gleitet sie herein.</li>
       <li><b>Fokus-Modus</b> (${K('focusMode')}): blendet Titel-, Seiten-, Tab- und Statusleiste aus – nur noch das Terminal. Zusammen mit Vollbild ist alles weg. Beenden mit derselben Taste oder über das Rechtsklick-Menü.</li>
-      <li><b>Seitenleiste</b> ein/aus: ${K('toggleSidebar')}, <b>«</b> / <b>»</b> oder DISPLAY → LEISTEN.</li>
+      <li><b>Seitenleiste</b> ein/aus: ${K('toggleSidebar')}, <b>«</b> / <b>»</b> oder ANZEIGE → LEISTEN.</li>
       <li><b>Leisten ziehen</b>: rechter Rand der Seitenleiste (Breite), unterer Rand von Titel- und Tab-Leiste, oberer Rand der Statusleiste (Höhe). <b>Doppelklick</b> auf den Rand = Standardgröße.
-        Unter DISPLAY → LEISTEN lässt sich das Ziehen sperren und alles zurücksetzen.</li>
-      <li><b>UI-Skalierung</b> (ganze Oberfläche größer/kleiner): ${K('uiUp')} / ${K('uiDown')}, 100 %: ${K('uiReset')} – oder DISPLAY → UI-SKALIERUNG.</li>
+        Unter ANZEIGE → LEISTEN lässt sich das Ziehen sperren und alles zurücksetzen.</li>
+      <li><b>UI-Skalierung</b> (ganze Oberfläche größer/kleiner): ${K('uiUp')} / ${K('uiDown')}, 100 %: ${K('uiReset')} – oder ANZEIGE → UI-SKALIERUNG.</li>
     </ul>`],
 
   ['save', 'SPEICHERN, WIEDERHERSTELLEN, ARCHIV', `
@@ -135,22 +135,22 @@ const HELP = () => [
       <li><b>ORIGINAL DANACH BEENDEN</b> schließt die alte Shell nach Rückfrage. <b>REFRESH</b> lädt die Liste neu.</li>
     </ul>`],
 
-  ['cfg', 'CONFIG · THEMES &amp; EDITOR', `
+  ['cfg', 'EINSTELLUNGEN · THEMES &amp; EDITOR', `
     <h5>THEMES</h5>
     <ul>
       <li>Karte anklicken = Theme sofort aktiv. Jede Karte zeigt Hintergrund, Akzentfarben, eine Beispielzeile und die Terminalfarben.</li>
-      <li><b>+ NEW THEME FROM CURRENT</b> öffnet den Editor mit einer Kopie des aktiven Themes.</li>
-      <li><b>IMPORT JSON (CLIPBOARD)</b> übernimmt ein Theme aus der Zwischenablage (z. B. von jemandem per COPY JSON geteilt).</li>
-      <li>Eigene Themes haben bei Mouse-over <b>EDIT</b> und <b>DEL</b>.</li>
+      <li><b>+ NEUES THEME AUS AKTUELLEM</b> öffnet den Editor mit einer Kopie des aktiven Themes.</li>
+      <li><b>JSON IMPORTIEREN (ZWISCHENABLAGE)</b> übernimmt ein Theme aus der Zwischenablage (z. B. von jemandem per JSON KOPIEREN geteilt).</li>
+      <li>Eigene Themes haben bei Mouse-over <b>BEARB.</b> und <b>LÖSCHEN</b>.</li>
     </ul>
     <h5>EDITOR</h5>
     <ul>
-      <li><b>NAME</b>, dann jede Farbe per Farbfeld: <b>INTERFACE</b> (Hintergrund, Panels, Rahmen, Text, gedämpfter Text, Akzent 1/2, Warnfarbe, OK-Farbe), <b>TERMINAL</b> (Hinter-/Vordergrund, Cursor, Markierung) und die 16 <b>ANSI-Farben</b>.</li>
+      <li><b>NAME</b>, dann jede Farbe per Farbfeld: <b>OBERFLÄCHE</b> (Hintergrund, Panels, Rahmen, Text, gedämpfter Text, Akzent 1/2, Warnfarbe, OK-Farbe), <b>TERMINAL</b> (Hinter-/Vordergrund, Cursor, Markierung) und die 16 <b>ANSI-Farben</b>.</li>
       <li><b>NEON GLOW</b> (Leuchtschein) und <b>SCANLINES</b> (Röhrenmonitor-Linien).</li>
-      <li>Alles ist sofort live sichtbar. <b>SAVE</b> speichert (eingebaute Themes bleiben unverändert – es entsteht ein eigenes), <b>SAVE AS NEW</b> als Kopie, <b>COPY JSON</b> zum Teilen, <b>DISCARD</b> verwirft.</li>
+      <li>Alles ist sofort live sichtbar. <b>SPEICHERN</b> speichert (eingebaute Themes bleiben unverändert – es entsteht ein eigenes), <b>ALS NEUES SPEICHERN</b> als Kopie, <b>JSON KOPIEREN</b> zum Teilen, <b>VERWERFEN</b> verwirft.</li>
     </ul>`],
 
-  ['cfg2', 'CONFIG · SYNTAX', `
+  ['cfg2', 'EINSTELLUNGEN · SYNTAX', `
     <ul>
       <li>Färbt beim Tippen Befehle, Parameter, Strings, Variablen usw. (PowerShell) und den Prompt (PowerShell, Bash, CMD). Die Vorschau oben zeigt das Ergebnis.</li>
       <li><b>PRESET</b>: THEME (folgt dem Theme), NEON, MINIMAL, CLASSIC.</li>
@@ -160,15 +160,15 @@ const HELP = () => [
       <li>Änderungen greifen beim nächsten Prompt – einfach <kbd>Enter</kbd> drücken. Eigene Prompts (oh-my-posh, starship) bleiben unangetastet. <b>ADMIN</b> erscheint in Sessions mit Administratorrechten.</li>
     </ul>`],
 
-  ['cfg3', 'CONFIG · FX (ANIMIERTE HINTERGRÜNDE)', `
+  ['cfg3', 'EINSTELLUNGEN · FX (ANIMIERTE HINTERGRÜNDE)', `
     <ul>
-      <li>20 Effekte (Neuro-Links, Glitch, Data Rain, Radar, Warp, Aurora …) – nur im Terminalbereich, hinter dem Text. <b>NONE</b> schaltet ab.</li>
+      <li>20 Effekte (Neuro-Links, Glitch, Data Rain, Radar, Warp, Aurora …) – nur im Terminalbereich, hinter dem Text. <b>KEINER</b> schaltet ab.</li>
       <li><b>SICHTBARKEIT</b> (Deckkraft), <b>TEMPO</b>, <b>DICHTE</b> (Anzahl der Elemente), <b>BILDRATE</b> (24 sparsam, 30, 60 flüssig).</li>
       <li><b>THEME-FARBEN NUTZEN</b>: Farben folgen dem Theme. Abgeschaltet lassen sich <b>FARBE 1</b> und <b>FARBE 2</b> frei wählen.</li>
       <li>Läuft nicht, solange das Fenster minimiert ist – kostet dann nichts.</li>
     </ul>`],
 
-  ['cfg4', 'CONFIG · INPUT (TASTEN &amp; MAUS)', `
+  ['cfg4', 'EINSTELLUNGEN · EINGABE (TASTEN &amp; MAUS)', `
     <ul>
       <li><b>RECHTSKLICK</b>: SMART (Markierung kopieren, sonst einfügen), IMMER EINFÜGEN, KONTEXTMENÜ, NICHTS.</li>
       <li><b>MITTLERE TASTE</b>: einfügen oder nichts. <b>LINKS ÖFFNEN</b>: Ctrl+Klick, einfacher Klick oder nie.</li>
@@ -178,24 +178,25 @@ const HELP = () => [
       <li><b>RENDERING</b>: GPU (WebGL, schnell, Standard) oder DOM (falls die Grafik Probleme macht). Fällt die GPU aus, schaltet TERMINAL selbst um.</li>
       <li><b>TASTENKOMBINATIONEN</b>: <b>+</b> klicken, Kombination drücken – fertig. <b>✕</b> am Kürzel entfernt es. Jede Kombination gehört nur zu einer Aktion; bei Doppelbelegung wird sie der alten automatisch weggenommen (Hinweis erscheint).
         Kürzel brauchen <kbd>Ctrl</kbd> oder <kbd>Alt</kbd> (oder eine F-Taste), damit beim normalen Tippen nichts verloren geht. <kbd>Esc</kbd> bricht die Aufnahme ab.</li>
-      <li><b>RESET INPUT</b> stellt alle Tasten und Maus-Einstellungen wieder her.</li>
+      <li><b>EINGABE ZURÜCKSETZEN</b> stellt alle Tasten und Maus-Einstellungen wieder her.</li>
     </ul>`],
 
-  ['cfg5', 'CONFIG · WALLPAPER &amp; DISPLAY', `
+  ['cfg5', 'EINSTELLUNGEN · WALLPAPER &amp; ANZEIGE', `
     <h5>WALLPAPER</h5>
     <ul>
-      <li><b>+ BILD WÄHLEN …</b> fügt ein eigenes Bild hinzu (es wird in den Datenordner kopiert). Presets sind generierte Hintergründe in den Theme-Farben. <b>NONE</b> = aus, <b>DEL</b> (Mouse-over) löscht ein Bild.</li>
+      <li><b>+ BILD WÄHLEN …</b> fügt ein eigenes Bild hinzu (es wird in den Datenordner kopiert). Presets sind generierte Hintergründe in den Theme-Farben. <b>KEINS</b> = aus, <b>LÖSCHEN</b> (Mouse-over) löscht ein Bild.</li>
       <li><b>ABDUNKELN</b>, <b>UNSCHÄRFE</b>, <b>DARSTELLUNG</b> (füllen, einpassen, kacheln, zentriert), <b>BEREICH</b> (nur Terminal oder ganzes Fenster).</li>
     </ul>
-    <h5>DISPLAY</h5>
+    <h5>ANZEIGE</h5>
     <ul>
-      <li><b>FONT</b>: jede installierte Schrift (Liste beim Tippen) – die Vorschau darunter zeigt sie sofort. <b>GRÖSSE</b>, <b>ZEILENHÖHE</b>, <b>ZEICHENABSTAND</b>, <b>STÄRKE</b> normal und fett.</li>
+      <li><b>SPRACHE</b>: Deutsch oder Englisch – alles wechselt sofort.</li>
+      <li><b>SCHRIFT</b>: jede installierte Schrift (Liste beim Tippen) – die Vorschau darunter zeigt sie sofort. <b>GRÖSSE</b>, <b>ZEILENHÖHE</b>, <b>ZEICHENABSTAND</b>, <b>STÄRKE</b> normal und fett.</li>
       <li><b>UI-SCHRIFT</b> (Schrift der Oberfläche) und <b>UI-SKALIERUNG</b>.</li>
-      <li><b>+ SCHRIFT IMPORTIEREN</b>: eigene TTF/OTF/WOFF-Dateien; <b>NUTZEN</b> setzt sie als Terminalschrift, <b>DEL</b> entfernt sie.</li>
+      <li><b>+ SCHRIFT IMPORTIEREN</b>: eigene TTF/OTF/WOFF-Dateien; <b>NUTZEN</b> setzt sie als Terminalschrift, <b>LÖSCHEN</b> entfernt sie.</li>
       <li><b>CURSOR</b>: Balken, Block oder Unterstrich, blinkend oder nicht.</li>
       <li><b>EFFEKTE</b>: Scanlines und Neon-Glow wie im Theme, immer an oder aus. <b>INAKTIVE PANES DIMMEN</b>: 0 % = gar nicht.</li>
       <li><b>LEISTEN</b>: Seitenleiste anzeigen, mit der Maus anpassbar, Höhen per Regler, <b>VOLLBILD</b>, <b>FOKUS-MODUS</b>, <b>LEISTEN ZURÜCKSETZEN</b>.</li>
-      <li><b>RESET DISPLAY</b> setzt diesen ganzen Bereich zurück.</li>
+      <li><b>ANZEIGE ZURÜCKSETZEN</b> setzt diesen ganzen Bereich zurück.</li>
     </ul>`],
 
   ['shells', 'SHELLS &amp; PROGRAMME', `
@@ -203,35 +204,255 @@ const HELP = () => [
       <li>Unterstützt werden <b>PowerShell 7</b>, <b>Windows PowerShell</b>, <b>CMD</b>, <b>Git Bash</b> und <b>WSL</b> – angezeigt wird, was installiert ist.</li>
       <li>Alle Konsolen laufen in <b>UTF-8</b>: Umlaute, €, Emoji und asiatische Schriftzeichen werden korrekt dargestellt – auch in nano, vim, git, node oder Python.</li>
       <li>Vollbild-Programme wie <b>nano</b>, <b>vim</b>, <b>less</b>, <b>htop</b> oder Claude Code funktionieren normal, auch beim Ändern der Fenstergröße.</li>
-      <li>Tipp: In vim ist <kbd>Ctrl+V</kbd> die Blockauswahl, in nano „Seite runter“. Standardmäßig fügt <kbd>Ctrl+V</kbd> ein – wer das in solchen Programmen braucht, entfernt <kbd>Ctrl+V</kbd> unter INPUT → EINFÜGEN (<kbd>Ctrl+Shift+V</kbd> bleibt).</li>
+      <li>Tipp: In vim ist <kbd>Ctrl+V</kbd> die Blockauswahl, in nano „Seite runter“. Standardmäßig fügt <kbd>Ctrl+V</kbd> ein – wer das in solchen Programmen braucht, entfernt <kbd>Ctrl+V</kbd> unter EINGABE → EINFÜGEN (<kbd>Ctrl+Shift+V</kbd> bleibt).</li>
     </ul>`],
 
   ['keys', 'ALLE TASTENKÜRZEL (DEINE AKTUELLE BELEGUNG)', () => `
-    <table class="hk">${ACTIONS.map(([a, label]) => `<tr><td>${label}</td><td>${K(a)}</td></tr>`).join('')}
+    <table class="hk">${ACTIONS().map(([a, label]) => `<tr><td>${label}</td><td>${K(a)}</td></tr>`).join('')}
       <tr><td>TAB-VERVOLLSTÄNDIGUNG</td><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td></tr>
       <tr><td>EINSTELLUNGEN SCHLIESSEN, SUCHE SCHLIESSEN, DIALOG ABBRECHEN</td><td><kbd>Esc</kbd></td></tr>
       <tr><td>RÜCKFRAGE BESTÄTIGEN / ABLEHNEN</td><td><kbd>Y</kbd> / <kbd>N</kbd> (Enter = gewählter Knopf, Standard ist Abbrechen)</td></tr>
     </table>
-    <p class="ed-note">Ändern unter ⚙ CONFIG → INPUT.</p>`],
+    <p class="ed-note">Ändern unter ⚙ EINSTELLUNGEN → EINGABE.</p>`],
 
   ['trouble', 'TIPPS &amp; PROBLEMLÖSUNG', `
     <ul>
-      <li><b>Schrift sieht falsch aus / Zeichen verrutschen</b>: DISPLAY → FONT auf „Cascadia Mono“ stellen, ggf. RESET DISPLAY.</li>
-      <li><b>Grafikfehler</b>: INPUT → RENDERING auf DOM.</li>
+      <li><b>Schrift sieht falsch aus / Zeichen verrutschen</b>: ANZEIGE → SCHRIFT auf „Cascadia Mono“ stellen, ggf. ANZEIGE ZURÜCKSETZEN.</li>
+      <li><b>Grafikfehler</b>: EINGABE → RENDERING auf DOM.</li>
       <li><b>Sehr große Texte in Git Bash einfügen</b> (z. B. in <code>cat &gt; datei</code>) kann Zeichen verlieren – das ist eine Grenze von Git Bash unter Windows, nicht von TERMINAL. In PowerShell und CMD kommt alles an.</li>
       <li><b>Fenster nicht sichtbar</b> (z. B. nach Abstecken eines Monitors): TERMINAL öffnet sich dann automatisch auf dem Hauptbildschirm.</li>
-      <li><b>Etwas verstellt?</b> Jeder Bereich hat ein RESET. Notfalls im Datenordner <code>state.json</code> durch <code>state.json.bak</code> ersetzen.</li>
+      <li><b>Etwas verstellt?</b> Jeder Bereich hat ein ZURÜCKSETZEN. Notfalls im Datenordner <code>state.json</code> durch <code>state.json.bak</code> ersetzen.</li>
       <li><b>Admin-Rechte</b>: TERMINAL als Administrator starten – der Prompt zeigt dann <b>ADMIN</b>.</li>
     </ul>`],
 ];
 
+const HELP_EN = () => [
+  ['start', 'OVERVIEW – THE WINDOW', `
+    <p>The window has five parts:</p>
+    <ul>
+      <li><b>Title bar</b> (top): name and version, <b>⚙ SETTINGS</b> and the window buttons.</li>
+      <li><b>Session list</b> (left): all sessions as a list, below it the buttons for new sessions.</li>
+      <li><b>Tab bar</b> (above the terminal): the same sessions as tabs, the split buttons on the right.</li>
+      <li><b>Terminal area</b>: the shell(s) of the active session, optionally split into several panes.</li>
+      <li><b>Status bar</b> (bottom): state and data of the active pane.</li>
+    </ul>
+    <p>A <b>session</b> is a tab. A session can hold several <b>panes</b> – each pane is its own shell.
+    Everything is saved automatically and restored after a restart.</p>`],
+
+  ['title', 'TITLE BAR', `
+    <ul>
+      <li><b>&gt;_ TERMINAL v…</b> – name and version. The free space of the bar moves the window; double-click maximizes.</li>
+      <li><b>⚙ SETTINGS</b> – opens/closes the settings (${K('settings')}). Also closes with <kbd>Esc</kbd> or <b>CLOSE</b>.</li>
+      <li><b>–</b> minimizes, <b>□</b> maximizes or restores.</li>
+      <li><b>✕</b> quits. You are asked first (<b>SYSTEM SHUTDOWN</b>). All sessions, splits, histories and folders are saved and restored at the next start.</li>
+      <li>The bar height can be dragged at its bottom edge (see <b>BARS</b>).</li>
+    </ul>`],
+
+  ['sessions', 'SESSION LIST', `
+    <ul>
+      <li><b>SESSIONS 05</b> – number of open sessions. <b>«</b> collapses the list (${K('toggleSidebar')}); expand it again with <b>»</b> at the left of the tab bar.</li>
+      <li>Each entry shows <b>number</b>, <b>name</b>, a <b>dot</b> (cyan = shell running, red = exited), <b>⊞2</b> = number of panes, and below <b>shell · folder</b> of the active pane.</li>
+      <li>A colored <b>•</b> after the name means: new output appeared in this session while you were elsewhere.</li>
+      <li><b>Click</b> switches to the session. <b>Double-click</b> renames it (Enter = apply, Esc = cancel).</li>
+      <li><b>⏻ KILL</b> terminates the session after asking. Its history goes to the archive and is not restored.</li>
+      <li><b>Drag</b> an entry to reorder. Drag a pane (by its grip ⠿) onto an entry to move it into that session, or into the empty area to make it a session of its own.</li>
+      <li><b>▲ / ▼</b> appear when the list is longer than the window – click to scroll, hold to keep scrolling. Mouse wheel and scrollbar work too.</li>
+      <li><b>+ NEW SESSION</b> opens a session with the default shell in the folder of the active pane (${K('newTab')}).</li>
+      <li><b>▾</b> next to it: choose the shell (PowerShell 7, Windows PowerShell, CMD, Git Bash, WSL – whatever is installed). Your choice becomes the default shell.</li>
+      <li><b>⇲ ADOPT</b> – see chapter <b>ADOPT</b>.</li>
+      <li><b>OPEN ARCHIVE / DATA</b> opens the data folder in Explorer (archive, histories, wallpapers, fonts, settings).</li>
+      <li>The <b>width</b> can be dragged at the right edge of the list.</li>
+    </ul>`],
+
+  ['tabs', 'TAB BAR', `
+    <ul>
+      <li><b>Click</b> a tab to switch, <b>double-click</b> to rename. A middle click deliberately does <i>nothing</i> – so you never close a session by accident.</li>
+      <li><b>+</b> at the end opens a new session.</li>
+      <li>With many tabs: <b>◀ / ▶</b> (click or hold), the <b>scrollbar</b> below the tabs or the <b>mouse wheel</b> over the bar.</li>
+      <li><b>Drag</b> a tab: onto another tab = reorder; onto the edge of a pane in the terminal area = the whole session is inserted there as a split.</li>
+      <li>On the right: <b>SPLIT ▯▯</b> side by side (${K('splitRight')}), <b>SPLIT ▭</b> stacked (${K('splitDown')}), <b>⏻ PANE</b> (only with several panes) closes the active pane (${K('closePane')}).</li>
+      <li>A struck-through tab means: its shell has exited.</li>
+    </ul>`],
+
+  ['panes', 'PANES – SPLIT, ZOOM, ARRANGE', `
+    <ul>
+      <li>The <b>active pane</b> has a thin frame and a small mark at the top left. The others are slightly <b>dimmed</b> (strength under DISPLAY).</li>
+      <li><b>◉</b> (top right in the pane, on mouse-over): never dim this pane. Click again to undo.</li>
+      <li><b>⠿</b> (grip, top right): drag the pane – onto the edge of another pane (a highlight shows where), onto a tab/entry (into that session) or into the empty tab bar (own session). The shell simply keeps running.</li>
+      <li>Drag the <b>divider</b> between panes to resize, <b>double-click</b> it for 50 : 50.</li>
+      <li>Change focus: click into a pane or ${K('focusLeft')} ${K('focusRight')} ${K('focusUp')} ${K('focusDown')}.</li>
+      <li><b>Zoom</b> (${K('zoomPane')}): the active pane fills the whole area, the others keep running invisibly. The status bar shows <b>ZOOM</b>. Press again to go back.</li>
+      <li>Close a pane: ${K('closePane')} or <b>⏻ PANE</b>. Closing the last pane of a session closes the session.</li>
+    </ul>`],
+
+  ['work', 'WORKING IN THE TERMINAL', `
+    <h5>Copy &amp; paste</h5>
+    <ul>
+      <li><b>Copy</b>: ${K('copy')}. <kbd>Ctrl+C</kbd> copies only when text is selected – otherwise it interrupts the running program as usual.</li>
+      <li><b>Paste</b>: ${K('paste')}.</li>
+      <li><b>Right click</b>: depending on the setting (INPUT) copy the selection or paste, always paste, a context menu, or nothing.</li>
+      <li><b>Middle button</b>: paste (can be turned off).</li>
+      <li>When pasting <b>several lines</b>, TERMINAL asks first and shows a preview – each line would run immediately as a command.</li>
+    </ul>
+    <h5>Selecting</h5>
+    <ul>
+      <li>Drag to select, <b>double-click</b> a word, <b>triple-click</b> the line, <b>Shift+click</b> extends the selection.</li>
+      <li><b>Alt+click</b> moves the cursor in the input line to that spot.</li>
+      <li>Select all: ${K('selectAll')}. Optional: <b>COPY ON SELECT</b> (INPUT).</li>
+    </ul>
+    <h5>Search</h5>
+    <ul>
+      <li>${K('search')} opens the search in the scrollback of the active pane. Selected text is taken over.</li>
+      <li><kbd>Enter</kbd> next match, <kbd>Shift+Enter</kbd> previous, <kbd>Esc</kbd> closes. The counter shows match x of y.</li>
+      <li><b>Aa</b> = match case, <b>W</b> = whole words only, <b>.*</b> = regular expression.</li>
+    </ul>
+    <h5>More</h5>
+    <ul>
+      <li><b>Links</b> (http/https) open in the browser with <kbd>Ctrl</kbd>+click (configurable).</li>
+      <li><b>Clear scrollback</b>: ${K('clear')} – clears the visible history, the shell stays.</li>
+      <li><b>Font size</b>: ${K('fontUp')} / ${K('fontDown')}, reset: ${K('fontReset')}.</li>
+      <li><b>Drag &amp; drop</b> from Explorer: a folder opens a new session there, files paste their (quoted if needed) path, text is pasted.</li>
+      <li><b>Tab</b> completes commands, parameters and paths (menu or cycling, see SYNTAX). <kbd>↑</kbd> recalls earlier commands – every pane has its own history.</li>
+      <li>If a shell has exited (e.g. with <code>exit</code>), <kbd>Enter</kbd> restarts it in the same folder.</li>
+      <li>A program's bell: the pane flashes briefly, a sound, or nothing (INPUT).</li>
+    </ul>`],
+
+  ['status', 'STATUS BAR', `
+    <ul>
+      <li><b>● SHELL RUNNING</b> – the shell of the active pane is running. <b>○ SHELL EXITED</b> – it has ended (Enter restarts it).
+        <br>This has <b>nothing to do with the internet</b> – TERMINAL needs no connection.</li>
+      <li><b>WINDOWS POWERSHELL</b> etc. – the pane's shell; with splits also <b>PANE 2/3</b>, with a zoomed pane <b>ZOOM</b>.</li>
+      <li><b>Path</b> – current folder of the pane (tracked live).</li>
+      <li><b>120×37 · 14PX</b> – columns × rows of the pane and font size.</li>
+      <li><b>Clock</b>.</li>
+    </ul>`],
+
+  ['chrome', 'FULLSCREEN, FOCUS MODE, BARS', `
+    <ul>
+      <li><b>Fullscreen</b> (${K('fullscreen')}): like in a browser. The title bar disappears; move the mouse to the top edge and it slides in.</li>
+      <li><b>Focus mode</b> (${K('focusMode')}): hides title bar, session list, tab bar and status bar – only the terminal is left. Together with fullscreen everything is gone. Leave with the same key or the right-click menu.</li>
+      <li><b>Session list</b> on/off: ${K('toggleSidebar')}, <b>«</b> / <b>»</b> or DISPLAY → BARS.</li>
+      <li><b>Drag the bars</b>: right edge of the session list (width), bottom edge of title and tab bar, top edge of the status bar (height). <b>Double-click</b> an edge = default size.
+        DISPLAY → BARS can lock dragging and reset everything.</li>
+      <li><b>UI scale</b> (the whole interface larger/smaller): ${K('uiUp')} / ${K('uiDown')}, 100 %: ${K('uiReset')} – or DISPLAY → UI SCALE.</li>
+    </ul>`],
+
+  ['save', 'SAVING, RESTORING, ARCHIVE', `
+    <ul>
+      <li>TERMINAL saves <b>automatically every few seconds</b>: sessions, names, splits and their sizes, folders, the last 3,000 lines of every pane and all settings. Even after a crash almost nothing is lost.</li>
+      <li>After a restart every pane shows <b>── RESTORED · date ──</b>, and below it the shell starts again in the old folder. Running programs themselves cannot survive – only their output.</li>
+      <li>The command history (<kbd>↑</kbd>) is kept per pane (PowerShell, Bash).</li>
+      <li>When a session/pane is terminated, its output and history go to the <b>archive</b>.</li>
+      <li>Data folder: <code>%APPDATA%\\Terminal</code> – <code>state.json</code> (with backup <code>.bak</code>), <code>archive</code>, <code>history</code>, <code>wallpapers</code>, <code>fonts</code>.</li>
+    </ul>`],
+
+  ['adopt', 'ADOPT FROM OTHER TERMINALS', `
+    <ul>
+      <li><b>⇲ ADOPT</b> lists open shells in other windows (Windows Terminal, classic console, VS Code …).</li>
+      <li>Pick a shell on the left – title, folder and visible content appear on the right.</li>
+      <li><b>ADOPT</b> opens a new session with that content, in the same folder and with the same shell. Running programs stay in the old window.</li>
+      <li><b>CLOSE ORIGINAL AFTERWARDS</b> ends the old shell after asking. <b>REFRESH</b> reloads the list.</li>
+    </ul>`],
+
+  ['cfg', 'SETTINGS · THEMES &amp; EDITOR', `
+    <h5>THEMES</h5>
+    <ul>
+      <li>Click a card = theme active immediately. Each card shows background, accent colors, a sample line and the terminal colors.</li>
+      <li><b>+ NEW THEME FROM CURRENT</b> opens the editor with a copy of the active theme.</li>
+      <li><b>IMPORT JSON (CLIPBOARD)</b> takes a theme from the clipboard (e.g. shared by someone via COPY JSON).</li>
+      <li>Custom themes show <b>EDIT</b> and <b>DEL</b> on mouse-over.</li>
+    </ul>
+    <h5>EDITOR</h5>
+    <ul>
+      <li><b>NAME</b>, then every color via a color field: <b>INTERFACE</b> (background, panels, border, text, muted text, accent 1/2, danger, OK), <b>TERMINAL</b> (back-/foreground, cursor, selection) and the 16 <b>ANSI colors</b>.</li>
+      <li><b>NEON GLOW</b> and <b>SCANLINES</b> (CRT lines).</li>
+      <li>Everything is visible live. <b>SAVE</b> saves (built-in themes stay unchanged – a custom one is created), <b>SAVE AS NEW</b> as a copy, <b>COPY JSON</b> to share, <b>DISCARD</b> throws away.</li>
+    </ul>`],
+
+  ['cfg2', 'SETTINGS · SYNTAX', `
+    <ul>
+      <li>Colors commands, parameters, strings, variables etc. while typing (PowerShell) and the prompt (PowerShell, Bash, CMD). The preview at the top shows the result.</li>
+      <li><b>PRESET</b>: THEME (follows the theme), NEON, MINIMAL, CLASSIC.</li>
+      <li><b>SYNTAX COLORS</b>, <b>COLOR THE PROMPT</b>, <b>GIT BRANCH IN PROMPT</b> on/off individually.</li>
+      <li><b>TAB KEY</b>: menu with all matches or cycling. <b>SUGGESTIONS WHILE TYPING</b>: grey inline (→ accepts), as a list, or off (needs PowerShell 7). <b>IGNORE CASE</b>.</li>
+      <li>Each row: color source (theme color, ANSI color or <b>CUSTOM COLOR …</b>), <b>B</b> bold, <b>I</b> italic.</li>
+      <li>Changes apply at the next prompt – just press <kbd>Enter</kbd>. Custom prompts (oh-my-posh, starship) stay untouched. <b>ADMIN</b> appears in sessions with administrator rights.</li>
+    </ul>`],
+
+  ['cfg3', 'SETTINGS · FX (ANIMATED BACKGROUNDS)', `
+    <ul>
+      <li>20 effects (Neuro-Links, Glitch, Data Rain, Radar, Warp, Aurora …) – only in the terminal area, behind the text. <b>NONE</b> turns it off.</li>
+      <li><b>VISIBILITY</b> (opacity), <b>SPEED</b>, <b>DENSITY</b> (number of elements), <b>FRAME RATE</b> (24 light, 30, 60 smooth).</li>
+      <li><b>USE THEME COLORS</b>: colors follow the theme. When off, <b>COLOR 1</b> and <b>COLOR 2</b> can be chosen freely.</li>
+      <li>Paused while the window is minimized – then it costs nothing.</li>
+    </ul>`],
+
+  ['cfg4', 'SETTINGS · INPUT (KEYS &amp; MOUSE)', `
+    <ul>
+      <li><b>RIGHT CLICK</b>: SMART (copy selection, else paste), ALWAYS PASTE, CONTEXT MENU, NOTHING.</li>
+      <li><b>MIDDLE BUTTON</b>: paste or nothing. <b>OPEN LINKS</b>: Ctrl+click, single click or never.</li>
+      <li><b>COPY ON SELECT</b>: everything you select goes straight to the clipboard.</li>
+      <li><b>SCROLL SPEED</b> for the mouse wheel, <b>WORD BOUNDARIES</b>: which characters end a word on double-click.</li>
+      <li><b>WARN ON MULTI-LINE PASTE</b>, <b>BELL</b> (flash, sound, off), <b>SCROLLBACK</b> (how many lines each pane keeps).</li>
+      <li><b>RENDERING</b>: GPU (WebGL, fast, default) or DOM (if the graphics misbehave). If the GPU fails, TERMINAL switches by itself.</li>
+      <li><b>KEYBOARD SHORTCUTS</b>: click <b>+</b>, press the combination – done. <b>✕</b> on a combo removes it. Each combination belongs to one action only; if it was used elsewhere it is taken away there automatically (a note appears).
+        Shortcuts need <kbd>Ctrl</kbd> or <kbd>Alt</kbd> (or an F-key) so that normal typing never loses a key. <kbd>Esc</kbd> cancels recording.</li>
+      <li><b>RESET INPUT</b> restores all keys and mouse settings.</li>
+    </ul>`],
+
+  ['cfg5', 'SETTINGS · WALLPAPER &amp; DISPLAY', `
+    <h5>WALLPAPER</h5>
+    <ul>
+      <li><b>+ CHOOSE IMAGE …</b> adds your own picture (copied to the data folder). Presets are generated backgrounds in the theme colors. <b>NONE</b> = off, <b>DEL</b> (mouse-over) deletes an image.</li>
+      <li><b>DIM</b>, <b>BLUR</b>, <b>FIT</b> (cover, contain, tile, center), <b>SCOPE</b> (terminal only or whole window).</li>
+    </ul>
+    <h5>DISPLAY</h5>
+    <ul>
+      <li><b>LANGUAGE</b>: German or English – everything switches immediately.</li>
+      <li><b>FONT</b>: any installed font (list while typing) – the preview below shows it at once. <b>SIZE</b>, <b>LINE HEIGHT</b>, <b>LETTER SPACING</b>, normal and bold <b>WEIGHT</b>.</li>
+      <li><b>UI FONT</b> (font of the interface) and <b>UI SCALE</b>.</li>
+      <li><b>+ IMPORT FONT</b>: your own TTF/OTF/WOFF files; <b>USE</b> sets it as terminal font, <b>DEL</b> removes it.</li>
+      <li><b>CURSOR</b>: bar, block or underline, blinking or not.</li>
+      <li><b>EFFECTS</b>: scanlines and neon glow like the theme, always on or off. <b>DIM INACTIVE PANES</b>: 0 % = not at all.</li>
+      <li><b>BARS</b>: show session list, resizable with the mouse, heights by slider, <b>FULLSCREEN</b>, <b>FOCUS MODE</b>, <b>RESET BARS</b>.</li>
+      <li><b>RESET DISPLAY</b> resets this whole area.</li>
+    </ul>`],
+
+  ['shells', 'SHELLS &amp; PROGRAMS', `
+    <ul>
+      <li>Supported: <b>PowerShell 7</b>, <b>Windows PowerShell</b>, <b>CMD</b>, <b>Git Bash</b> and <b>WSL</b> – whatever is installed is offered.</li>
+      <li>All consoles run in <b>UTF-8</b>: umlauts, €, emoji and Asian characters display correctly – also in nano, vim, git, node or Python.</li>
+      <li>Full-screen programs like <b>nano</b>, <b>vim</b>, <b>less</b>, <b>htop</b> or Claude Code work normally, also while resizing the window.</li>
+      <li>Tip: in vim <kbd>Ctrl+V</kbd> is block selection, in nano “page down”. By default <kbd>Ctrl+V</kbd> pastes – if you need it in such programs, remove <kbd>Ctrl+V</kbd> under INPUT → PASTE (<kbd>Ctrl+Shift+V</kbd> stays).</li>
+    </ul>`],
+
+  ['keys', 'ALL SHORTCUTS (YOUR CURRENT KEYS)', () => `
+    <table class="hk">${ACTIONS().map(([a, label]) => `<tr><td>${label}</td><td>${K(a)}</td></tr>`).join('')}
+      <tr><td>TAB COMPLETION</td><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td></tr>
+      <tr><td>CLOSE SETTINGS, CLOSE SEARCH, CANCEL DIALOG</td><td><kbd>Esc</kbd></td></tr>
+      <tr><td>CONFIRM / DECLINE A QUESTION</td><td><kbd>Y</kbd> / <kbd>N</kbd> (Enter = focused button, cancel is the default)</td></tr>
+    </table>
+    <p class="ed-note">Change them under ⚙ SETTINGS → INPUT.</p>`],
+
+  ['trouble', 'TIPS &amp; TROUBLESHOOTING', `
+    <ul>
+      <li><b>Font looks wrong / characters shifted</b>: set DISPLAY → FONT to “Cascadia Mono”, or RESET DISPLAY.</li>
+      <li><b>Graphics glitches</b>: INPUT → RENDERING to DOM.</li>
+      <li><b>Pasting very large text in Git Bash</b> (e.g. into <code>cat &gt; file</code>) can lose characters – a limit of Git Bash on Windows, not of TERMINAL. PowerShell and CMD receive everything.</li>
+      <li><b>Window not visible</b> (e.g. after unplugging a monitor): TERMINAL then opens on the main screen automatically.</li>
+      <li><b>Changed something by mistake?</b> Every area has a RESET. As a last resort replace <code>state.json</code> with <code>state.json.bak</code> in the data folder.</li>
+      <li><b>Admin rights</b>: start TERMINAL as administrator – the prompt then shows <b>ADMIN</b>.</li>
+    </ul>`],
+];
+const HELP = () => (I18N.lang === 'en' ? HELP_EN() : HELP_DE());
+
 function renderHelp(body) {
   const list = HELP();
   body.innerHTML = `
-    <div class="help-top"><input id="hlpQ" placeholder="HILFE DURCHSUCHEN … (z. B. kopieren, split, vollbild)" spellcheck="false">
-      <button class="btn-ghost" id="hlpAll">ALLE AUF</button><button class="btn-ghost" id="hlpNone">ALLE ZU</button></div>
+    <div class="help-top"><input id="hlpQ" placeholder="${T('HILFE DURCHSUCHEN … (z. B. kopieren, teilen, vollbild)', 'SEARCH HELP … (e.g. copy, split, fullscreen)')}" spellcheck="false">
+      <button class="btn-ghost" id="hlpAll">${T('ALLE AUF', 'EXPAND ALL')}</button><button class="btn-ghost" id="hlpNone">${T('ALLE ZU', 'COLLAPSE ALL')}</button></div>
     <div id="hlpList">${list.map(([id, title, html]) => `<details class="hlp" data-id="${id}"${id === 'start' ? ' open' : ''}><summary>${title}</summary><div class="hlp-b">${typeof html === 'function' ? html() : html}</div></details>`).join('')}</div>
-    <div id="hlpNo" class="ed-note hidden">Nichts gefunden.</div>`;
+    <div id="hlpNo" class="ed-note hidden">${T('Nichts gefunden.', 'Nothing found.')}</div>`;
   const q = body.querySelector('#hlpQ');
   q.addEventListener('keydown', (e) => e.stopPropagation());
   q.addEventListener('input', () => {
@@ -250,12 +471,11 @@ function renderHelp(body) {
   body.onclick = null; body.oninput = null;
 }
 
-SECTIONS.help = 'HILFE';
+SECTIONS.help = ['HILFE', 'HELP'];
 (function addHelpTab() {
   const nav = document.querySelector('#settings .st-tabs');
   if (!nav || nav.querySelector('[data-st="help"]')) return;
   const b = document.createElement('button');
   b.dataset.st = 'help';
-  b.textContent = 'HILFE';
   nav.append(b);
 })();

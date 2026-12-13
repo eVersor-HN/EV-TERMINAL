@@ -1,5 +1,5 @@
 'use strict';
-/* global nx, state, esc, $, uid, pad, openTab, render, saveSoon, confirmDialog, focusActive, shells */
+/* global T, onLang, applyStaticText, nx, state, esc, $, uid, pad, openTab, render, saveSoon, confirmDialog, focusActive, shells */
 
 /*
  * Adopt a shell from another terminal (Windows Terminal, classic console, VS Code …):
@@ -14,19 +14,19 @@ const AD = { list: [], sel: null, data: null, busy: false };
   el.className = 'modal hidden';
   el.innerHTML = `
     <div class="dialog adopt-dlg">
-      <div class="dlg-head adopt-head"><span class="dlg-mark">⇲</span><span>ÜBERNEHMEN</span></div>
+      <div class="dlg-head adopt-head"><span class="dlg-mark">⇲</span><span data-de="ÜBERNEHMEN" data-en="ADOPT"></span></div>
       <div class="adopt-body">
-        <div class="ed-note">Offene Shells aus anderen Terminals. Übernommen werden sichtbarer Inhalt und Ordner – laufende Programme bleiben im alten Fenster.</div>
+        <div class="ed-note" data-de="Offene Shells aus anderen Terminals. Übernommen werden sichtbarer Inhalt und Ordner – laufende Programme bleiben im alten Fenster." data-en="Open shells in other terminals. Visible content and folder are taken over – running programs stay in the old window."></div>
         <div class="adopt-cols">
           <div class="adopt-list" id="adList"></div>
-          <div class="adopt-prev" id="adPrev"><div class="ed-note">Links eine Shell wählen.</div></div>
+          <div class="adopt-prev" id="adPrev"></div>
         </div>
       </div>
       <div class="dlg-actions">
-        <label class="adopt-kill"><input type="checkbox" id="adKill"> ORIGINAL DANACH BEENDEN</label>
-        <button class="btn-ghost" id="adRefresh">REFRESH</button>
-        <button class="btn-ghost" id="adCancel">CANCEL [ESC]</button>
-        <button class="btn-primary" id="adOk" disabled>ÜBERNEHMEN</button>
+        <label class="adopt-kill"><input type="checkbox" id="adKill"> <span data-de="ORIGINAL DANACH BEENDEN" data-en="CLOSE ORIGINAL AFTERWARDS"></span></label>
+        <button class="btn-ghost" id="adRefresh" data-de="AKTUALISIEREN" data-en="REFRESH"></button>
+        <button class="btn-ghost" id="adCancel" data-de="ABBRECHEN [ESC]" data-en="CANCEL [ESC]"></button>
+        <button class="btn-primary" id="adOk" disabled data-de="ÜBERNEHMEN" data-en="ADOPT"></button>
       </div>
     </div>`;
   document.body.append(el);
@@ -43,7 +43,7 @@ const AD = { list: [], sel: null, data: null, busy: false };
 function openAdopt() {
   AD.sel = null; AD.data = null;
   $('#adopt').classList.remove('hidden');
-  $('#adPrev').innerHTML = '<div class="ed-note">Links eine Shell wählen.</div>';
+  $('#adPrev').innerHTML = `<div class="ed-note">${T('Links eine Shell wählen.', 'Pick a shell on the left.')}</div>`;
   $('#adOk').disabled = true;
   $('#adKill').checked = false;
   loadAdoptList();
@@ -54,18 +54,18 @@ function closeAdopt() {
 }
 
 const shellLabel = (id) => (shells.find((s) => s.id === id) || {}).short || id.toUpperCase();
-const timeOf = (iso) => { try { return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+const timeOf = (iso) => { try { return new Date(iso).toLocaleTimeString(T('de-DE', 'en-GB'), { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 
 async function loadAdoptList() {
-  $('#adList').innerHTML = '<div class="ed-note">Suche offene Shells …</div>';
+  $('#adList').innerHTML = `<div class="ed-note">${T('Suche offene Shells …', 'Looking for open shells …')}</div>`;
   const r = await nx.adoptList();
   if (r.error) { $('#adList').innerHTML = `<div class="ed-note">${esc(r.error)}</div>`; return; }
   AD.list = r;
-  if (!r.length) { $('#adList').innerHTML = '<div class="ed-note">Keine offenen Shells in anderen Terminals gefunden.</div>'; return; }
+  if (!r.length) { $('#adList').innerHTML = `<div class="ed-note">${T('Keine offenen Shells in anderen Terminals gefunden.', 'No open shells found in other terminals.')}</div>`; return; }
   $('#adList').innerHTML = r.map((p) => `
     <div class="ad-row ${AD.sel === p.pid ? 'sel' : ''}" data-pid="${p.pid}">
       <div><b>${esc(shellLabel(p.shellId))}</b> <span class="muted">PID ${p.pid}</span></div>
-      <div class="muted">${esc(p.host)}${p.start ? ' · seit ' + esc(timeOf(p.start)) : ''}</div>
+      <div class="muted">${esc(p.host)}${p.start ? T(' · seit ', ' · since ') + esc(timeOf(p.start)) : ''}</div>
     </div>`).join('');
 }
 
@@ -85,7 +85,7 @@ async function selectAdopt(pid) {
   AD.sel = pid; AD.data = null;
   $('#adOk').disabled = true;
   document.querySelectorAll('#adList .ad-row').forEach((r) => r.classList.toggle('sel', +r.dataset.pid === pid));
-  $('#adPrev').innerHTML = '<div class="ed-note">Lese Konsole …</div>';
+  $('#adPrev').innerHTML = `<div class="ed-note">${T('Lese Konsole …', 'Reading console …')}</div>`;
   const d = await nx.adoptRead(pid);
   AD.busy = false;
   if (AD.sel !== pid) return;
@@ -95,9 +95,9 @@ async function selectAdopt(pid) {
   AD.data = { ...d, text, cwd };
   const tail = text.split('\n').slice(-18).join('\n');
   $('#adPrev').innerHTML = `
-    <div class="ad-meta"><span class="muted">TITEL</span> ${esc(d.title || '—')}</div>
-    <div class="ad-meta"><span class="muted">ORDNER</span> ${esc(cwd || '—')}</div>
-    <pre class="ad-text">${esc(tail) || '<span class="muted">(leer)</span>'}</pre>`;
+    <div class="ad-meta"><span class="muted">${T('TITEL', 'TITLE')}</span> ${esc(d.title || '—')}</div>
+    <div class="ad-meta"><span class="muted">${T('ORDNER', 'FOLDER')}</span> ${esc(cwd || '—')}</div>
+    <pre class="ad-text">${esc(tail) || `<span class="muted">${T('(leer)', '(empty)')}</span>`}</pre>`;
   $('#adOk').disabled = false;
 }
 
@@ -108,15 +108,15 @@ async function doAdopt() {
   const killIt = $('#adKill').checked;
   if (killIt) {
     const ok = await confirmDialog({
-      title: 'TERMINATE ORIGINAL',
-      body: `Die Shell <b>PID ${p.pid}</b> im anderen Terminal nach der Übernahme beenden?<div class="sub">Laufende Programme in diesem Fenster werden dabei ebenfalls beendet.</div>`,
-      ok: 'TERMINATE',
+      title: T('ORIGINAL BEENDEN', 'TERMINATE ORIGINAL'),
+      body: T(`Die Shell <b>PID ${p.pid}</b> im anderen Terminal nach der Übernahme beenden?<div class="sub">Laufende Programme in diesem Fenster werden dabei ebenfalls beendet.</div>`, `Close the shell <b>PID ${p.pid}</b> in the other terminal after adopting it?<div class="sub">Running programs in that window are ended as well.</div>`),
+      ok: T('BEENDEN', 'TERMINATE'),
     });
     if (!ok) return;
   }
   const shellId = shells.some((s) => s.id === p.shellId) ? p.shellId : (state.defaultShell || shells[0].id);
   const name = (d.title || '').replace(/^(Administrator|Administrador):\s*/i, '').replace(/^.*[\\/]/, '').replace(/\.exe$/i, '').trim();
-  const pn = { type: 'pane', id: uid(), shellId, cwd: d.cwd || null, buffer: d.text.replace(/\r?\n/g, '\r\n'), importLabel: `IMPORTED · ${p.host} · PID ${p.pid}` };
+  const pn = { type: 'pane', id: uid(), shellId, cwd: d.cwd || null, buffer: d.text.replace(/\r?\n/g, '\r\n'), importLabel: `${T('ÜBERNOMMEN', 'IMPORTED')} · ${p.host} · PID ${p.pid}` };
   state.counter++;
   const tab = { id: uid(), name: (name ? name.toUpperCase().slice(0, 18) : 'IMPORT-' + pad(state.counter)), created: Date.now(), focusPane: pn.id, layout: pn };
   closeAdopt();

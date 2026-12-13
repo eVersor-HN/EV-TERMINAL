@@ -103,6 +103,8 @@ WORKFLOW
   nano, vim, git, node and Python.
 - GPU rendering (WebGL) with automatic fallback.
 
+- German and English interface (switch any time, help included).
+
 PERSISTENCE
 - Every tab and pane comes back after a restart: scrollback, directory,
   layout, divider positions.
@@ -158,7 +160,7 @@ Tab / Shift+Tab     completion menu (all matches), forward / back
 Ctrl+,              settings
 ```
 
-Every shortcut can be reassigned or removed in ⚙ CONFIG → INPUT, together
+Every shortcut can be reassigned or removed in ⚙ SETTINGS → INPUT, together
 with the mouse: right-click action, middle click, copy on select, Ctrl+click
 or plain click for links, scroll speed, word boundaries for double-click.
 

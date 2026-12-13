@@ -1,5 +1,5 @@
 'use strict';
-/* global nx, Terminal, FitAddon, SerializeAddon, WebLinksAddon, THEMES, THEME_HELPERS, WALL_PRESETS */
+/* global T, I18N, setLang, onLang, applyStaticText, nx, Terminal, FitAddon, SerializeAddon, WebLinksAddon, THEMES, THEME_HELPERS, WALL_PRESETS */
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -343,7 +343,6 @@ function createPane(node, tab) {
   const grip = document.createElement('div');
   grip.className = 'pane-grip';
   grip.draggable = true;
-  grip.title = 'Pane ziehen: an einen Rand, auf einen Tab oder in die leere Tab-Leiste';
   grip.textContent = '⠿';
   // per-pane "keep lit": never dimmed, even when inactive
   const pin = document.createElement('button');
@@ -351,7 +350,8 @@ function createPane(node, tab) {
   pin.textContent = '◉';
   const syncPin = () => {
     el.classList.toggle('keep-lit', !!node.noDim);
-    pin.title = node.noDim ? 'Immer hell – klicken, um wieder mitzudimmen' : 'Nie dimmen (immer hell lassen)';
+    grip.title = T('Pane ziehen: an einen Rand, auf einen Tab oder in die leere Tab-Leiste', 'Drag the pane: onto an edge, onto a tab or into the empty tab bar');
+    pin.title = node.noDim ? T('Immer hell – klicken, um wieder mitzudimmen', 'Always lit – click to dim again') : T('Nie dimmen (immer hell lassen)', 'Never dim (keep lit)');
   };
   syncPin();
   pin.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -389,7 +389,7 @@ function createPane(node, tab) {
   term.loadAddon(new Unicode11Addon.Unicode11Addon());
   term.unicode.activeVersion = '11';
 
-  const p = { node, tabId: tab.id, el, xt, term, fit, ser, search, opened: false, alive: false, spawning: false, dirty: false, cache: node.buffer || '' };
+  const p = { node, tabId: tab.id, el, xt, term, fit, ser, search, syncPin, opened: false, alive: false, spawning: false, dirty: false, cache: node.buffer || '' };
   panes.set(node.id, p);
   elToPane.set(el, p);
 
@@ -431,8 +431,8 @@ async function openPane(id, restore) {
   if (restore && p.cache) {
     p.restoredFrom = p.cache;
     p.term.write(p.cache);
-    const when = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const label = p.node.importLabel || `RESTORED · ${when}`;
+    const when = new Date().toLocaleString(T('de-DE', 'en-GB'), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const label = p.node.importLabel || `${T('WIEDERHERGESTELLT', 'RESTORED')} · ${when}`;
     delete p.node.importLabel;
     p.term.write(`\r\n\x1b[0m\x1b[2m── ${label} ──\x1b[0m\r\n`);
   }
@@ -449,7 +449,7 @@ async function spawn(id) {
   p.spawning = false;
   if (!panes.has(id)) { nx.kill(id); return; }
   if (res.error) {
-    p.term.write(`\r\n\x1b[38;5;203m[ SPAWN FAILED ] ${res.error}\x1b[0m\r\n\x1b[2mENTER = retry\x1b[0m\r\n`);
+    p.term.write(`\r\n\x1b[38;5;203m[ ${T('START FEHLGESCHLAGEN', 'SPAWN FAILED')} ] ${res.error}\x1b[0m\r\n\x1b[2m${T('ENTER = nochmal versuchen', 'ENTER = retry')}\x1b[0m\r\n`);
     return;
   }
   p.node.shellId = res.shellId;
@@ -494,7 +494,7 @@ function buildNode(node, tab) {
 
   const d = document.createElement('div');
   d.className = 'divider';
-  d.title = 'Ziehen = Größe ändern · Doppelklick = 50/50';
+  d.title = T('Ziehen = Größe ändern · Doppelklick = 50/50', 'Drag = resize · double-click = 50/50');
   d.addEventListener('mousedown', (e) => {
     e.preventDefault();
     const rect = wrap.getBoundingClientRect();
@@ -648,10 +648,10 @@ async function closePane(tabId, paneId) {
   if (list.length <= 1) return closeTab(tabId);
   const idx = list.findIndex((n) => n.id === paneId);
   const ok = await confirmDialog({
-    title: 'TERMINATE PANE',
-    body: `Pane <b>${idx + 1}/${list.length}</b> in <b>${esc(tab.name)}</b> beenden?` +
-      `<div class="sub">Der Prozess in diesem Pane wird gekillt, sein Verlauf ins Archiv verschoben. Die übrigen Panes laufen weiter.</div>`,
-    ok: 'TERMINATE',
+    title: T('PANE BEENDEN', 'TERMINATE PANE'),
+    body: T(`Pane <b>${idx + 1}/${list.length}</b> in <b>${esc(tab.name)}</b> beenden?`, `Terminate pane <b>${idx + 1}/${list.length}</b> in <b>${esc(tab.name)}</b>?`) +
+      `<div class="sub">${T('Der Prozess in diesem Pane wird gekillt, sein Verlauf ins Archiv verschoben. Die übrigen Panes laufen weiter.', 'The process in this pane is killed and its history moved to the archive. The other panes keep running.')}</div>`,
+    ok: T('BEENDEN', 'TERMINATE'),
   });
   if (!ok) return;
   await destroyPane(paneId, `${tab.name}-pane${idx + 1}`);
@@ -669,10 +669,10 @@ async function closeTab(id) {
   if (!tab) return;
   const n = paneNodes(tab.layout).length;
   const ok = await confirmDialog({
-    title: 'TERMINATE SESSION',
-    body: `Session <b>${esc(tab.name)}</b>${n > 1 ? ` mit <b>${n} Panes</b>` : ''} wirklich beenden?` +
-      `<div class="sub">Laufende Prozesse werden gekillt. Der Verlauf wird ins Archiv verschoben und beim nächsten Start nicht wiederhergestellt.</div>`,
-    ok: 'TERMINATE',
+    title: T('SESSION BEENDEN', 'TERMINATE SESSION'),
+    body: T(`Session <b>${esc(tab.name)}</b>${n > 1 ? ` mit <b>${n} Panes</b>` : ''} wirklich beenden?`, `Really terminate session <b>${esc(tab.name)}</b>${n > 1 ? ` with <b>${n} panes</b>` : ''}?`) +
+      `<div class="sub">${T('Laufende Prozesse werden gekillt. Der Verlauf wird ins Archiv verschoben und beim nächsten Start nicht wiederhergestellt.', 'Running processes are killed. The history is moved to the archive and not restored at the next start.')}</div>`,
+    ok: T('BEENDEN', 'TERMINATE'),
   });
   if (!ok) return;
   const list = paneNodes(tab.layout);
@@ -771,7 +771,7 @@ function renderSidebar() {
     return `<li class="${cls}" data-tab="${t.id}" draggable="true">
       <div class="name"><span class="idx">${pad(i + 1)}</span><span class="nm">${esc(t.name)}</span><span class="dot"></span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>
       <div class="meta"><bdi>${esc(shellOf(f.shellId).short)} · ${esc(f.cwd || '~')}</bdi></div>
-      <button class="kill" data-kill="${t.id}" title="Session beenden">⏻ KILL</button>
+      <button class="kill" data-kill="${t.id}" title="${T('Session beenden', 'Terminate session')}">⏻ ${T('BEENDEN', 'KILL')}</button>
     </li>`;
   }).join('');
 }
@@ -781,7 +781,7 @@ function renderTabs() {
     const n = paneNodes(t.layout).length;
     const cls = ['tab', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity'].filter(Boolean).join(' ');
     return `<div class="${cls}" data-tab="${t.id}" draggable="true" title="${esc(focusedNode(t).cwd || '')}"><span class="n">${pad(i + 1)}</span><span class="t">${esc(t.name)}</span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
-  }).join('') + `<button class="tab-add" title="Neue Session (Ctrl+Shift+T)">+</button>`;
+  }).join('') + `<button class="tab-add" title="${T('Neue Session', 'New session')}${(state.input.keys.newTab || [])[0] ? ` (${state.input.keys.newTab[0]})` : ''}">+</button>`;
   const a = $('#tabs .tab.active');
   if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -791,10 +791,10 @@ function renderTools() {
   $('#closePane').classList.toggle('hidden', !tab || paneNodes(tab.layout).length < 2);
   // tooltips show the user's current shortcuts
   const k = (a) => { const c = (state.input.keys[a] || [])[0]; return c ? ` (${c})` : ''; };
-  $('#splitRight').title = 'Nebeneinander teilen' + k('splitRight');
-  $('#splitDown').title = 'Untereinander teilen' + k('splitDown');
-  $('#closePane').title = 'Aktives Pane beenden' + k('closePane');
-  $('#cfgBtn').title = 'Einstellungen & Themes' + k('settings');
+  $('#splitRight').title = T('Nebeneinander teilen', 'Split side by side') + k('splitRight');
+  $('#splitDown').title = T('Untereinander teilen', 'Split stacked') + k('splitDown');
+  $('#closePane').title = T('Aktives Pane beenden', 'Close the active pane') + k('closePane');
+  $('#cfgBtn').title = T('Einstellungen, Themes & Hilfe', 'Settings, themes & help') + k('settings');
 }
 
 function renderStatus() {
@@ -804,8 +804,8 @@ function renderStatus() {
   if (!p) return;
   const list = paneNodes(tab.layout);
   const st = $('#stState');
-  st.textContent = p.alive ? '● SHELL AKTIV' : '○ SHELL BEENDET';
-  st.title = p.alive ? 'Die Shell in diesem Pane läuft (hat nichts mit Internet zu tun)' : 'Die Shell wurde beendet – Enter startet sie neu';
+  st.textContent = p.alive ? T('● SHELL AKTIV', '● SHELL RUNNING') : T('○ SHELL BEENDET', '○ SHELL EXITED');
+  st.title = p.alive ? T('Die Shell in diesem Pane läuft (hat nichts mit Internet zu tun)', 'The shell in this pane is running (nothing to do with the internet)') : T('Die Shell wurde beendet – Enter startet sie neu', 'The shell has exited – press Enter to restart it');
   st.classList.toggle('dead', !p.alive);
   $('#stShell').textContent = shellOf(f.shellId).label.toUpperCase() + (list.length > 1 ? ` · PANE ${list.indexOf(f) + 1}/${list.length}` : '') + (tab.zoomPane ? ' · ZOOM' : '');
   $('#stCwd').textContent = f.cwd || '';
@@ -868,14 +868,14 @@ function shellMenu(anchor) {
 }
 
 /* ====================== confirm dialog ====================== */
-function confirmDialog({ title, body, ok = 'CONFIRM' }) {
+function confirmDialog({ title, body, ok = T('BESTÄTIGEN', 'CONFIRM') }) {
   return new Promise((resolve) => {
     if (modalOpen) return resolve(false);
     modalOpen = true;
     hideMenu();
     $('#dlgTitle').textContent = title;
     $('#dlgBody').innerHTML = body;
-    $('#dlgOk').textContent = ok + ' [Y]';
+    $('#dlgOk').textContent = ok + T(' [J]', ' [Y]');
     const modal = $('#modal');
     modal.classList.remove('hidden');
     $('#dlgCancel').focus();   // safe default: Enter cancels
@@ -938,6 +938,14 @@ function wire() {
   $('#newBtn').onclick = () => newTab();
   $('#adoptBtn').onclick = () => openAdopt();
 
+  // language switch: redraw everything that was rendered with T()
+  onLang(() => {
+    $('#terminals').dataset.drop = T('ABLEGEN: ORDNER → NEUE SESSION · DATEI → PFAD EINFÜGEN', 'DROP: FOLDER → NEW SESSION · FILE → PASTE PATH');
+    document.querySelectorAll('.divider').forEach((d) => { d.title = T('Ziehen = Größe ändern · Doppelklick = 50/50', 'Drag = resize · double-click = 50/50'); });
+    for (const p of panes.values()) p.syncPin();
+    if (state.tabs.length) render();
+    $('#stClock').textContent = new Date().toLocaleTimeString(T('de-DE', 'en-GB'));
+  });
   // drag & drop: folder -> new session there, file -> paste quoted path, text -> paste
   document.addEventListener('dragover', (e) => { e.preventDefault(); if (!DND.kind) document.body.classList.add('dropping'); });
   document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
@@ -968,10 +976,10 @@ function wire() {
     const n = state.tabs.length;
     const np = state.tabs.reduce((s, t) => s + paneNodes(t.layout).length, 0);
     const ok = await confirmDialog({
-      title: 'SYSTEM SHUTDOWN',
-      body: `Terminal beenden und <b>${n} Session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} Panes)` : ''} stoppen?` +
-        `<div class="sub">Alle Tabs und Splits inkl. Verlauf und Verzeichnis werden gespeichert und beim nächsten Start wiederhergestellt.</div>`,
-      ok: 'SHUTDOWN',
+      title: T('TERMINAL BEENDEN', 'SYSTEM SHUTDOWN'),
+      body: T(`Terminal beenden und <b>${n} Session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} Panes)` : ''} stoppen?`, `Quit Terminal and stop <b>${n} session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} panes)` : ''}?`) +
+        `<div class="sub">${T('Alle Tabs und Splits inkl. Verlauf und Verzeichnis werden gespeichert und beim nächsten Start wiederhergestellt.', 'All tabs and splits including history and directory are saved and restored at the next start.')}</div>`,
+      ok: T('BEENDEN', 'SHUTDOWN'),
     });
     if (!ok) return;
     clearTimeout(saveTimer);
@@ -992,7 +1000,7 @@ function wire() {
     if (!p) return;
     p.alive = false;
     p.dirty = true;
-    p.term.write(`\r\n\x1b[0m\x1b[38;5;203m[ PROCESS TERMINATED · EXIT ${code} ]\x1b[0m \x1b[2mENTER = restart\x1b[0m\r\n`);
+    p.term.write(`\r\n\x1b[0m\x1b[38;5;203m[ ${T('PROZESS BEENDET', 'PROCESS TERMINATED')} · EXIT ${code} ]\x1b[0m \x1b[2m${T('ENTER = neu starten', 'ENTER = restart')}\x1b[0m\r\n`);
     render();
     saveSoon();
   });
@@ -1016,7 +1024,7 @@ function wire() {
     addEventListener('mousemove', move); addEventListener('mouseup', up);
   });
 
-  const clock = () => { $('#stClock').textContent = new Date().toLocaleTimeString('de-DE'); };
+  const clock = () => { $('#stClock').textContent = new Date().toLocaleTimeString(T('de-DE', 'en-GB')); };
   clock(); setInterval(clock, 1000);
 
   // periodic autosave (crash safety)
@@ -1044,6 +1052,7 @@ async function boot() {
   const saved = await nx.loadState();
   if (saved) {
     for (const k of ['theme', 'fontSize', 'sidebarWidth', 'counter', 'defaultShell']) if (saved[k] != null) state[k] = saved[k];
+    if (saved.lang) I18N.lang = saved.lang === 'en' ? 'en' : 'de';
     if (saved.customThemes && typeof saved.customThemes === 'object') {
       for (const [k, t] of Object.entries(saved.customThemes)) state.customThemes[k] = normalizeTheme(t);
     }
@@ -1058,6 +1067,11 @@ async function boot() {
       state.syntax = { ...d, ...saved.syntax, tokens: { ...d.tokens, ...(saved.syntax.tokens || {}) }, prompt: { ...d.prompt, ...(saved.syntax.prompt || {}) }, complete: { ...d.complete, ...(saved.syntax.complete || {}) } };
     }
   }
+  // existing installs (from before 1.6, always German) stay German; a brand-new install follows the Windows display language
+  if (saved && !saved.lang) I18N.lang = 'de';
+  else if (!saved) { try { I18N.lang = /^de/i.test(await nx.sysLang()) ? 'de' : 'en'; } catch {} }
+  state.lang = I18N.lang;
+  setLang(I18N.lang, true);
   try { await loadImportedFonts(); } catch {}
   applyTheme(state.theme);
   await pushSyntax(null, true);
@@ -1065,7 +1079,7 @@ async function boot() {
   try { await document.fonts.load(`${state.fontSize}px ${fontStack()}`); } catch {}
 
   if (!shells.length) {
-    $('#terminals').innerHTML = '<p style="padding:20px">Keine Shell gefunden.</p>';
+    $('#terminals').innerHTML = `<p style="padding:20px">${T('Keine Shell gefunden.', 'No shell found.')}</p>`;
     return;
   }
   const list = migrate(saved);

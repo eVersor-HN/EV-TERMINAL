@@ -4,6 +4,20 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.6.0 — 2026-12-13
+
+NEW
+
+- German and English: every label, button, tooltip, dialog, menu, message in the terminal and the
+  whole help exist in both languages. Switch in ⚙ SETTINGS → DISPLAY → LANGUAGE; everything
+  changes immediately. New installs follow the Windows display language, existing ones stay German.
+
+CHANGED
+
+- German interface wording is consistent now (EINSTELLUNGEN, EINGABE, ANZEIGE, NEUE SESSION …).
+
+---
+
 ## 1.5.0 — 2026-12-13
 
 NEW

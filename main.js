@@ -40,6 +40,8 @@ const IMG_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif'];
 const FONT_EXT = ['ttf', 'otf', 'woff', 'woff2'];
 
 let win = null;
+let lang = 'de';
+const T = (de, en) => (lang === 'en' ? en : de);
 let allowClose = false;
 const ptys = new Map();
 
@@ -297,7 +299,7 @@ ipcMain.handle('shells', () => SHELLS.map(({ id, label, short, kind }) => ({ id,
 
 ipcMain.handle('pty:create', (_e, { id, shellId, cwd, cols, rows }) => {
   const sh = SHELLS.find((s) => s.id === shellId) || SHELLS[0];
-  if (!sh) return { error: 'Keine Shell gefunden.' };
+  if (!sh) return { error: T('Keine Shell gefunden.', 'No shell found.') };
   if (ptys.has(id)) { try { ptys.get(id).kill(); } catch {} ptys.delete(id); }
   const { args, env } = buildSpawn(sh, id);
   let dir = cwd && exists(cwd) ? cwd : os.homedir();
@@ -349,9 +351,9 @@ ipcMain.handle('archive:write', (_e, id, name, content) => {
 
 ipcMain.handle('wall:pick', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Wallpaper wählen',
+    title: T('Wallpaper wählen', 'Choose wallpaper'),
     properties: ['openFile'],
-    filters: [{ name: 'Bilder', extensions: IMG_EXT }],
+    filters: [{ name: T('Bilder', 'Images'), extensions: IMG_EXT }],
   });
   if (r.canceled || !r.filePaths[0]) return null;
   const src = r.filePaths[0];
@@ -374,9 +376,9 @@ ipcMain.handle('wall:delete', (_e, name) => {
 const fontFamilyOf = (file) => path.basename(file, path.extname(file)).replace(/[-_ ]?(regular|book|normal)$/i, '').replace(/[_]+/g, ' ').replace(/[^\w\- .]/g, '').trim() || 'Imported Font';
 ipcMain.handle('font:pick', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Schrift importieren',
+    title: T('Schrift importieren', 'Import font'),
     properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Schriften', extensions: FONT_EXT }],
+    filters: [{ name: T('Schriften', 'Fonts'), extensions: FONT_EXT }],
   });
   if (r.canceled) return [];
   const out = [];
@@ -398,6 +400,8 @@ ipcMain.handle('font:delete', (_e, name) => {
   try { fs.unlinkSync(path.join(FONT_DIR, path.basename(String(name)))); } catch {}
   return true;
 });
+ipcMain.handle('sys:lang', () => { try { return app.getPreferredSystemLanguages()[0] || app.getLocale(); } catch { return app.getLocale(); } });
+ipcMain.on('lang:set', (_e, l) => { lang = l === 'en' ? 'en' : 'de'; });
 ipcMain.on('ui:zoom', (_e, f) => { if (win) win.webContents.setZoomFactor(Math.min(1.6, Math.max(0.7, Number(f) || 1))); });
 
 // ---------- adopt sessions from other terminals ----------
@@ -415,7 +419,7 @@ function runPS(script, env = {}, timeout = 20000) {
 ipcMain.handle('adopt:list', async () => {
   const r = await runPS("Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,@{n='Start';e={if($_.CreationDate){$_.CreationDate.ToString('o')}}} | ConvertTo-Json -Compress");
   let all;
-  try { all = JSON.parse(r.stdout); } catch { return { error: 'Prozessliste konnte nicht gelesen werden.' }; }
+  try { all = JSON.parse(r.stdout); } catch { return { error: T('Prozessliste konnte nicht gelesen werden.', 'Could not read the process list.') }; }
   const byPid = new Map(all.map((p) => [p.ProcessId, p]));
   const ours = new Set([process.pid, ...[...ptys.values()].map((p) => p.pid)]);
   const isOurs = (p) => { for (let i = 0, c = p; c && i < 64; i++, c = byPid.get(c.ParentProcessId)) if (ours.has(c.ProcessId)) return true; return false; };
@@ -429,7 +433,7 @@ ipcMain.handle('adopt:list', async () => {
       const pn = par ? String(par.Name).toLowerCase() : '';
       return {
         pid: p.ProcessId, name: p.Name, shellId: SHELL_EXE[String(p.Name).toLowerCase()],
-        host: HOST_NAMES[pn] || 'Konsole', cmd: String(p.CommandLine || '').slice(0, 200), start: p.Start || null,
+        host: (HOST_NAMES[pn] || 'Konsole').replace('Konsole', T('Konsole', 'Console')), cmd: String(p.CommandLine || '').slice(0, 200), start: p.Start || null,
       };
     })
     .sort((a, b) => String(b.start).localeCompare(String(a.start)));
@@ -440,9 +444,9 @@ ipcMain.handle('adopt:read', async (_e, pid) => {
   const r = await runPS(script, { NX_PID: String(Number(pid) | 0), NX_OUT: out });
   try {
     const data = JSON.parse(fs.readFileSync(out, 'utf8').replace(/^\uFEFF/, ''));
-    return data.text == null ? { error: 'Konsole nicht erreichbar (kein sichtbares Konsolenfenster oder keine Berechtigung).' } : data;
+    return data.text == null ? { error: T('Konsole nicht erreichbar (kein sichtbares Konsolenfenster oder keine Berechtigung).', 'Console not reachable (no visible console window or no permission).') } : data;
   } catch {
-    return { error: (r.stderr || 'Auslesen fehlgeschlagen.').split('\n')[0].slice(0, 300) };
+    return { error: (r.stderr || T('Auslesen fehlgeschlagen.', 'Reading failed.')).split('\n')[0].slice(0, 300) };
   } finally { try { fs.unlinkSync(out); } catch {} }
 });
 ipcMain.handle('adopt:kill', (_e, pid) => { try { process.kill(Number(pid)); return true; } catch { return false; } });

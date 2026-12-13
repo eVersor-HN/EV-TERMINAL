@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('nx', {
   fontList: () => ipcRenderer.invoke('font:list'),
   fontDelete: (n) => ipcRenderer.invoke('font:delete', n),
   setZoom: (f) => ipcRenderer.send('ui:zoom', f),
+  setLang: (l) => ipcRenderer.send('lang:set', l),
+  sysLang: () => ipcRenderer.invoke('sys:lang'),
 
   wallPick: () => ipcRenderer.invoke('wall:pick'),
   wallList: () => ipcRenderer.invoke('wall:list'),

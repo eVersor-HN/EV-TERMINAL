@@ -1,41 +1,43 @@
 'use strict';
 /* global nx, state, panes, esc, $, activeTab, focusedNode, paneNodes, newTab, closePane, splitPane, moveFocus, cycle, setFontSize,
           openSettings, markFocused, renderStatus, queueFit, confirmDialog, showMenu, hideMenu, saveSoon, applyLook, toast,
-          SECTIONS, KEY_DEFAULTS, inputDefaults, WebglAddon, select */
+          SECTIONS, KEY_DEFAULTS, inputDefaults, WebglAddon, select, T, onLang, relabelSettings */
 
 /*
  * Keyboard shortcuts (freely assignable), mouse behaviour, paste guard, scrollback search,
  * pane zoom, renderer choice and the ⚙ CONFIG → INPUT section.
  */
-const ACTIONS = [
-  ['copy', 'KOPIEREN', 'Mit Ctrl+C nur, wenn Text markiert ist – sonst bricht Ctrl+C wie gewohnt ab.'],
-  ['paste', 'EINFÜGEN'],
-  ['selectAll', 'ALLES MARKIEREN'],
-  ['search', 'SUCHEN IM VERLAUF'],
-  ['clear', 'VERLAUF LEEREN'],
-  ['newTab', 'NEUE SESSION'],
-  ['closePane', 'PANE / SESSION BEENDEN'],
-  ['splitRight', 'TEILEN NEBENEINANDER'],
-  ['splitDown', 'TEILEN UNTEREINANDER'],
-  ['zoomPane', 'PANE ZOOMEN (VOLLBILD)'],
-  ['nextTab', 'NÄCHSTE SESSION'],
-  ['prevTab', 'VORHERIGE SESSION'],
-  ['focusLeft', 'FOKUS LINKES PANE'],
-  ['focusRight', 'FOKUS RECHTES PANE'],
-  ['focusUp', 'FOKUS OBERES PANE'],
-  ['focusDown', 'FOKUS UNTERES PANE'],
-  ['fontUp', 'SCHRIFT GRÖSSER'],
-  ['fontDown', 'SCHRIFT KLEINER'],
-  ['fontReset', 'SCHRIFT ZURÜCKSETZEN'],
-  ['uiUp', 'UI-SKALIERUNG GRÖSSER', 'Vergrößert die ganze Oberfläche (auch unter DISPLAY → UI-SKALIERUNG).'],
-  ['uiDown', 'UI-SKALIERUNG KLEINER'],
-  ['uiReset', 'UI-SKALIERUNG 100 %'],
-  ['settings', 'EINSTELLUNGEN'],
-  ['fullscreen', 'VOLLBILD', 'Echtes Vollbild wie im Browser. Die Titelleiste erscheint, wenn die Maus an den oberen Rand fährt.'],
-  ['toggleSidebar', 'SEITENLEISTE EIN / AUS'],
-  ['focusMode', 'FOKUS-MODUS', 'Blendet Titel-, Seiten-, Tab- und Statusleiste aus – nur noch das Terminal.'],
+// [id, label de, label en, note de, note en]  — ACTIONS() returns [id, label, note] in the current language
+const ACTION_DEFS = [
+  ['copy', 'KOPIEREN', 'COPY', 'Mit Ctrl+C nur, wenn Text markiert ist – sonst bricht Ctrl+C wie gewohnt ab.', 'With Ctrl+C only when text is selected – otherwise Ctrl+C interrupts as usual.'],
+  ['paste', 'EINFÜGEN', 'PASTE'],
+  ['selectAll', 'ALLES MARKIEREN', 'SELECT ALL'],
+  ['search', 'SUCHEN IM VERLAUF', 'SEARCH THE SCROLLBACK'],
+  ['clear', 'VERLAUF LEEREN', 'CLEAR SCROLLBACK'],
+  ['newTab', 'NEUE SESSION', 'NEW SESSION'],
+  ['closePane', 'PANE / SESSION BEENDEN', 'CLOSE PANE / SESSION'],
+  ['splitRight', 'TEILEN NEBENEINANDER', 'SPLIT SIDE BY SIDE'],
+  ['splitDown', 'TEILEN UNTEREINANDER', 'SPLIT STACKED'],
+  ['zoomPane', 'PANE ZOOMEN (VOLLE FLÄCHE)', 'ZOOM PANE (FULL AREA)'],
+  ['nextTab', 'NÄCHSTE SESSION', 'NEXT SESSION'],
+  ['prevTab', 'VORHERIGE SESSION', 'PREVIOUS SESSION'],
+  ['focusLeft', 'FOKUS LINKES PANE', 'FOCUS LEFT PANE'],
+  ['focusRight', 'FOKUS RECHTES PANE', 'FOCUS RIGHT PANE'],
+  ['focusUp', 'FOKUS OBERES PANE', 'FOCUS UPPER PANE'],
+  ['focusDown', 'FOKUS UNTERES PANE', 'FOCUS LOWER PANE'],
+  ['fontUp', 'SCHRIFT GRÖSSER', 'FONT LARGER'],
+  ['fontDown', 'SCHRIFT KLEINER', 'FONT SMALLER'],
+  ['fontReset', 'SCHRIFT ZURÜCKSETZEN', 'RESET FONT SIZE'],
+  ['uiUp', 'UI-SKALIERUNG GRÖSSER', 'UI SCALE UP', 'Vergrößert die ganze Oberfläche (auch unter ANZEIGE → UI-SKALIERUNG).', 'Enlarges the whole interface (also under DISPLAY → UI SCALE).'],
+  ['uiDown', 'UI-SKALIERUNG KLEINER', 'UI SCALE DOWN'],
+  ['uiReset', 'UI-SKALIERUNG 100 %', 'UI SCALE 100 %'],
+  ['settings', 'EINSTELLUNGEN', 'SETTINGS'],
+  ['fullscreen', 'VOLLBILD', 'FULLSCREEN', 'Echtes Vollbild wie im Browser. Die Titelleiste erscheint, wenn die Maus an den oberen Rand fährt.', 'Real fullscreen like in a browser. The title bar appears when the mouse touches the top edge.'],
+  ['toggleSidebar', 'SEITENLEISTE EIN / AUS', 'SESSION LIST ON / OFF'],
+  ['focusMode', 'FOKUS-MODUS', 'FOCUS MODE', 'Blendet Titel-, Seiten-, Tab- und Statusleiste aus – nur noch das Terminal.', 'Hides title bar, session list, tab bar and status bar – only the terminal is left.'],
 ];
-const ACTION_LABEL = Object.fromEntries(ACTIONS.map(([k, l]) => [k, l]));
+const ACTIONS = () => ACTION_DEFS.map(([k, de, en, nde, nen]) => [k, T(de, en), nde ? T(nde, nen) : '']);
+const ACTION_LABEL = (k) => { const d = ACTION_DEFS.find((x) => x[0] === k); return d ? T(d[1], d[2]) : k; };
 
 /* ====================== combos ====================== */
 const KEY_NAMES = { ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Escape: 'Esc' };
@@ -123,14 +125,14 @@ function applyChrome() {
   b.toggle('no-tabs', CH.focus);
   b.toggle('no-status', CH.focus);
   if (!noTitle) b.remove('peek');
-  $('#sbHide').title = 'Seitenleiste einklappen' + (keyHint('toggleSidebar') ? ` (${keyHint('toggleSidebar')})` : '');
-  $('#sbShow').title = 'Seitenleiste ausklappen' + (keyHint('toggleSidebar') ? ` (${keyHint('toggleSidebar')})` : '');
+  $('#sbHide').title = T('Seitenleiste einklappen', 'Collapse session list') + (keyHint('toggleSidebar') ? ` (${keyHint('toggleSidebar')})` : '');
+  $('#sbShow').title = T('Seitenleiste ausklappen', 'Expand session list') + (keyHint('toggleSidebar') ? ` (${keyHint('toggleSidebar')})` : '');
 }
 function setSidebar(on) { state.look.sidebar = !!on; if (CH.focus && on) CH.focus = false; applyChrome(); saveSoon(); }
 function setFocusMode(on) {
   CH.focus = !!on;
   applyChrome();
-  if (on) toast(`FOKUS-MODUS · ${keyHint('focusMode') || 'Rechtsklick-Menü'} ZUM BEENDEN`);
+  if (on) toast(T(`FOKUS-MODUS · ${keyHint('focusMode') || 'RECHTSKLICK-MENÜ'} ZUM BEENDEN`, `FOCUS MODE · ${keyHint('focusMode') || 'RIGHT-CLICK MENU'} TO LEAVE`));
 }
 (function wireChrome() {
   // hot zone at the top edge: shows the title bar while it is hidden (fullscreen / focus mode)
@@ -145,7 +147,7 @@ function setFocusMode(on) {
   for (const [sel, key, edge, sign] of [['#titlebar', 'titleH', 'bottom', 1], ['#tabbar', 'tabH', 'bottom', 1], ['#statusbar', 'statusH', 'top', -1]]) {
     const g = document.createElement('div');
     g.className = 'bar-grip ' + edge;
-    g.title = 'Ziehen = Höhe ändern · Doppelklick = Standard';
+    g.title = T('Ziehen = Höhe ändern · Doppelklick = Standard', 'Drag = change height · double-click = default');
     $(sel).append(g);
     g.addEventListener('mousedown', (e) => {
       if (e.button) return;
@@ -167,7 +169,7 @@ function setFocusMode(on) {
   }
   $('#sbHide').onclick = () => setSidebar(false);
   $('#sbShow').onclick = () => setSidebar(true);
-  nx.onFullscreen((v) => { CH.full = v; applyChrome(); if (v) toast(`VOLLBILD · ${keyHint('fullscreen') || 'Rechtsklick-Menü'} ZUM BEENDEN`); });
+  nx.onFullscreen((v) => { CH.full = v; applyChrome(); if (v) toast(T(`VOLLBILD · ${keyHint('fullscreen') || 'RECHTSKLICK-MENÜ'} ZUM BEENDEN`, `FULLSCREEN · ${keyHint('fullscreen') || 'RIGHT-CLICK MENU'} TO LEAVE`)); });
 })();
 
 /* ====================== paste (with multi-line guard) ====================== */
@@ -179,11 +181,11 @@ async function pasteInto(p, text) {
   if (state.input.pasteWarn && lines.length > 1 && !p.term.modes.bracketedPasteMode) {
     const prev = lines.slice(0, 6).map((l) => esc(l.length > 90 ? l.slice(0, 90) + '…' : l)).join('\n');
     const ok = await confirmDialog({
-      title: 'MULTI-LINE PASTE',
-      body: `<b>${lines.length} Zeilen</b> einfügen? Jede Zeile wird sofort als eigener Befehl ausgeführt.` +
+      title: T('MEHRZEILIG EINFÜGEN', 'MULTI-LINE PASTE'),
+      body: T(`<b>${lines.length} Zeilen</b> einfügen? Jede Zeile wird sofort als eigener Befehl ausgeführt.`, `Paste <b>${lines.length} lines</b>? Each line runs immediately as a separate command.`) +
         `<pre class="paste-prev">${prev}${lines.length > 6 ? '\n…' : ''}</pre>` +
-        `<div class="sub">Abschalten: ⚙ CONFIG → INPUT → WARNUNG BEI MEHRZEILIGEM EINFÜGEN</div>`,
-      ok: 'PASTE',
+        `<div class="sub">${T('Abschalten: ⚙ EINSTELLUNGEN → EINGABE → WARNUNG BEI MEHRZEILIGEM EINFÜGEN', 'Turn off: ⚙ SETTINGS → INPUT → WARN ON MULTI-LINE PASTE')}</div>`,
+      ok: T('EINFÜGEN', 'PASTE'),
     });
     if (!ok) return;
   }
@@ -238,18 +240,18 @@ function paneMenu(p, x, y) {
   const tab = activeTab();
   const multi = tab && paneNodes(tab.layout).length > 1;
   const items = [
-    sel && { html: 'KOPIEREN' + hint('copy'), run: () => { nx.clipWrite(term.getSelection()); term.clearSelection(); term.focus(); } },
-    { html: 'EINFÜGEN' + hint('paste'), run: () => pasteInto(p) },
-    { html: 'ALLES MARKIEREN' + hint('selectAll'), run: () => term.selectAll() },
-    { html: 'SUCHEN …' + hint('search'), run: () => openSearch(p) },
-    { html: 'VERLAUF LEEREN' + hint('clear'), run: () => { term.clear(); term.focus(); } },
-    { html: 'TEILEN NEBENEINANDER' + hint('splitRight'), run: () => splitPane('row') },
-    { html: 'TEILEN UNTEREINANDER' + hint('splitDown'), run: () => splitPane('col') },
-    multi && { html: (tab.zoomPane ? 'ZOOM BEENDEN' : 'PANE ZOOMEN') + hint('zoomPane'), run: toggleZoom },
-    multi && { html: 'PANE BEENDEN' + hint('closePane'), run: () => closePane(tab.id, p.node.id) },
-    { html: (CH.full ? 'VOLLBILD BEENDEN' : 'VOLLBILD') + hint('fullscreen'), run: () => nx.fullscreen() },
-    !CH.focus && { html: (sidebarShown() ? 'SEITENLEISTE AUSBLENDEN' : 'SEITENLEISTE EINBLENDEN') + hint('toggleSidebar'), run: () => setSidebar(!sidebarShown()) },
-    { html: (CH.focus ? 'FOKUS-MODUS BEENDEN' : 'FOKUS-MODUS') + hint('focusMode'), run: () => setFocusMode(!CH.focus) },
+    sel && { html: T('KOPIEREN', 'COPY') + hint('copy'), run: () => { nx.clipWrite(term.getSelection()); term.clearSelection(); term.focus(); } },
+    { html: T('EINFÜGEN', 'PASTE') + hint('paste'), run: () => pasteInto(p) },
+    { html: T('ALLES MARKIEREN', 'SELECT ALL') + hint('selectAll'), run: () => term.selectAll() },
+    { html: T('SUCHEN …', 'SEARCH …') + hint('search'), run: () => openSearch(p) },
+    { html: T('VERLAUF LEEREN', 'CLEAR SCROLLBACK') + hint('clear'), run: () => { term.clear(); term.focus(); } },
+    { html: T('TEILEN NEBENEINANDER', 'SPLIT SIDE BY SIDE') + hint('splitRight'), run: () => splitPane('row') },
+    { html: T('TEILEN UNTEREINANDER', 'SPLIT STACKED') + hint('splitDown'), run: () => splitPane('col') },
+    multi && { html: (tab.zoomPane ? T('ZOOM BEENDEN', 'UNZOOM') : T('PANE ZOOMEN', 'ZOOM PANE')) + hint('zoomPane'), run: toggleZoom },
+    multi && { html: T('PANE BEENDEN', 'CLOSE PANE') + hint('closePane'), run: () => closePane(tab.id, p.node.id) },
+    { html: (CH.full ? T('VOLLBILD BEENDEN', 'EXIT FULLSCREEN') : T('VOLLBILD', 'FULLSCREEN')) + hint('fullscreen'), run: () => nx.fullscreen() },
+    !CH.focus && { html: (sidebarShown() ? T('SEITENLEISTE AUSBLENDEN', 'HIDE SESSION LIST') : T('SEITENLEISTE EINBLENDEN', 'SHOW SESSION LIST')) + hint('toggleSidebar'), run: () => setSidebar(!sidebarShown()) },
+    { html: (CH.focus ? T('FOKUS-MODUS BEENDEN', 'LEAVE FOCUS MODE') : T('FOKUS-MODUS', 'FOCUS MODE')) + hint('focusMode'), run: () => setFocusMode(!CH.focus) },
   ].filter(Boolean);
   showMenu({ getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y }) }, items);
 }
@@ -283,14 +285,15 @@ const SR = { el: null, p: null, opts: { caseSensitive: false, regex: false, whol
   const el = document.createElement('div');
   el.id = 'search';
   el.className = 'hidden';
-  el.innerHTML = `<input id="srQ" placeholder="SUCHEN …" spellcheck="false">
+  el.innerHTML = `<input id="srQ" data-ph spellcheck="false">
     <span id="srN" class="sr-n"></span>
-    <button data-o="caseSensitive" title="Groß/Klein beachten">Aa</button>
-    <button data-o="wholeWord" title="Ganzes Wort">W</button>
-    <button data-o="regex" title="Regulärer Ausdruck">.*</button>
-    <button id="srPrev" title="Vorheriger Treffer (Shift+Enter)">↑</button>
-    <button id="srNext" title="Nächster Treffer (Enter)">↓</button>
-    <button id="srX" title="Schließen (Esc)">✕</button>`;
+    <button data-o="caseSensitive" data-tde="Groß/Klein beachten" data-ten="Match case">Aa</button>
+    <button data-o="wholeWord" data-tde="Ganzes Wort" data-ten="Whole word">W</button>
+    <button data-o="regex" data-tde="Regulärer Ausdruck" data-ten="Regular expression">.*</button>
+    <button id="srPrev" data-tde="Vorheriger Treffer (Shift+Enter)" data-ten="Previous match (Shift+Enter)">↑</button>
+    <button id="srNext" data-tde="Nächster Treffer (Enter)" data-ten="Next match (Enter)">↓</button>
+    <button id="srX" data-tde="Schließen (Esc)" data-ten="Close (Esc)">✕</button>`;
+  onLang(() => { el.querySelector('#srQ').placeholder = T('SUCHEN …', 'SEARCH …'); });
   document.body.append(el);
   SR.el = el;
   const q = el.querySelector('#srQ');
@@ -349,13 +352,12 @@ function closeSearch() {
 let recording = null;   // { action, btn }
 const isRecordingKey = () => !!recording;
 
-SECTIONS.input = 'INPUT';
+SECTIONS.input = ['EINGABE', 'INPUT'];
 (function addTab() {
   const nav = document.querySelector('#settings .st-tabs');
   if (!nav || nav.querySelector('[data-st="input"]')) return;
   const b = document.createElement('button');
   b.dataset.st = 'input';
-  b.textContent = 'INPUT';
   nav.insertBefore(b, nav.querySelector('[data-st="wallpaper"]'));
 })();
 
@@ -364,28 +366,27 @@ function renderInput(body) {
   const row = ([a, label, note]) => `
     <div class="kb-row" data-a="${a}">
       <label title="${esc(note || '')}">${label}${note ? ' <span class="kb-i">i</span>' : ''}</label>
-      <div class="kb-keys">${(I.keys[a] || []).map((c) => `<span class="kb-chip">${esc(c)}<button data-rm="${esc(c)}" title="Entfernen">✕</button></span>`).join('')}
-        <button class="kb-add" data-rec="${a}" title="Neue Tastenkombination aufnehmen">+</button></div>
+      <div class="kb-keys">${(I.keys[a] || []).map((c) => `<span class="kb-chip">${esc(c)}<button data-rm="${esc(c)}" title="${T('Entfernen', 'Remove')}">✕</button></span>`).join('')}
+        <button class="kb-add" data-rec="${a}" title="${T('Neue Tastenkombination aufnehmen', 'Record a new key combination')}">+</button></div>
     </div>`;
   body.innerHTML = `
-    <div class="ed-note">Tastenkombinationen frei belegen: <b>+</b> klicken, Kombination drücken (Esc bricht ab). Eine Kombination gehört immer nur zu einer Aktion.
-      Kürzel, die hier fehlen, gehen unverändert an die Shell bzw. an Programme wie nano oder vim.</div>
-    <h4>MAUS</h4>
-    <div class="ctl"><label>RECHTSKLICK</label>${select('inRight', [['smart', 'SMART – MARKIERUNG KOPIEREN, SONST EINFÜGEN'], ['paste', 'IMMER EINFÜGEN'], ['menu', 'KONTEXTMENÜ'], ['none', 'NICHTS']], I.rightClick)}</div>
-    <div class="ctl"><label>MITTLERE TASTE</label>${select('inMiddle', [['paste', 'EINFÜGEN'], ['none', 'NICHTS']], I.middleClick)}</div>
-    <div class="ctl"><label>LINKS ÖFFNEN</label>${select('inLink', [['ctrl', 'CTRL + KLICK'], ['click', 'EINFACHER KLICK'], ['off', 'NIE']], I.linkClick)}</div>
-    <div class="ctl"><label>MARKIEREN = KOPIEREN</label><input type="checkbox" id="inCopySel" ${I.copyOnSelect ? 'checked' : ''}></div>
-    <div class="ctl"><label>SCROLL-TEMPO</label><input type="range" id="inScroll" min="1" max="10" step="1" value="${I.scrollSpeed}"><code id="inScrollV">${I.scrollSpeed}×</code></div>
-    <div class="ctl"><label>WORTGRENZEN (DOPPELKLICK)</label><input id="inWords" value="${esc(I.wordSeparator)}" spellcheck="false"></div>
-    <div class="ed-note">Doppelklick markiert ein Wort, Dreifachklick die Zeile. Alt + Klick setzt den Cursor in der Eingabezeile. Shift + Klick erweitert die Markierung.</div>
-    <h4>VERHALTEN</h4>
-    <div class="ctl"><label>WARNUNG BEI MEHRZEILIGEM EINFÜGEN</label><input type="checkbox" id="inPasteWarn" ${I.pasteWarn ? 'checked' : ''}></div>
-    <div class="ctl"><label>SIGNALTON (BELL)</label>${select('inBell', [['flash', 'BLINKEN'], ['sound', 'TON'], ['off', 'AUS']], I.bell)}</div>
-    <div class="ctl"><label>VERLAUF (ZEILEN)</label>${select('inBack', [['1000', '1.000'], ['5000', '5.000'], ['10000', '10.000'], ['50000', '50.000'], ['100000', '100.000']], String(I.scrollback))}</div>
-    <div class="ctl"><label>RENDERING</label>${select('inRender', [['gpu', 'GPU (WEBGL) – SCHNELL'], ['dom', 'DOM – KOMPATIBEL']], state.look.renderer)}</div>
-    <h4>TASTENKOMBINATIONEN</h4>
-    <div class="kb-grid">${ACTIONS.map(row).join('')}</div>
-    <div class="st-actions sticky"><button class="btn-ghost" id="inReset">RESET INPUT</button></div>`;
+    <div class="ed-note">${T('Tastenkombinationen frei belegen: <b>+</b> klicken, Kombination drücken (Esc bricht ab). Eine Kombination gehört immer nur zu einer Aktion. Kürzel, die hier fehlen, gehen unverändert an die Shell bzw. an Programme wie nano oder vim.', 'Assign shortcuts freely: click <b>+</b>, press the combination (Esc cancels). A combination always belongs to one action only. Keys not listed here go unchanged to the shell or to programs like nano or vim.')}</div>
+    <h4>${T('MAUS', 'MOUSE')}</h4>
+    <div class="ctl"><label>${T('RECHTSKLICK', 'RIGHT CLICK')}</label>${select('inRight', [['smart', T('SMART – MARKIERUNG KOPIEREN, SONST EINFÜGEN', 'SMART – COPY SELECTION, ELSE PASTE')], ['paste', T('IMMER EINFÜGEN', 'ALWAYS PASTE')], ['menu', T('KONTEXTMENÜ', 'CONTEXT MENU')], ['none', T('NICHTS', 'NOTHING')]], I.rightClick)}</div>
+    <div class="ctl"><label>${T('MITTLERE TASTE', 'MIDDLE BUTTON')}</label>${select('inMiddle', [['paste', T('EINFÜGEN', 'PASTE')], ['none', T('NICHTS', 'NOTHING')]], I.middleClick)}</div>
+    <div class="ctl"><label>${T('LINKS ÖFFNEN', 'OPEN LINKS')}</label>${select('inLink', [['ctrl', T('CTRL + KLICK', 'CTRL + CLICK')], ['click', T('EINFACHER KLICK', 'SINGLE CLICK')], ['off', T('NIE', 'NEVER')]], I.linkClick)}</div>
+    <div class="ctl"><label>${T('MARKIEREN = KOPIEREN', 'COPY ON SELECT')}</label><input type="checkbox" id="inCopySel" ${I.copyOnSelect ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('SCROLL-TEMPO', 'SCROLL SPEED')}</label><input type="range" id="inScroll" min="1" max="10" step="1" value="${I.scrollSpeed}"><code id="inScrollV">${I.scrollSpeed}×</code></div>
+    <div class="ctl"><label>${T('WORTGRENZEN (DOPPELKLICK)', 'WORD BOUNDARIES (DOUBLE-CLICK)')}</label><input id="inWords" value="${esc(I.wordSeparator)}" spellcheck="false"></div>
+    <div class="ed-note">${T('Doppelklick markiert ein Wort, Dreifachklick die Zeile. Alt + Klick setzt den Cursor in der Eingabezeile. Shift + Klick erweitert die Markierung.', 'Double-click selects a word, triple-click the line. Alt + click moves the cursor in the input line. Shift + click extends the selection.')}</div>
+    <h4>${T('VERHALTEN', 'BEHAVIOR')}</h4>
+    <div class="ctl"><label>${T('WARNUNG BEI MEHRZEILIGEM EINFÜGEN', 'WARN ON MULTI-LINE PASTE')}</label><input type="checkbox" id="inPasteWarn" ${I.pasteWarn ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('SIGNALTON (BELL)', 'BELL')}</label>${select('inBell', [['flash', T('BLINKEN', 'FLASH')], ['sound', T('TON', 'SOUND')], ['off', T('AUS', 'OFF')]], I.bell)}</div>
+    <div class="ctl"><label>${T('VERLAUF (ZEILEN)', 'SCROLLBACK (LINES)')}</label>${select('inBack', [['1000', '1.000'], ['5000', '5.000'], ['10000', '10.000'], ['50000', '50.000'], ['100000', '100.000']].map(([v, l]) => [v, T(l, l.replace('.', ','))]), String(I.scrollback))}</div>
+    <div class="ctl"><label>RENDERING</label>${select('inRender', [['gpu', T('GPU (WEBGL) – SCHNELL', 'GPU (WEBGL) – FAST')], ['dom', T('DOM – KOMPATIBEL', 'DOM – COMPATIBLE')]], state.look.renderer)}</div>
+    <h4>${T('TASTENKOMBINATIONEN', 'KEYBOARD SHORTCUTS')}</h4>
+    <div class="kb-grid">${ACTIONS().map(row).join('')}</div>
+    <div class="st-actions sticky"><button class="btn-ghost" id="inReset">${T('EINGABE ZURÜCKSETZEN', 'RESET INPUT')}</button></div>`;
 
   body.onclick = async (e) => {
     const rm = e.target.closest('[data-rm]');
@@ -397,7 +398,7 @@ function renderInput(body) {
     const rec = e.target.closest('[data-rec]');
     if (rec) return startRecord(rec.dataset.rec, rec, body);
     if (e.target.id === 'inReset') {
-      const ok = await confirmDialog({ title: 'RESET INPUT', body: 'Alle Tastenkombinationen und Maus-Einstellungen auf Standard zurücksetzen?', ok: 'RESET' });
+      const ok = await confirmDialog({ title: T('EINGABE ZURÜCKSETZEN', 'RESET INPUT'), body: T('Alle Tastenkombinationen und Maus-Einstellungen auf Standard zurücksetzen?', 'Reset all keyboard shortcuts and mouse settings to default?'), ok: T('ZURÜCKSETZEN', 'RESET') });
       if (!ok) return;
       state.input = inputDefaults();
       state.look.renderer = 'gpu';
@@ -426,19 +427,19 @@ function renderInput(body) {
 function startRecord(action, btn, body) {
   stopRecord();
   btn.classList.add('rec');
-  btn.textContent = 'TASTEN DRÜCKEN …';
+  btn.textContent = T('TASTEN DRÜCKEN …', 'PRESS KEYS …');
   const onKey = (e) => {
     e.preventDefault(); e.stopPropagation();
     if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.shiftKey) { stopRecord(); renderInput(body); return; }
     const c = comboOf(e);
     if (!c) return;   // only a modifier so far
     if (!/^(Ctrl|Alt)\+/.test(c) && !/^(Shift\+)?F\d{1,2}$/.test(c)) {
-      toast('BITTE MIT CTRL ODER ALT (ODER F-TASTE) – SONST FEHLT DIE TASTE BEIM TIPPEN');
+      toast(T('BITTE MIT CTRL ODER ALT (ODER F-TASTE) – SONST FEHLT DIE TASTE BEIM TIPPEN', 'PLEASE USE CTRL OR ALT (OR AN F-KEY) – OTHERWISE THE KEY IS LOST FOR TYPING'));
       return;
     }
     const I = state.input;
     for (const [a, list] of Object.entries(I.keys)) {
-      if (a !== action && (list || []).includes(c)) { I.keys[a] = list.filter((x) => x !== c); toast(`${c} – VON „${ACTION_LABEL[a]}“ ENTFERNT`); }
+      if (a !== action && (list || []).includes(c)) { I.keys[a] = list.filter((x) => x !== c); toast(T(`${c} – VON „${ACTION_LABEL(a)}“ ENTFERNT`, `${c} – REMOVED FROM “${ACTION_LABEL(a)}”`)); }
     }
     I.keys[action] = [...new Set([...(I.keys[action] || []), c])];
     invalidateKeys(); saveSoon();
