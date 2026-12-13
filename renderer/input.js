@@ -1,7 +1,8 @@
 'use strict';
 /* global nx, state, panes, esc, $, activeTab, focusedNode, paneNodes, newTab, closePane, splitPane, moveFocus, cycle, setFontSize,
           openSettings, markFocused, renderStatus, queueFit, confirmDialog, showMenu, hideMenu, saveSoon, applyLook, toast,
-          SECTIONS, KEY_DEFAULTS, inputDefaults, WebglAddon, select, T, onLang, relabelSettings */
+          SECTIONS, KEY_DEFAULTS, inputDefaults, WebglAddon, select, T, onLang, relabelSettings,
+          jumpCommand, toggleBroadcast, openPalette, reopenTab, renameActive, extraInputHtml, extraInputChange, extraInputClick */
 
 /*
  * Keyboard shortcuts (freely assignable), mouse behaviour, paste guard, scrollback search,
@@ -35,6 +36,12 @@ const ACTION_DEFS = [
   ['fullscreen', 'VOLLBILD', 'FULLSCREEN', 'Echtes Vollbild wie im Browser. Die Titelleiste erscheint, wenn die Maus an den oberen Rand fährt.', 'Real fullscreen like in a browser. The title bar appears when the mouse touches the top edge.'],
   ['toggleSidebar', 'SEITENLEISTE EIN / AUS', 'SESSION LIST ON / OFF'],
   ['focusMode', 'FOKUS-MODUS', 'FOCUS MODE', 'Blendet Titel-, Seiten-, Tab- und Statusleiste aus – nur noch das Terminal.', 'Hides title bar, session list, tab bar and status bar – only the terminal is left.'],
+  ['prevCommand', 'ZUM VORIGEN BEFEHL SPRINGEN', 'JUMP TO PREVIOUS COMMAND', 'Scrollt zum vorherigen Prompt im Verlauf. In Vollbild-Programmen (vim, htop …) geht die Taste an das Programm.', 'Scrolls to the previous prompt in the scrollback. In full-screen programs (vim, htop …) the key goes to the program.'],
+  ['nextCommand', 'ZUM NÄCHSTEN BEFEHL SPRINGEN', 'JUMP TO NEXT COMMAND'],
+  ['broadcast', 'AN ALLE PANES TIPPEN (EIN/AUS)', 'BROADCAST TO ALL PANES (ON/OFF)', 'Was du tippst, geht an alle Panes der Session gleichzeitig.', 'What you type goes to all panes of the session at once.'],
+  ['palette', 'BEFEHLSPALETTE', 'COMMAND PALETTE'],
+  ['reopenTab', 'GESCHLOSSENE SESSION WIEDERÖFFNEN', 'REOPEN CLOSED SESSION'],
+  ['renameTab', 'SESSION UMBENENNEN', 'RENAME SESSION'],
 ];
 const ACTIONS = () => ACTION_DEFS.map(([k, de, en, nde, nen]) => [k, T(de, en), nde ? T(nde, nen) : '']);
 const ACTION_LABEL = (k) => { const d = ACTION_DEFS.find((x) => x[0] === k); return d ? T(d[1], d[2]) : k; };
@@ -99,6 +106,12 @@ function runAction(action, p, ev) {
     case 'fullscreen': nx.fullscreen(); return true;
     case 'toggleSidebar': setSidebar(!sidebarShown()); return true;
     case 'focusMode': setFocusMode(!CH.focus); return true;
+    case 'prevCommand': return jumpCommand(-1, p);
+    case 'nextCommand': return jumpCommand(1, p);
+    case 'broadcast': toggleBroadcast(); return true;
+    case 'palette': openPalette(); return true;
+    case 'reopenTab': reopenTab(0); return true;
+    case 'renameTab': renameActive(); return true;
     default: return 'pass';
   }
 }
@@ -260,7 +273,7 @@ document.addEventListener('mousedown', (e) => { if (e.button === 2 && !e.target.
 /* ====================== renderer (WebGL / DOM) ====================== */
 // Browsers allow ~16 WebGL contexts, so only the visible session's panes hold one; hidden tabs render via DOM.
 function setRenderer(p) {
-  const want = state.look.renderer !== 'dom' && p.tabId === state.activeId;
+  const want = state.look.renderer !== 'dom' && !state.look.ligatures && p.tabId === state.activeId;   // ligatures need the DOM renderer
   // after a context loss (GPU reset, contexts not yet released) the pane renders via DOM and retries later
   if (want && !p.gl && (!p.glFailed || Date.now() - p.glFailed > 8000)) {
     try {
@@ -350,7 +363,7 @@ function closeSearch() {
 
 /* ====================== settings section: INPUT ====================== */
 let recording = null;   // { action, btn }
-const isRecordingKey = () => !!recording;
+const isRecordingKey = () => !!recording || !!window.__hkRec;
 
 SECTIONS.input = ['EINGABE', 'INPUT'];
 (function addTab() {
@@ -384,11 +397,13 @@ function renderInput(body) {
     <div class="ctl"><label>${T('SIGNALTON (BELL)', 'BELL')}</label>${select('inBell', [['flash', T('BLINKEN', 'FLASH')], ['sound', T('TON', 'SOUND')], ['off', T('AUS', 'OFF')]], I.bell)}</div>
     <div class="ctl"><label>${T('VERLAUF (ZEILEN)', 'SCROLLBACK (LINES)')}</label>${select('inBack', [['1000', '1.000'], ['5000', '5.000'], ['10000', '10.000'], ['50000', '50.000'], ['100000', '100.000']].map(([v, l]) => [v, T(l, l.replace('.', ','))]), String(I.scrollback))}</div>
     <div class="ctl"><label>RENDERING</label>${select('inRender', [['gpu', T('GPU (WEBGL) – SCHNELL', 'GPU (WEBGL) – FAST')], ['dom', T('DOM – KOMPATIBEL', 'DOM – COMPATIBLE')]], state.look.renderer)}</div>
+    ${extraInputHtml()}
     <h4>${T('TASTENKOMBINATIONEN', 'KEYBOARD SHORTCUTS')}</h4>
     <div class="kb-grid">${ACTIONS().map(row).join('')}</div>
     <div class="st-actions sticky"><button class="btn-ghost" id="inReset">${T('EINGABE ZURÜCKSETZEN', 'RESET INPUT')}</button></div>`;
 
   body.onclick = async (e) => {
+    if (extraInputClick(e, body)) return;
     const rm = e.target.closest('[data-rm]');
     if (rm) {
       const a = rm.closest('.kb-row').dataset.a;
@@ -418,7 +433,7 @@ function renderInput(body) {
       case 'inWords': I.wordSeparator = t.value; applyLook(); break;
       case 'inBack': I.scrollback = +t.value; applyLook(); break;
       case 'inRender': state.look.renderer = t.value; applyLook(); break;
-      default: return;
+      default: if (!extraInputChange(t, body)) return;
     }
     saveSoon();
   };

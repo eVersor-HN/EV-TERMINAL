@@ -1,14 +1,15 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, protocol, net, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, protocol, net, screen, globalShortcut } = require('electron');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const pty = require('@lydell/node-pty');
 
 // ---------- paths ----------
 app.setName('Terminal');
+app.setAppUserModelId('app.terminal.desktop');   // needed for Windows notifications
 {
   // data lives in %APPDATA%\Terminal (migrated once from the old NXTerm folder)
   const appData = app.getPath('appData');
@@ -162,14 +163,16 @@ function buildSpawn(sh, id) {
         // only replace the stock prompt; custom prompts (oh-my-posh, starship …) stay untouched
         "$global:__nxDefaultPrompt = $global:__nxPrompt.ToString() -match 'PS \\$\\(\\$executionContext\\.SessionState\\.Path\\.CurrentLocation\\)'",
         'function global:prompt {',
+        '  $__ok = $?; $__ec = if ($__ok) { 0 } elseif ($global:LASTEXITCODE) { $global:LASTEXITCODE } else { 1 }',
+        '  [Console]::Write("$([char]27)]133;D;$__ec$([char]7)$([char]27)]133;A$([char]7)")',
         '  $l = $executionContext.SessionState.Path.CurrentLocation',
         "  if ($l.Provider.Name -eq 'FileSystem') { [Console]::Write(\"$([char]27)]9;9;`\"$($l.ProviderPath)`\"$([char]7)\") }",
         '  if (Test-Path -LiteralPath $global:__nxSynFile) {',
         '    $t = (Get-Item -LiteralPath $global:__nxSynFile).LastWriteTimeUtc',
         '    if ($t -ne $global:__nxSynT) { $global:__nxSynT = $t; try { . ([ScriptBlock]::Create([IO.File]::ReadAllText($global:__nxSynFile))) } catch {} }',
         '  }',
-        '  if ($global:__nxDefaultPrompt -and $global:NxPrompt) { return (& $global:NxPrompt) }',
-        '  & $global:__nxPrompt',
+        '  if ($global:__nxDefaultPrompt -and $global:NxPrompt) { $__p = (& $global:NxPrompt) } else { $__p = (& $global:__nxPrompt) }',
+        '  "$(-join $__p)$([char]27)]133;B$([char]7)"',
         '}',
       ].join('\n');
       const enc = Buffer.from(script, 'utf16le').toString('base64');
@@ -177,15 +180,15 @@ function buildSpawn(sh, id) {
     }
     case 'cmd': {
       const p = (synCfg && synCfg.colorPrompt && synCfg.prompt) || null;
-      env.PROMPT = '$e]9;9;$P$e\\' + (p
+      env.PROMPT = '$e]133;D$e\\$e]133;A$e\\$e]9;9;$P$e\\' + (p
         ? `$e[${sgr(p.path, '1;94')}m$P$e[0m$e[${sgr(p.symbol, '39')}m$G$e[0m`
-        : '$P$G');
+        : '$P$G') + '$e]133;B$e\\';
       return { args: ['/K', 'chcp 65001>nul'], env };
     }
     case 'bash': {
       env.HISTFILE = (histBase + '.bash_history').replace(/\\/g, '/');
       const syn = SYN_SH.replace(/\\/g, '/');
-      env.PROMPT_COMMAND = `history -a; [ -f "${syn}" ] && . "${syn}"; printf "\\033]9;9;\\"%s\\"\\007" "$(pwd -W 2>/dev/null || pwd)"`;
+      env.PROMPT_COMMAND = `__nx_ec=$?; printf "\\033]133;D;%s\\007\\033]133;A\\007" "$__nx_ec"; history -a; [ -f "${syn}" ] && . "${syn}"; printf "\\033]9;9;\\"%s\\"\\007" "$(pwd -W 2>/dev/null || pwd)"; case "$PS1" in *'133;B'*) ;; *) PS1="$PS1"'\\[\\033]133;B\\007\\]';; esac`;
       env.CHERE_INVOKING = '1';
       return { args: ['--login', '-i'], env };
     }
@@ -257,9 +260,10 @@ function createWindow() {
       win.webContents.send('app:request-close');
       return;
     }
-    const b = win.getNormalBounds();
+    const b = HK.quake && HK.normal ? HK.normal.bounds : win.getNormalBounds();
     try { writeJSONAtomic(WIN_FILE, { ...b, maximized: win.isMaximized() }); } catch {}
   });
+  win.on('blur', () => { if (HK.quake && HK.shown && HK.hideOnBlur) { win.hide(); HK.shown = false; } });
   win.on('closed', () => { win = null; });
 
   // dev smoke test: NX_SMOKE=<png path> -> log renderer console, screenshot, quit
@@ -275,7 +279,8 @@ function createWindow() {
   }
 }
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', () => { if (win) { if (!win.isVisible()) win.show(); if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('will-quit', () => globalShortcut.unregisterAll());
 app.whenReady().then(() => {
   if (!primary) return;   // a second launch only focuses the running window
   const serve = (dir) => (req) => {
@@ -297,20 +302,51 @@ app.on('window-all-closed', () => {
 // ---------- IPC ----------
 ipcMain.handle('shells', () => SHELLS.map(({ id, label, short, kind }) => ({ id, label, short, kind })));
 
-ipcMain.handle('pty:create', (_e, { id, shellId, cwd, cols, rows }) => {
-  const sh = SHELLS.find((s) => s.id === shellId) || SHELLS[0];
-  if (!sh) return { error: T('Keine Shell gefunden.', 'No shell found.') };
+// ---------- profiles: custom programs / extra args / env ----------
+const expandEnv = (s) => String(s || '').replace(/%([^%]+)%/g, (m, k) => process.env[k] ?? m);
+const splitArgs = (s) => [...String(s || '').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => (m[1] != null ? m[1] : m[2]));
+function resolveExe(name) {
+  const n = expandEnv(name).trim().replace(/^"|"$/g, '');
+  if (!n) return null;
+  if (path.isAbsolute(n)) return exists(n) ? n : null;
+  const exts = /\.[a-z0-9]+$/i.test(n) ? [''] : ['.exe', '.com'];
+  for (const dir of String(process.env.PATH || '').split(';').filter(Boolean)) {
+    for (const ext of exts) { const f = path.join(expandEnv(dir), n + ext); if (exists(f)) return f; }
+  }
+  return null;
+}
+const parseEnv = (txt) => Object.fromEntries(String(txt || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && l.includes('='))
+  .map((l) => [l.slice(0, l.indexOf('=')).trim(), expandEnv(l.slice(l.indexOf('=') + 1).trim())]));
+
+ipcMain.handle('pty:create', (_e, { id, shellId, profile, cwd, cols, rows, conptyDll }) => {
+  const pr = profile && typeof profile === 'object' ? profile : null;
+  let file, args, env, sh = null;
+  if (pr && pr.base === 'custom') {
+    file = resolveExe(pr.exe);
+    if (!file) return { error: T(`Programm nicht gefunden: ${pr.exe || '?'}`, `Program not found: ${pr.exe || '?'}`) };
+    args = splitArgs(expandEnv(pr.args));
+    env = { ...process.env, TERM_PROGRAM: 'Terminal', COLORTERM: 'truecolor' };
+  } else {
+    sh = SHELLS.find((s) => s.id === ((pr && pr.base) || shellId)) || SHELLS[0];
+    if (!sh) return { error: T('Keine Shell gefunden.', 'No shell found.') };
+    ({ args, env } = buildSpawn(sh, id));
+    file = sh.file;
+    if (pr && pr.args && sh.kind !== 'cmd') args = [...splitArgs(expandEnv(pr.args)), ...args];
+  }
+  if (pr && pr.env) Object.assign(env, parseEnv(pr.env));
   if (ptys.has(id)) { try { ptys.get(id).kill(); } catch {} ptys.delete(id); }
-  const { args, env } = buildSpawn(sh, id);
-  let dir = cwd && exists(cwd) ? cwd : os.homedir();
+  const want = expandEnv(cwd);
+  let dir = want && exists(want) ? want : os.homedir();
   try {
-    const p = pty.spawn(sh.file, args, {
+    const p = pty.spawn(file, args, {
       name: 'xterm-256color',
       cols: Math.max(2, cols | 0 || 80),
       rows: Math.max(2, rows | 0 || 24),
       cwd: dir,
       env,
       useConpty: true,
+      // newer bundled ConPTY passes sixel graphics through (Git Bash works better with the system one)
+      useConptyDll: !!conptyDll && !(sh && sh.kind === 'bash'),
       conptyInheritCursor: true,
     });
     ptys.set(id, p);
@@ -320,7 +356,7 @@ ipcMain.handle('pty:create', (_e, { id, shellId, cwd, cols, rows }) => {
       flush();
       if (win && !win.isDestroyed()) win.webContents.send('pty:exit', id, exitCode);
     });
-    return { pid: p.pid, shellId: sh.id, cwd: dir };
+    return { pid: p.pid, shellId: sh ? sh.id : 'custom', cwd: dir };
   } catch (err) {
     return { error: String(err && err.message || err) };
   }
@@ -468,4 +504,95 @@ ipcMain.on('app:close-confirmed', () => {
   for (const p of ptys.values()) { try { p.kill(); } catch {} }
   ptys.clear();
   if (win) win.close();
+});
+
+// ---------- attention / notifications ----------
+ipcMain.on('win:attention', () => { if (win && !win.isFocused()) win.flashFrame(true); });
+ipcMain.on('win:focus', () => { if (!win) return; if (!win.isVisible()) win.show(); if (win.isMinimized()) win.restore(); win.focus(); win.flashFrame(false); });
+
+// ---------- global hotkey (toggle window / quake drop-down) ----------
+const HK = { mode: 'toggle', height: 50, hideOnBlur: false, quake: false, shown: false, normal: null };
+const toAccel = (combo) => String(combo).replace(/\+\+$/, '+Plus').split('+').map((k) => ({ Ctrl: 'Control', Esc: 'Escape' }[k] || k)).join('+');
+function leaveQuake() {
+  if (!HK.quake || !win) return;
+  HK.quake = false; HK.shown = false;
+  win.setAlwaysOnTop(false);
+  const n = HK.normal;
+  if (n) { win.setBounds(n.bounds); if (n.max) win.maximize(); }
+  win.show();
+}
+function enterQuake() {
+  const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  if (!HK.quake) {
+    HK.normal = { bounds: win.getNormalBounds(), max: win.isMaximized() };
+    HK.quake = true;
+    if (win.isFullScreen()) win.setFullScreen(false);
+    if (win.isMaximized()) win.unmaximize();
+  }
+  const h = Math.max(300, Math.round(wa.height * HK.height / 100));
+  const target = { x: wa.x, y: wa.y, width: wa.width, height: h };
+  win.setAlwaysOnTop(true, 'floating');
+  win.setBounds({ ...target, y: wa.y - h });
+  win.show(); win.focus();
+  let i = 0;
+  const t = setInterval(() => { i++; if (!win) return clearInterval(t); win.setBounds({ ...target, y: Math.round(wa.y - h + (h * i) / 6) }); if (i >= 6) clearInterval(t); }, 12);
+  HK.shown = true;
+}
+function hotkeyPressed() {
+  if (!win) return;
+  if (HK.mode === 'quake') {
+    if (HK.quake && HK.shown && win.isVisible() && win.isFocused()) { win.hide(); HK.shown = false; return; }
+    enterQuake();
+    return;
+  }
+  if (win.isVisible() && !win.isMinimized() && win.isFocused()) win.minimize();
+  else { if (!win.isVisible()) win.show(); if (win.isMinimized()) win.restore(); win.focus(); }
+}
+ipcMain.handle('hotkey:set', (_e, cfg) => {
+  globalShortcut.unregisterAll();
+  const c = cfg || {};
+  HK.mode = c.mode === 'quake' ? 'quake' : 'toggle';
+  HK.height = Math.min(100, Math.max(20, Number(c.height) || 50));
+  HK.hideOnBlur = !!c.hideOnBlur;
+  if (HK.mode !== 'quake') leaveQuake();
+  if (!c.enabled || !c.combo) { leaveQuake(); return { ok: true }; }
+  let ok = false;
+  try { ok = globalShortcut.register(toAccel(c.combo), hotkeyPressed); } catch { ok = false; }
+  return { ok };
+});
+
+// ---------- open file:line in an editor ----------
+function detectEditors() {
+  const L = process.env.LOCALAPPDATA || '', PF = process.env.ProgramFiles || 'C:\\Program Files', PF86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  return [
+    { id: 'vscode', label: 'VS Code', exe: [path.join(L, 'Programs', 'Microsoft VS Code', 'Code.exe'), path.join(PF, 'Microsoft VS Code', 'Code.exe')], args: ['-g', '{file}:{line}:{col}'] },
+    { id: 'cursor', label: 'Cursor', exe: [path.join(L, 'Programs', 'cursor', 'Cursor.exe')], args: ['-g', '{file}:{line}:{col}'] },
+    { id: 'npp', label: 'Notepad++', exe: [path.join(PF, 'Notepad++', 'notepad++.exe'), path.join(PF86, 'Notepad++', 'notepad++.exe')], args: ['-n{line}', '-c{col}', '{file}'] },
+  ].map((e) => ({ ...e, file: e.exe.find(exists) })).filter((e) => e.file);
+}
+ipcMain.handle('editors', () => detectEditors().map(({ id, label }) => ({ id, label })));
+ipcMain.handle('open:file', async (_e, { file, line, col, cwd, editor, template }) => {
+  let f = String(file || '').trim().replace(/^["']|["']$/g, '');
+  if (/^[A-Za-z]:\//.test(f) || f.startsWith('./') || f.startsWith('../') || f.includes('/')) f = f.replace(/\//g, path.sep);
+  const base = cwd && exists(expandEnv(cwd)) ? expandEnv(cwd) : os.homedir();
+  if (!path.isAbsolute(f)) f = path.resolve(base, f);
+  if (!exists(f)) return { error: 'notfound', file: f };
+  if (fs.statSync(f).isDirectory()) { shell.openPath(f); return { ok: true, via: 'explorer' }; }
+  const Ln = Math.max(1, Number(line) | 0 || 1), Cn = Math.max(1, Number(col) | 0 || 1);
+  const fill = (a) => a.replace(/\{file\}/g, f).replace(/\{line\}/g, String(Ln)).replace(/\{col\}/g, String(Cn));
+  const run = (exe, args) => { const c = spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: false }); c.on('error', () => {}); c.unref(); };
+  if (editor === 'custom' && template) {
+    const parts = splitArgs(template);
+    const exe = resolveExe(parts[0]);
+    if (!exe) return { error: 'editor', exe: parts[0] };
+    run(exe, (parts.length > 1 ? parts.slice(1) : ['{file}']).map(fill));
+    return { ok: true, via: path.basename(exe) };
+  }
+  if (editor !== 'default') {
+    const eds = detectEditors();
+    const e = editor === 'auto' || !editor ? eds[0] : eds.find((x) => x.id === editor);
+    if (e) { run(e.file, e.args.map(fill)); return { ok: true, via: e.label }; }
+  }
+  const r = await shell.openPath(f);
+  return r ? { error: r } : { ok: true, via: 'default' };
 });

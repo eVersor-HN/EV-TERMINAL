@@ -50,6 +50,8 @@ const LOOK_DEFAULTS = {
   importedFonts: {},        // file -> family name
   renderer: 'gpu',          // gpu (WebGL, falls back automatically) | dom
   sidebar: true,            // session list shown (Ctrl+Shift+B)
+  ligatures: false,         // font ligatures (forces the DOM renderer)
+  images: false,            // sixel images: image addon + the bundled newer ConPTY (system ConPTY drops them)
   barResize: true,          // bars can be resized with the mouse
   titleH: 34, tabH: 30, statusH: 24,
 };
@@ -68,6 +70,8 @@ const KEY_DEFAULTS = {
   fontUp: ['Ctrl+=', 'Ctrl++', 'Ctrl+Shift++'], fontDown: ['Ctrl+-'], fontReset: ['Ctrl+0'], settings: ['Ctrl+,'],
   uiUp: ['Ctrl+Shift+Up'], uiDown: ['Ctrl+Shift+Down'], uiReset: ['Ctrl+Shift+Home'],
   fullscreen: ['F11'], toggleSidebar: ['Ctrl+Shift+B'], focusMode: ['Ctrl+Shift+M'],
+  prevCommand: ['Ctrl+Up'], nextCommand: ['Ctrl+Down'], broadcast: ['Ctrl+Shift+I'], palette: ['Ctrl+Shift+P'],
+  reopenTab: ['Ctrl+Shift+R'], renameTab: ['Ctrl+Shift+N'],
 };
 const INPUT_DEFAULTS = {
   copyOnSelect: false,
@@ -79,8 +83,16 @@ const INPUT_DEFAULTS = {
   scrollSpeed: 1,
   scrollback: 10000,
   wordSeparator: ' ()[]{}\'"`,;|<>',
+  notify: true,             // notification when a long command finishes
+  notifySecs: 10,
+  notifyAlways: false,      // false = only when the window/tab is not in view
+  editor: 'auto',           // auto | vscode | cursor | npp | default | custom
+  editorTemplate: '',
+  hotkey: { enabled: false, combo: 'Ctrl+Alt+T', mode: 'toggle', height: 50, hideOnBlur: true },
 };
-const inputDefaults = () => ({ ...INPUT_DEFAULTS, keys: JSON.parse(JSON.stringify(KEY_DEFAULTS)) });
+const inputDefaults = () => ({ ...JSON.parse(JSON.stringify(INPUT_DEFAULTS)), keys: JSON.parse(JSON.stringify(KEY_DEFAULTS)) });
+state.profiles = [];        // [{ id, name, base, exe, args, cwd, env, startCmd, color }]
+state.closedTabs = [];      // recently closed sessions (reopen)
 state.input = inputDefaults();
 
 /*
@@ -197,12 +209,12 @@ function snapNode(n) {
   const p = panes.get(n.id);
   if (p && p.opened && p.dirty && (p.touched || p.restoredFrom == null)) { p.cache = p.ser.serialize({ scrollback: SCROLLBACK_SAVE }); p.dirty = false; }
   const buffer = p ? (p.restoredFrom != null && !p.touched ? p.restoredFrom : p.cache) : n.buffer;
-  return { type: 'pane', id: n.id, shellId: n.shellId, cwd: n.cwd, noDim: !!n.noDim, buffer };
+  return { type: 'pane', id: n.id, shellId: n.shellId, profile: n.profile || null, cwd: n.cwd, noDim: !!n.noDim, buffer };
 }
 function snapshot() {
   return {
     ...state,
-    tabs: state.tabs.map((t) => ({ id: t.id, name: t.name, created: t.created, focusPane: t.focusPane, layout: snapNode(t.layout) })),
+    tabs: state.tabs.map((t) => ({ id: t.id, name: t.name, color: t.color || null, created: t.created, focusPane: t.focusPane, layout: snapNode(t.layout) })),
   };
 }
 let saveBusy = false, saveAgain = false;
@@ -271,6 +283,7 @@ function applyLook(draft) {
     r.setProperty(v, clamp(Number(L[k]) || LOOK_DEFAULTS[k], lo, hi) + 'px');
   }
   document.body.classList.toggle('bars-locked', L.barResize === false);
+  document.body.classList.toggle('liga', !!L.ligatures);
   if (typeof applyChrome === 'function') applyChrome();
   fxApply();
   pushSyntax(t);
@@ -290,6 +303,7 @@ function applyLook(draft) {
     o.wordSeparator = state.input.wordSeparator;
     if (o.scrollback !== state.input.scrollback) o.scrollback = state.input.scrollback;
     if (p.opened) setRenderer(p);
+    if (p.marks) syncExtras(p);
     queueFit(p);
   }
 }
@@ -394,9 +408,14 @@ function createPane(node, tab) {
   elToPane.set(el, p);
 
   term.onData((d) => {
-    if (!/^\x1b\[(\d+;\d+R|[IO]|[?>][\d;]*c)$/.test(d)) p.touched = true;   // ignore terminal auto-replies
-    if (p.alive || p.spawning) nx.write(node.id, d);
-    else if (d === '\r') spawn(node.id);
+    const auto = /^\x1b\[(\d+;\d+R|[IO]|[?>][\d;]*c)$/.test(d);   // terminal auto-replies (only to its own shell)
+    if (!auto) p.touched = true;
+    if (p.alive || p.spawning) {
+      if (!auto) noteInput(p, d);
+      const tab = tabById(p.tabId);
+      if (!auto && tab && tab.broadcast) { for (const n of paneNodes(tab.layout)) { const q = panes.get(n.id); if (q && (q.alive || q.spawning)) nx.write(n.id, d); } }
+      else nx.write(node.id, d);
+    } else if (d === '\r') spawn(node.id);
   });
   term.onResize(({ cols, rows }) => { if (p.alive) nx.resize(node.id, cols, rows); });
 
@@ -415,6 +434,7 @@ function createPane(node, tab) {
   term.textarea?.addEventListener('focus', () => focusPane(p.tabId, node.id, false));
   el.addEventListener('mousedown', () => focusPane(p.tabId, node.id, false));
   wirePaneMouse(p);   // right/middle click, copy on select, bell (input.js)
+  attachExtras(p);    // shell marks, file links, images (features.js)
   return p;
 }
 
@@ -426,6 +446,7 @@ async function openPane(id, restore) {
   p.term.textarea?.addEventListener('focus', () => focusPane(p.tabId, id, false));
   p.opened = true;
   setRenderer(p);
+  syncExtras(p);
   ro.observe(p.el);
   try { p.fit.fit(); } catch {}
   if (restore && p.cache) {
@@ -445,15 +466,18 @@ async function spawn(id) {
   if (!p || p.spawning) return;
   try { p.fit.fit(); } catch {}
   p.spawning = true;
-  const res = await nx.create({ id, shellId: p.node.shellId, cwd: p.node.cwd, cols: p.term.cols, rows: p.term.rows });
+  const prof = profileOf(p.node);
+  const res = await nx.create({ id, shellId: p.node.shellId, profile: prof, cwd: p.node.cwd || (prof && prof.cwd) || null, cols: p.term.cols, rows: p.term.rows, conptyDll: !!state.look.images });
   p.spawning = false;
   if (!panes.has(id)) { nx.kill(id); return; }
   if (res.error) {
     p.term.write(`\r\n\x1b[38;5;203m[ ${T('START FEHLGESCHLAGEN', 'SPAWN FAILED')} ] ${res.error}\x1b[0m\r\n\x1b[2m${T('ENTER = nochmal versuchen', 'ENTER = retry')}\x1b[0m\r\n`);
     return;
   }
-  p.node.shellId = res.shellId;
+  if (res.shellId !== 'custom') p.node.shellId = res.shellId;
   p.alive = true;
+  p.pendingCmd = prof && prof.startCmd ? prof.startCmd : null;   // typed at the first prompt
+  if (p.pendingCmd) setTimeout(() => runPendingCmd(p), 4000);   // fallback if the shell has no prompt marks
   render();
 }
 
@@ -594,17 +618,19 @@ async function openTab(tab, restore) {
   for (const n of paneNodes(tab.layout)) await openPane(n.id, restore);
 }
 
-async function newTab(shellId, cwd) {
+async function newTab(shellId, cwd, profileId) {
   state.counter++;
   const prev = activeTab();
+  const prof = profileId ? state.profiles.find((x) => x.id === profileId) : null;
   const pn = {
     type: 'pane',
     id: uid(),
-    shellId: shellId || state.defaultShell || (shells[0] && shells[0].id),
-    cwd: cwd || (prev ? focusedNode(prev).cwd : null),
+    shellId: prof ? (prof.base !== 'custom' ? prof.base : null) : (shellId || state.defaultShell || (shells[0] && shells[0].id)),
+    profile: prof ? prof.id : null,
+    cwd: cwd || (prof && prof.cwd) || (prev ? focusedNode(prev).cwd : null),
   };
-  if (shellId && !cwd) state.defaultShell = shellId;
-  const tab = { id: uid(), name: 'SESSION-' + pad(state.counter), created: Date.now(), focusPane: pn.id, layout: pn };
+  if (shellId && !cwd && !prof) state.defaultShell = shellId;
+  const tab = { id: uid(), name: prof ? prof.name.toUpperCase().slice(0, 24) : 'SESSION-' + pad(state.counter), color: prof && prof.color ? prof.color : null, created: Date.now(), focusPane: pn.id, layout: pn };
   await openTab(tab, false);
   render();
   saveSoon();
@@ -628,8 +654,14 @@ async function splitPane(dir) {
   const tab = activeTab();
   if (!tab || modalOpen) return;
   const f = focusedNode(tab);
+  // keep panes usable: both halves need at least 20 columns / 5 rows
+  const ft = panes.get(f.id)?.term;
+  if (ft && ((dir === 'row' && ft.cols < 2 * 20 + 2) || (dir === 'col' && ft.rows < 2 * 5 + 1))) {
+    toast(T('KEIN PLATZ FÜR EIN WEITERES PANE – FENSTER VERGRÖSSERN, SCHRIFT VERKLEINERN ODER ANDERS HERUM TEILEN', 'NO ROOM FOR ANOTHER PANE – ENLARGE THE WINDOW, USE A SMALLER FONT OR SPLIT THE OTHER WAY'));
+    return;
+  }
   tab.zoomPane = null;
-  const nn = { type: 'pane', id: uid(), shellId: f.shellId, cwd: f.cwd };
+  const nn = { type: 'pane', id: uid(), shellId: f.shellId, profile: f.profile || null, cwd: f.cwd };
   tab.layout = replaceNode(tab.layout, f.id, { type: 'split', dir, ratio: 0.5, a: f, b: nn });
   createPane(nn, tab);
   renderLayout(tab);
@@ -675,6 +707,7 @@ async function closeTab(id) {
     ok: T('BEENDEN', 'TERMINATE'),
   });
   if (!ok) return;
+  rememberClosed(tab);
   const list = paneNodes(tab.layout);
   for (let i = 0; i < list.length; i++) await destroyPane(list[i].id, n > 1 ? `${tab.name}-pane${i + 1}` : tab.name);
   hosts.get(id)?.remove();
@@ -767,10 +800,10 @@ function renderSidebar() {
   $('#sessList').innerHTML = state.tabs.map((t, i) => {
     const f = focusedNode(t);
     const n = paneNodes(t.layout).length;
-    const cls = ['sess', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity'].filter(Boolean).join(' ');
-    return `<li class="${cls}" data-tab="${t.id}" draggable="true">
+    const cls = ['sess', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity', t.broadcast && 'bcast'].filter(Boolean).join(' ');
+    return `<li class="${cls}" data-tab="${t.id}" draggable="true"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>
       <div class="name"><span class="idx">${pad(i + 1)}</span><span class="nm">${esc(t.name)}</span><span class="dot"></span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>
-      <div class="meta"><bdi>${esc(shellOf(f.shellId).short)} · ${esc(f.cwd || '~')}</bdi></div>
+      <div class="meta"><bdi>${esc(nodeLabel(f, true))} · ${esc(f.cwd || '~')}</bdi></div>
       <button class="kill" data-kill="${t.id}" title="${T('Session beenden', 'Terminate session')}">⏻ ${T('BEENDEN', 'KILL')}</button>
     </li>`;
   }).join('');
@@ -779,8 +812,8 @@ function renderSidebar() {
 function renderTabs() {
   $('#tabs').innerHTML = state.tabs.map((t, i) => {
     const n = paneNodes(t.layout).length;
-    const cls = ['tab', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity'].filter(Boolean).join(' ');
-    return `<div class="${cls}" data-tab="${t.id}" draggable="true" title="${esc(focusedNode(t).cwd || '')}"><span class="n">${pad(i + 1)}</span><span class="t">${esc(t.name)}</span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
+    const cls = ['tab', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity', t.broadcast && 'bcast'].filter(Boolean).join(' ');
+    return `<div class="${cls}" data-tab="${t.id}" draggable="true" title="${esc(focusedNode(t).cwd || '')}"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>${t.broadcast ? '<span class="bc">⇶</span>' : ''}<span class="n">${pad(i + 1)}</span><span class="t">${esc(t.name)}</span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
   }).join('') + `<button class="tab-add" title="${T('Neue Session', 'New session')}${(state.input.keys.newTab || [])[0] ? ` (${state.input.keys.newTab[0]})` : ''}">+</button>`;
   const a = $('#tabs .tab.active');
   if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -807,7 +840,8 @@ function renderStatus() {
   st.textContent = p.alive ? T('● SHELL AKTIV', '● SHELL RUNNING') : T('○ SHELL BEENDET', '○ SHELL EXITED');
   st.title = p.alive ? T('Die Shell in diesem Pane läuft (hat nichts mit Internet zu tun)', 'The shell in this pane is running (nothing to do with the internet)') : T('Die Shell wurde beendet – Enter startet sie neu', 'The shell has exited – press Enter to restart it');
   st.classList.toggle('dead', !p.alive);
-  $('#stShell').textContent = shellOf(f.shellId).label.toUpperCase() + (list.length > 1 ? ` · PANE ${list.indexOf(f) + 1}/${list.length}` : '') + (tab.zoomPane ? ' · ZOOM' : '');
+  $('#stShell').textContent = nodeLabel(f).toUpperCase() + (list.length > 1 ? ` · PANE ${list.indexOf(f) + 1}/${list.length}` : '') + (tab.zoomPane ? ' · ZOOM' : '') + (tab.broadcast ? T(' · ⇶ AN ALLE', ' · ⇶ BROADCAST') : '');
+  renderLastCmd(p);
   $('#stCwd').textContent = f.cwd || '';
   $('#stSize').textContent = `${p.term.cols}×${p.term.rows} · ${state.fontSize}PX`;
 }
@@ -860,11 +894,14 @@ function hideMenu() { $('#menu').classList.add('hidden'); }
 document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menu') && !e.target.closest('#newMenuBtn')) hideMenu(); });
 
 function shellMenu(anchor) {
-  showMenu(anchor, shells.map((s) => ({
+  const items = shells.map((s) => ({
     html: `${esc(s.label.toUpperCase())}<span class="hint">${esc(s.short)}</span>`,
     sel: s.id === (state.defaultShell || shells[0].id),
     run: () => newTab(s.id),
-  })));
+  }));
+  for (const pr of state.profiles) items.push({ html: `<span class="pdot" style="background:${esc(pr.color || 'transparent')}"></span>${esc(pr.name.toUpperCase())}<span class="hint">${T('PROFIL', 'PROFILE')}</span>`, run: () => newTab(null, null, pr.id) });
+  items.push({ html: T('⚙ PROFILE VERWALTEN …', '⚙ MANAGE PROFILES …'), run: () => openSettings('profiles') });
+  showMenu(anchor, items);
 }
 
 /* ====================== confirm dialog ====================== */
@@ -1060,8 +1097,10 @@ async function boot() {
     state.fx = { ...FX_DEFAULTS, ...(saved.fx || {}) };
     if (saved.input) {
       const d = inputDefaults();
-      state.input = { ...d, ...saved.input, keys: { ...d.keys, ...(saved.input.keys || {}) } };
+      state.input = { ...d, ...saved.input, keys: { ...d.keys, ...(saved.input.keys || {}) }, hotkey: { ...d.hotkey, ...(saved.input.hotkey || {}) } };
     }
+    if (Array.isArray(saved.profiles)) state.profiles = saved.profiles.filter((x) => x && x.id);
+    if (Array.isArray(saved.closedTabs)) state.closedTabs = saved.closedTabs.slice(0, 10);
     if (saved.syntax) {
       const d = syntaxDefaults();
       state.syntax = { ...d, ...saved.syntax, tokens: { ...d.tokens, ...(saved.syntax.tokens || {}) }, prompt: { ...d.prompt, ...(saved.syntax.prompt || {}) }, complete: { ...d.complete, ...(saved.syntax.complete || {}) } };
@@ -1074,6 +1113,7 @@ async function boot() {
   setLang(I18N.lang, true);
   try { await loadImportedFonts(); } catch {}
   applyTheme(state.theme);
+  featuresBoot();
   await pushSyntax(null, true);
   document.documentElement.style.setProperty('--sbw', state.sidebarWidth + 'px');
   try { await document.fonts.load(`${state.fontSize}px ${fontStack()}`); } catch {}

@@ -4,6 +4,37 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.7.0 — 2026-12-13
+
+NEW
+
+- Profiles (⚙ SETTINGS → PROFILES): any shell or program (python, ssh, node …) with arguments,
+  start folder, environment variables, a start command typed after launch, and a color. Templates
+  for SSH, Python, Node, PowerShell without profile and WSL. Start from the ▾ menu or the palette.
+- Shell integration for PowerShell, Git Bash and CMD: the status bar shows the running time and the
+  result of the last command (✓ / ✗ exit code). Jump between earlier commands with Ctrl+Up / Ctrl+Down.
+- Windows notification when a long command finishes while you look elsewhere (threshold adjustable);
+  clicking it jumps to the pane.
+- Broadcast input (Ctrl+Shift+I): typing goes to all panes of a session at once.
+- Tab menu on right-click: rename (Ctrl+Shift+N), color, duplicate, broadcast, terminate. Colored tabs
+  and list entries.
+- Command palette (Ctrl+Shift+P): search and run every action, session, profile, theme, effect and setting.
+- Reopen closed sessions (Ctrl+Shift+R) with name, color, splits, folders and history; the last 10
+  survive a restart.
+- Global hotkey (off by default): bring TERMINAL up from anywhere, or as a quake console sliding in
+  from the top.
+- File links: `src\\app.js:42:7`, `main.py:10`, `Program.cs(12,5)` open in VS Code, Cursor,
+  Notepad++, the Windows default app or a custom command, at that line.
+- Font ligatures (e.g. Cascadia Code, Fira Code).
+- Sixel images in the terminal (experimental, uses the bundled newer ConPTY).
+
+CHANGED
+
+- Splitting stops when a pane would get smaller than 20 × 5 characters (with a note) instead of
+  producing unusable slivers.
+
+---
+
 ## 1.6.0 — 2026-12-13
 
 NEW

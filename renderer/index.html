@@ -2,14 +2,14 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: nxwall:; font-src 'self' data: nxfont:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: nxwall:; font-src 'self' data: nxfont:">
   <title>Terminal</title>
   <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header id="titlebar">
-    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.6</span></div>
+    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.7</span></div>
     <div class="drag"></div>
     <button id="cfgBtn" class="tb-btn">⚙ <span data-de="EINSTELLUNGEN" data-en="SETTINGS"></span></button>
     <div class="win-ctl">
@@ -82,12 +82,14 @@
   <script src="../node_modules/@xterm/addon-search/lib/addon-search.js"></script>
   <script src="../node_modules/@xterm/addon-unicode11/lib/addon-unicode11.js"></script>
   <script src="../node_modules/@xterm/addon-webgl/lib/addon-webgl.js"></script>
+  <script src="../node_modules/@xterm/addon-image/lib/addon-image.js"></script>
   <script src="themes.js"></script>
   <script src="i18n.js"></script>
   <script src="fx.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>
   <script src="input.js"></script>
+  <script src="features.js"></script>
   <script src="help.js"></script>
   <script src="adopt.js"></script>
   <script src="dnd.js"></script>

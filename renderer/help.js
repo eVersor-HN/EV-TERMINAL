@@ -207,6 +207,55 @@ const HELP_DE = () => [
       <li>Tipp: In vim ist <kbd>Ctrl+V</kbd> die Blockauswahl, in nano „Seite runter“. Standardmäßig fügt <kbd>Ctrl+V</kbd> ein – wer das in solchen Programmen braucht, entfernt <kbd>Ctrl+V</kbd> unter EINGABE → EINFÜGEN (<kbd>Ctrl+Shift+V</kbd> bleibt).</li>
     </ul>`],
 
+  ['profiles', 'PROFILE', `
+    <ul>
+      <li>Ein <b>Profil</b> ist eine gespeicherte Startvorlage: eine Shell oder ein beliebiges Programm (z. B. <code>python</code>, <code>ssh</code>, <code>node</code>), mit <b>Argumenten</b>, <b>Startordner</b>, <b>Umgebungsvariablen</b>, <b>Startbefehl</b> und <b>Farbe</b>.</li>
+      <li>Anlegen unter <b>⚙ EINSTELLUNGEN → PROFILE</b>: <b>+ NEUES PROFIL</b> oder eine <b>VORLAGE</b> (SSH, Python, Node, PowerShell ohne Profil, WSL). <b>STARTEN</b>, <b>BEARB.</b>, <b>LÖSCHEN</b> je Profil.</li>
+      <li><b>BASIS</b>: eine installierte Shell oder <b>EIGENES PROGRAMM</b> (Name im PATH oder voller Pfad zur .exe).</li>
+      <li><b>STARTBEFEHL</b> wird nach dem Start einmal eingetippt – ideal für <code>ssh user@server</code> oder <code>npm run dev</code>.</li>
+      <li>Ordner und Variablen dürfen <code>%USERPROFILE%</code> usw. enthalten. Variablen: eine Zeile pro Eintrag, <code>NAME=WERT</code>.</li>
+      <li>Profile starten: <b>▾</b> neben NEUE SESSION, Befehlspalette, oder STARTEN. Die Session trägt Name und Farbe des Profils; Splits übernehmen das Profil.</li>
+    </ul>`],
+
+  ['commands', 'BEFEHLE: LAUFZEIT, MELDUNG, SPRINGEN', `
+    <ul>
+      <li>TERMINAL erkennt, wo jeder Befehl beginnt und endet (PowerShell, Git Bash, CMD). Die Statusleiste zeigt daneben <b>⏵ 0:12</b> während ein Befehl läuft, danach <b>✓ 1.8s</b> (erfolgreich), <b>✗ 3 0.1s</b> (Exit-Code 3) oder <b>•</b> (CMD meldet keinen Exit-Code).</li>
+      <li><b>Benachrichtigung</b>: Dauert ein Befehl länger als eingestellt (Standard 10 s) und schaust du gerade woanders hin, meldet Windows „Befehl fertig“ – Klick darauf springt direkt zum Pane. Einstellbar unter EINGABE → BEFEHLE &amp; BENACHRICHTIGUNG.</li>
+      <li><b>Springen</b>: ${K('prevCommand')} zum vorigen Befehl, ${K('nextCommand')} zum nächsten bzw. zurück nach unten. Die Zeile leuchtet kurz auf. In Vollbild-Programmen (vim, htop …) geht die Taste an das Programm.</li>
+      <li>Eigene Prompts (oh-my-posh, starship) funktionieren ebenfalls, solange sie den normalen Prompt-Mechanismus nutzen.</li>
+    </ul>`],
+
+  ['tabsplus', 'SESSIONS: FARBE, MENÜ, PALETTE, WIEDERÖFFNEN, AN ALLE', `
+    <ul>
+      <li><b>Rechtsklick auf einen Tab oder Listeneintrag</b>: UMBENENNEN (${K('renameTab')}), FARBE …, DUPLIZIEREN (gleiche Shell/Profil, gleicher Ordner), AN ALLE PANES TIPPEN, SESSION BEENDEN.</li>
+      <li><b>Farbe</b>: farbiger Balken unter dem Tab und am linken Rand des Listeneintrags – hilft, z. B. Server-Sessions zu erkennen.</li>
+      <li><b>Befehlspalette</b> (${K('palette')}): ein Suchfeld für alles – Aktionen, Sessions, neue Shells, Profile, Themes, Effekte, Einstellungen, geschlossene Sessions. Tippen filtert (auch Abkürzungen wie „synthw“), ↑↓ wählen, Enter ausführen, Esc schließen.</li>
+      <li><b>Wiederöffnen</b> (${K('reopenTab')}): holt die zuletzt geschlossene Session zurück – Name, Farbe, Splits, Ordner und Verlauf (die Programme darin starten neu). Die letzten 10 bleiben gespeichert, auch über einen Neustart.</li>
+      <li><b>An alle Panes tippen</b> (${K('broadcast')}): Was du tippst oder einfügst, geht gleichzeitig an alle Panes der Session – z. B. derselbe Befehl auf mehreren Servern. Erkennbar am farbigen Rahmen, ⇶ im Tab und „AN ALLE“ in der Statusleiste. Nochmal drücken = aus.</li>
+      <li><b>Split-Grenze</b>: Geteilt wird nur, solange jede Hälfte mindestens 20 Spalten × 5 Zeilen hat – sonst erscheint ein Hinweis (Fenster vergrößern, Schrift verkleinern oder anders herum teilen).</li>
+    </ul>`],
+
+  ['hotkey', 'GLOBALER HOTKEY &amp; QUAKE-MODUS', `
+    <ul>
+      <li>Unter <b>EINGABE → GLOBALER HOTKEY</b>: eine Tastenkombination, die TERMINAL von überall her holt – auch wenn gerade ein anderes Programm vorne ist. Standard aus.</li>
+      <li><b>FENSTER EIN- / AUSBLENDEN</b>: holt das Fenster nach vorne bzw. minimiert es.</li>
+      <li><b>QUAKE</b>: TERMINAL gleitet über die ganze Breite von oben herein (HÖHE einstellbar) und verschwindet beim nächsten Druck wieder – optional auch, sobald du woanders klickst. Ausschalten stellt die alte Fenstergröße wieder her.</li>
+      <li><b>ÄNDERN</b> nimmt eine neue Kombination auf (mit Ctrl oder Alt). Ist sie schon von einem anderen Programm belegt, erscheint ein Hinweis.</li>
+    </ul>`],
+
+  ['links', 'DATEI-LINKS (DATEI:ZEILE)', `
+    <ul>
+      <li>Fehlermeldungen und Ausgaben wie <code>src\\app.js:42:7</code>, <code>./main.py:10</code>, <code>Program.cs(12,5)</code> oder <code>src/utils/x.ts</code> werden zu Links.</li>
+      <li>Öffnen wie bei LINKS ÖFFNEN eingestellt (Standard <kbd>Ctrl</kbd>+Klick): die Datei öffnet sich im Editor an genau dieser Zeile. Relative Pfade gelten ab dem Ordner des Panes; ein Ordner öffnet den Explorer.</li>
+      <li><b>ÖFFNEN MIT</b> (EINGABE → DATEIEN ÖFFNEN): AUTOMATISCH (VS Code, Cursor oder Notepad++, falls installiert – sonst Windows-Standard), ein bestimmter Editor, das Windows-Standardprogramm oder ein <b>EIGENER BEFEHL</b> mit den Platzhaltern <code>{file}</code> <code>{line}</code> <code>{col}</code>.</li>
+    </ul>`],
+
+  ['liga', 'LIGATUREN &amp; BILDER', `
+    <ul>
+      <li><b>LIGATUREN</b> (ANZEIGE → EFFEKTE): Zeichenfolgen wie <code>=&gt;</code>, <code>!=</code>, <code>-&gt;</code> werden zu einem Symbol – braucht eine Schrift mit Ligaturen (z. B. <b>Cascadia Code</b>, Fira Code, JetBrains Mono). Das Rendering läuft dann über DOM statt GPU.</li>
+      <li><b>BILDER IM TERMINAL (SIXEL)</b>: zeigt Sixel-Grafiken direkt im Terminal (z. B. von <code>chafa</code>, <code>img2sixel</code> oder Plot-Bibliotheken). Nutzt dafür die mitgelieferte neuere ConPTY; gilt für neu gestartete Shells, nicht für Git Bash. Experimentell, Standard aus.</li>
+    </ul>`],
+
   ['keys', 'ALLE TASTENKÜRZEL (DEINE AKTUELLE BELEGUNG)', () => `
     <table class="hk">${ACTIONS().map(([a, label]) => `<tr><td>${label}</td><td>${K(a)}</td></tr>`).join('')}
       <tr><td>TAB-VERVOLLSTÄNDIGUNG</td><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td></tr>
@@ -424,6 +473,55 @@ const HELP_EN = () => [
       <li>All consoles run in <b>UTF-8</b>: umlauts, €, emoji and Asian characters display correctly – also in nano, vim, git, node or Python.</li>
       <li>Full-screen programs like <b>nano</b>, <b>vim</b>, <b>less</b>, <b>htop</b> or Claude Code work normally, also while resizing the window.</li>
       <li>Tip: in vim <kbd>Ctrl+V</kbd> is block selection, in nano “page down”. By default <kbd>Ctrl+V</kbd> pastes – if you need it in such programs, remove <kbd>Ctrl+V</kbd> under INPUT → PASTE (<kbd>Ctrl+Shift+V</kbd> stays).</li>
+    </ul>`],
+
+  ['profiles', 'PROFILES', `
+    <ul>
+      <li>A <b>profile</b> is a saved launch template: a shell or any program (e.g. <code>python</code>, <code>ssh</code>, <code>node</code>), with <b>arguments</b>, <b>start folder</b>, <b>environment variables</b>, <b>start command</b> and <b>color</b>.</li>
+      <li>Create them under <b>⚙ SETTINGS → PROFILES</b>: <b>+ NEW PROFILE</b> or a <b>TEMPLATE</b> (SSH, Python, Node, PowerShell without profile, WSL). <b>START</b>, <b>EDIT</b>, <b>DEL</b> per profile.</li>
+      <li><b>BASE</b>: an installed shell or <b>CUSTOM PROGRAM</b> (name on the PATH or full path to the .exe).</li>
+      <li><b>START COMMAND</b> is typed once after start – ideal for <code>ssh user@server</code> or <code>npm run dev</code>.</li>
+      <li>Folder and variables may contain <code>%USERPROFILE%</code> etc. Variables: one line per entry, <code>NAME=VALUE</code>.</li>
+      <li>Start profiles: <b>▾</b> next to NEW SESSION, the command palette, or START. The session takes the profile's name and color; splits keep the profile.</li>
+    </ul>`],
+
+  ['commands', 'COMMANDS: DURATION, NOTIFICATION, JUMPING', `
+    <ul>
+      <li>TERMINAL knows where every command starts and ends (PowerShell, Git Bash, CMD). The status bar shows <b>⏵ 0:12</b> while a command runs, then <b>✓ 1.8s</b> (success), <b>✗ 3 0.1s</b> (exit code 3) or <b>•</b> (CMD reports no exit code).</li>
+      <li><b>Notification</b>: if a command takes longer than set (default 10 s) and you are looking elsewhere, Windows shows “Command finished” – clicking it jumps straight to the pane. Set under INPUT → COMMANDS &amp; NOTIFICATIONS.</li>
+      <li><b>Jumping</b>: ${K('prevCommand')} to the previous command, ${K('nextCommand')} to the next one or back down. The line lights up briefly. In full-screen programs (vim, htop …) the key goes to the program.</li>
+      <li>Custom prompts (oh-my-posh, starship) work too, as long as they use the normal prompt mechanism.</li>
+    </ul>`],
+
+  ['tabsplus', 'SESSIONS: COLOR, MENU, PALETTE, REOPEN, BROADCAST', `
+    <ul>
+      <li><b>Right-click a tab or list entry</b>: RENAME (${K('renameTab')}), COLOR …, DUPLICATE (same shell/profile, same folder), BROADCAST TO ALL PANES, TERMINATE SESSION.</li>
+      <li><b>Color</b>: a colored bar under the tab and at the left edge of the list entry – helps to spot e.g. server sessions.</li>
+      <li><b>Command palette</b> (${K('palette')}): one search field for everything – actions, sessions, new shells, profiles, themes, effects, settings, closed sessions. Typing filters (abbreviations like “synthw” work), ↑↓ select, Enter runs, Esc closes.</li>
+      <li><b>Reopen</b> (${K('reopenTab')}): brings back the last closed session – name, color, splits, folders and history (programs in it start fresh). The last 10 are kept, even across restarts.</li>
+      <li><b>Broadcast</b> (${K('broadcast')}): what you type or paste goes to all panes of the session at once – e.g. the same command on several servers. Shown by a colored frame, ⇶ in the tab and “BROADCAST” in the status bar. Press again = off.</li>
+      <li><b>Split limit</b>: splitting only works while each half keeps at least 20 columns × 5 rows – otherwise a note appears (enlarge the window, use a smaller font or split the other way).</li>
+    </ul>`],
+
+  ['hotkey', 'GLOBAL HOTKEY &amp; QUAKE MODE', `
+    <ul>
+      <li>Under <b>INPUT → GLOBAL HOTKEY</b>: a key combination that brings TERMINAL up from anywhere – even while another program is in front. Off by default.</li>
+      <li><b>SHOW / HIDE WINDOW</b>: brings the window to the front or minimizes it.</li>
+      <li><b>QUAKE</b>: TERMINAL slides in from the top across the full width (HEIGHT adjustable) and disappears on the next press – optionally also as soon as you click elsewhere. Turning it off restores the previous window size.</li>
+      <li><b>CHANGE</b> records a new combination (with Ctrl or Alt). If another program already uses it, a note appears.</li>
+    </ul>`],
+
+  ['links', 'FILE LINKS (FILE:LINE)', `
+    <ul>
+      <li>Error messages and output like <code>src\\app.js:42:7</code>, <code>./main.py:10</code>, <code>Program.cs(12,5)</code> or <code>src/utils/x.ts</code> become links.</li>
+      <li>Open them as set in OPEN LINKS (default <kbd>Ctrl</kbd>+click): the file opens in the editor at exactly that line. Relative paths start at the pane's folder; a folder opens Explorer.</li>
+      <li><b>OPEN WITH</b> (INPUT → OPEN FILES): AUTOMATIC (VS Code, Cursor or Notepad++ if installed – else the Windows default), a specific editor, the Windows default app or a <b>CUSTOM COMMAND</b> with the placeholders <code>{file}</code> <code>{line}</code> <code>{col}</code>.</li>
+    </ul>`],
+
+  ['liga', 'LIGATURES &amp; IMAGES', `
+    <ul>
+      <li><b>LIGATURES</b> (DISPLAY → EFFECTS): sequences like <code>=&gt;</code>, <code>!=</code>, <code>-&gt;</code> become one symbol – needs a font with ligatures (e.g. <b>Cascadia Code</b>, Fira Code, JetBrains Mono). Rendering then uses DOM instead of the GPU.</li>
+      <li><b>IMAGES IN THE TERMINAL (SIXEL)</b>: shows sixel graphics right in the terminal (e.g. from <code>chafa</code>, <code>img2sixel</code> or plotting libraries). Uses the bundled newer ConPTY; applies to newly started shells, not Git Bash. Experimental, off by default.</li>
     </ul>`],
 
   ['keys', 'ALL SHORTCUTS (YOUR CURRENT KEYS)', () => `

@@ -1,6 +1,6 @@
 'use strict';
 /* global SYNTAX_TOKENS, PROMPT_PARTS, SYNTAX_PRESETS, refHex, pushSyntax, stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
-          saveSoon, confirmDialog, T, I18N, setLang, onLang, applyStaticText, fxActive, fxApply, renderInput, renderHelp, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
+          saveSoon, confirmDialog, T, I18N, setLang, onLang, applyStaticText, fxActive, fxApply, renderInput, renderHelp, renderProfiles, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
 
 /* ====================== theme sanitizing (custom + imported) ====================== */
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -81,7 +81,7 @@ function showSection(name) {
   const body = $('#settings .st-body');
   body.scrollTop = 0;
   if (typeof stopRecord === 'function') stopRecord();
-  ({ themes: renderThemes, editor: renderEditor, syntax: renderSyntax, fx: renderFx, input: renderInput, wallpaper: renderWall, display: renderDisplay, help: renderHelp })[name](body);
+  ({ themes: renderThemes, editor: renderEditor, syntax: renderSyntax, fx: renderFx, input: renderInput, profiles: renderProfiles, wallpaper: renderWall, display: renderDisplay, help: renderHelp })[name](body);
 }
 
 /* ====================== THEMES ====================== */
@@ -346,6 +346,9 @@ async function renderDisplay(body) {
     <div class="ctl"><label>SCANLINES</label>${select('dsScan', [['theme', T('WIE THEME', 'LIKE THEME')], ['on', T('AN', 'ON')], ['off', T('AUS', 'OFF')]], L.scan)}</div>
     <div class="ctl"><label>NEON GLOW</label>${select('dsGlow', [['theme', T('WIE THEME', 'LIKE THEME')], ['on', T('AN', 'ON')], ['off', T('AUS', 'OFF')]], L.glow)}</div>
     <div class="ctl"><label>${T('INAKTIVE PANES DIMMEN', 'DIM INACTIVE PANES')}</label><input type="range" id="dsDim" min="0" max="100" step="1" value="${L.paneDim === false ? 0 : L.paneDimLevel}"><code id="dsDimV">${L.paneDim === false ? 0 : L.paneDimLevel}%</code></div>
+    <div class="ctl"><label>${T('LIGATUREN (Z. B. CASCADIA CODE, FIRA CODE)', 'LIGATURES (E.G. CASCADIA CODE, FIRA CODE)')}</label><input type="checkbox" id="dsLiga" ${L.ligatures ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('BILDER IM TERMINAL (SIXEL · EXPERIMENTELL)', 'IMAGES IN THE TERMINAL (SIXEL · EXPERIMENTAL)')}</label><input type="checkbox" id="dsImg" ${L.images ? 'checked' : ''}></div>
+    <div class="ed-note">${T('Ligaturen verbinden Zeichen wie <code>=&gt;</code> oder <code>!=</code> zu einem Symbol – nur mit passender Schrift, und das Rendering läuft dann über DOM statt GPU. Bilder: Sixel-Grafik (z. B. von <code>chafa</code>, <code>img2sixel</code>, Plot-Bibliotheken). Nutzt dafür die mitgelieferte neuere ConPTY, gilt für neu gestartete Shells, nicht für Git Bash.', 'Ligatures join characters like <code>=&gt;</code> or <code>!=</code> into one symbol – only with a suitable font, and rendering then uses DOM instead of the GPU. Images: sixel graphics (e.g. from <code>chafa</code>, <code>img2sixel</code>, plotting libraries). Uses the bundled newer ConPTY, applies to newly started shells, not Git Bash.')}</div>
     <h4>${T('LEISTEN', 'BARS')}</h4>
     <div class="ctl"><label>${T('SEITENLEISTE ANZEIGEN', 'SHOW SESSION LIST')}</label><input type="checkbox" id="dsSidebar" ${L.sidebar !== false ? 'checked' : ''}></div>
     <div class="ctl"><label>${T('MIT DER MAUS ANPASSBAR', 'RESIZABLE WITH THE MOUSE')}</label><input type="checkbox" id="dsBarResize" ${L.barResize !== false ? 'checked' : ''}></div>
@@ -416,6 +419,8 @@ async function renderDisplay(body) {
       case 'dsScan': L.scan = t.value; break;
       case 'dsGlow': L.glow = t.value; break;
       case 'dsSidebar': L.sidebar = t.checked; break;
+      case 'dsLiga': L.ligatures = t.checked; break;
+      case 'dsImg': L.images = t.checked; break;
       case 'dsBarResize': L.barResize = t.checked; break;
       case 'dsTitleH': L.titleH = +t.value; $('#dsTitleHV').textContent = t.value + 'px'; break;
       case 'dsTabH': L.tabH = +t.value; $('#dsTabHV').textContent = t.value + 'px'; break;

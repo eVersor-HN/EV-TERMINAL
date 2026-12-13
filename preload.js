@@ -27,6 +27,11 @@ contextBridge.exposeInMainWorld('nx', {
   setZoom: (f) => ipcRenderer.send('ui:zoom', f),
   setLang: (l) => ipcRenderer.send('lang:set', l),
   sysLang: () => ipcRenderer.invoke('sys:lang'),
+  attention: () => ipcRenderer.send('win:attention'),
+  focusWindow: () => ipcRenderer.send('win:focus'),
+  hotkeySet: (cfg) => ipcRenderer.invoke('hotkey:set', cfg),
+  editors: () => ipcRenderer.invoke('editors'),
+  openFile: (o) => ipcRenderer.invoke('open:file', o),
 
   wallPick: () => ipcRenderer.invoke('wall:pick'),
   wallList: () => ipcRenderer.invoke('wall:list'),

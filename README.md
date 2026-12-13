@@ -104,6 +104,13 @@ WORKFLOW
 - GPU rendering (WebGL) with automatic fallback.
 
 - German and English interface (switch any time, help included).
+- Profiles for any shell or program (SSH, Python, Node …) with arguments, folder, env vars,
+  start command and color.
+- Command durations and exit codes in the status bar, notification when long commands finish,
+  jump between commands (Ctrl+Up / Ctrl+Down).
+- Command palette, colored tabs, tab menu, reopen closed sessions, broadcast input to all panes.
+- Global hotkey with quake mode, clickable file:line links that open in your editor.
+- Font ligatures and sixel images (experimental).
 
 PERSISTENCE
 - Every tab and pane comes back after a restart: scrollback, directory,
@@ -156,6 +163,11 @@ Ctrl+Shift+Up/Down  UI scaling, Ctrl+Shift+Home resets
 F11                 fullscreen
 Ctrl+Shift+M        focus mode (only the terminal, no bars)
 Ctrl+Shift+B        show / hide the session list
+Ctrl+Shift+P        command palette
+Ctrl+Shift+R        reopen the last closed session
+Ctrl+Shift+N        rename the session
+Ctrl+Shift+I        type into all panes of the session at once
+Ctrl+Up / Down      jump to the previous / next command
 Tab / Shift+Tab     completion menu (all matches), forward / back
 Ctrl+,              settings
 ```
