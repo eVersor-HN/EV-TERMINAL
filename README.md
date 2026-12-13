@@ -96,6 +96,12 @@ WORKFLOW
   from your history while typing (PowerShell 7).
 - Rename sessions by double-clicking them.
 - Live working-directory tracking per pane.
+- Search the scrollback (Ctrl+Shift+F), zoom a pane to full size
+  (Ctrl+Shift+Z), right-click context menu.
+- Warns before pasting several lines at once (each would run immediately).
+- UTF-8 consoles: umlauts, €, emoji and CJK display correctly, also in
+  nano, vim, git, node and Python.
+- GPU rendering (WebGL) with automatic fallback.
 
 PERSISTENCE
 - Every tab and pane comes back after a restart: scrollback, directory,
@@ -135,14 +141,26 @@ Ctrl+Shift+T        new session
 Ctrl+Tab            next / previous session (with Shift)
 Ctrl+Shift+D        split side by side
 Ctrl+Shift+E        split stacked
+Ctrl+Shift+Z        zoom the active pane (toggle)
 Alt+Arrow           move focus between panes
 Ctrl+Shift+W        close active pane / session (asks first)
 Ctrl+C / Ctrl+V     copy (when text is selected) / paste
-Right click         copy selection, or paste
+Ctrl+Shift+F        search the scrollback (case, word, regex)
+Ctrl+Shift+A        select all, Ctrl+Shift+K clears the scrollback
+Right click         copy selection, or paste (or a context menu)
+Middle click        paste
 Ctrl+Plus / Minus   font size, Ctrl+0 resets
+Ctrl+Shift+Up/Down  UI scaling, Ctrl+Shift+Home resets
+F11                 fullscreen
+Ctrl+Shift+M        focus mode (only the terminal, no bars)
+Ctrl+Shift+B        show / hide the session list
 Tab / Shift+Tab     completion menu (all matches), forward / back
-Ctrl+,              settings (themes, editor, syntax, fx, wallpaper, display)
+Ctrl+,              settings
 ```
+
+Every shortcut can be reassigned or removed in ⚙ CONFIG → INPUT, together
+with the mouse: right-click action, middle click, copy on select, Ctrl+click
+or plain click for links, scroll speed, word boundaries for double-click.
 
 ------------------------------------------------------------
 BUILD FROM SOURCE

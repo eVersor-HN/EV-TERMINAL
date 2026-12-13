@@ -1,6 +1,6 @@
 'use strict';
 /* global SYNTAX_TOKENS, PROMPT_PARTS, SYNTAX_PRESETS, refHex, pushSyntax, stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
-          saveSoon, confirmDialog, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
+          saveSoon, confirmDialog, fxActive, fxApply, renderInput, renderHelp, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
 
 /* ====================== theme sanitizing (custom + imported) ====================== */
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -61,6 +61,7 @@ function openSettings(section) {
   showSection(section || S.section);
 }
 function closeSettings() {
+  if (typeof stopRecord === 'function') stopRecord();
   if (S.draft) { S.draft = null; applyLook(); }
   S.open = false;
   $('#settings').classList.add('hidden');
@@ -72,7 +73,8 @@ function showSection(name) {
   document.querySelectorAll('#settings [data-st]').forEach((b) => b.classList.toggle('active', b.dataset.st === name));
   const body = $('#settings .st-body');
   body.scrollTop = 0;
-  ({ themes: renderThemes, editor: renderEditor, syntax: renderSyntax, fx: renderFx, wallpaper: renderWall, display: renderDisplay })[name](body);
+  if (typeof stopRecord === 'function') stopRecord();
+  ({ themes: renderThemes, editor: renderEditor, syntax: renderSyntax, fx: renderFx, input: renderInput, wallpaper: renderWall, display: renderDisplay, help: renderHelp })[name](body);
 }
 
 /* ====================== THEMES ====================== */
@@ -149,7 +151,7 @@ function startEdit(key, asNew) {
   openSettings('editor');
 }
 
-const UI_LABELS = { bg: 'BACKGROUND', panel: 'PANEL', panel2: 'PANEL HOVER', border: 'BORDER', text: 'TEXT', muted: 'MUTED', accent: 'ACCENT', accent2: 'ACCENT 2', danger: 'DANGER', ok: 'ONLINE / OK' };
+const UI_LABELS = { bg: 'BACKGROUND', panel: 'PANEL', panel2: 'PANEL HOVER', border: 'BORDER', text: 'TEXT', muted: 'MUTED', accent: 'ACCENT', accent2: 'ACCENT 2', danger: 'DANGER', ok: 'OK / SHELL AKTIV' };
 const TERM_LABELS = { background: 'BACKGROUND', foreground: 'FOREGROUND', cursor: 'CURSOR', selectionBackground: 'SELECTION' };
 
 function field(path, label, value) {
@@ -297,7 +299,8 @@ async function getSystemFonts() {
 const importedFamilies = () => [...new Set(Object.values(state.look.importedFonts))];
 
 const LOOK_RESET = { fontFamily: 'Cascadia Mono', lineHeight: 1.15, letterSpacing: 0, fontWeight: 'normal', fontWeightBold: 'bold',
-  cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, paneDimLevel: 22, uiFont: 'Cascadia Mono', uiScale: 1 };
+  cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, paneDimLevel: 22, uiFont: 'Cascadia Mono', uiScale: 1,
+  sidebar: true, barResize: true, titleH: 34, tabH: 30, statusH: 24 };
 const WEIGHTS = [['100', '100 THIN'], ['200', '200'], ['300', '300 LIGHT'], ['normal', '400 NORMAL'], ['500', '500 MEDIUM'], ['600', '600'], ['bold', '700 BOLD'], ['800', '800'], ['900', '900 BLACK']];
 
 async function renderDisplay(body) {
@@ -319,7 +322,7 @@ async function renderDisplay(body) {
 
     <h4>INTERFACE</h4>
     <div class="ctl"><label>UI-SCHRIFT</label><input id="dsUiFont" list="fontList" value="${esc(L.uiFont)}" spellcheck="false"></div>
-    <div class="ctl"><label>UI-SKALIERUNG</label><input type="range" id="dsScale" min="0.8" max="1.5" step="0.05" value="${L.uiScale}"><code id="dsScaleV">${Math.round(L.uiScale * 100)}%</code></div>
+    <div class="ctl"><label>UI-SKALIERUNG</label><input type="range" id="dsScale" min="0.7" max="1.6" step="0.05" value="${L.uiScale}"><code id="dsScaleV">${Math.round(L.uiScale * 100)}%</code></div>
 
     <h4>EIGENE SCHRIFTEN</h4>
     <div class="st-actions"><button class="btn-primary" id="dsImport">+ SCHRIFT IMPORTIEREN (TTF / OTF / WOFF)</button></div>
@@ -334,6 +337,14 @@ async function renderDisplay(body) {
     <div class="ctl"><label>SCANLINES</label>${select('dsScan', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.scan)}</div>
     <div class="ctl"><label>NEON GLOW</label>${select('dsGlow', [['theme', 'WIE THEME'], ['on', 'AN'], ['off', 'AUS']], L.glow)}</div>
     <div class="ctl"><label>INAKTIVE PANES DIMMEN</label><input type="range" id="dsDim" min="0" max="100" step="1" value="${L.paneDim === false ? 0 : L.paneDimLevel}"><code id="dsDimV">${L.paneDim === false ? 0 : L.paneDimLevel}%</code></div>
+    <h4>LEISTEN</h4>
+    <div class="ctl"><label>SEITENLEISTE ANZEIGEN</label><input type="checkbox" id="dsSidebar" ${L.sidebar !== false ? 'checked' : ''}></div>
+    <div class="ctl"><label>MIT DER MAUS ANPASSBAR</label><input type="checkbox" id="dsBarResize" ${L.barResize !== false ? 'checked' : ''}></div>
+    <div class="ctl"><label>TITELLEISTE</label><input type="range" id="dsTitleH" min="${BAR_LIMITS.titleH[0]}" max="${BAR_LIMITS.titleH[1]}" value="${L.titleH}"><code id="dsTitleHV">${L.titleH}px</code></div>
+    <div class="ctl"><label>TAB-LEISTE</label><input type="range" id="dsTabH" min="${BAR_LIMITS.tabH[0]}" max="${BAR_LIMITS.tabH[1]}" value="${L.tabH}"><code id="dsTabHV">${L.tabH}px</code></div>
+    <div class="ctl"><label>STATUSLEISTE</label><input type="range" id="dsStatusH" min="${BAR_LIMITS.statusH[0]}" max="${BAR_LIMITS.statusH[1]}" value="${L.statusH}"><code id="dsStatusHV">${L.statusH}px</code></div>
+    <div class="ed-note">Ziehen: rechter Rand der Seitenleiste, unterer Rand von Titel- und Tab-Leiste, oberer Rand der Statusleiste. Doppelklick auf den Rand = Standard.</div>
+    <div class="st-actions"><button class="btn-ghost" id="dsFull">VOLLBILD (${esc(keyHint('fullscreen') || '—')})</button><button class="btn-ghost" id="dsFocus">FOKUS-MODUS (${esc(keyHint('focusMode') || '—')})</button><button class="btn-ghost" id="dsBarsReset">LEISTEN ZURÜCKSETZEN</button></div>
     <div class="st-actions sticky"><button class="btn-ghost" id="dsReset">RESET DISPLAY</button></div>`;
 
   // font previews are styled via JS (not inline HTML) so font names can't break out of the style attribute
@@ -351,6 +362,9 @@ async function renderDisplay(body) {
 
   body.onclick = async (e) => {
     const t = e.target;
+    if (t.id === 'dsFull') { nx.fullscreen(); return; }
+    if (t.id === 'dsFocus') { closeSettings(); setFocusMode(true); return; }
+    if (t.id === 'dsBarsReset') { Object.assign(L, { titleH: 34, tabH: 30, statusH: 24, sidebar: true }); state.sidebarWidth = 260; document.documentElement.style.setProperty('--sbw', '260px'); applyLook(); saveSoon(); renderDisplay(body); return; }
     if (t.id === 'dsReset') {
       Object.assign(L, LOOK_RESET);
       setFontSize(14);
@@ -391,6 +405,11 @@ async function renderDisplay(body) {
       case 'dsBlink': L.cursorBlink = t.checked; break;
       case 'dsScan': L.scan = t.value; break;
       case 'dsGlow': L.glow = t.value; break;
+      case 'dsSidebar': L.sidebar = t.checked; break;
+      case 'dsBarResize': L.barResize = t.checked; break;
+      case 'dsTitleH': L.titleH = +t.value; $('#dsTitleHV').textContent = t.value + 'px'; break;
+      case 'dsTabH': L.tabH = +t.value; $('#dsTabHV').textContent = t.value + 'px'; break;
+      case 'dsStatusH': L.statusH = +t.value; $('#dsStatusHV').textContent = t.value + 'px'; break;
       case 'dsDim': L.paneDim = true; L.paneDimLevel = +t.value; $('#dsDimV').textContent = t.value + '%'; break;
       default: return;
     }
@@ -525,16 +544,21 @@ function renderFx(body) {
       <label class="cf"><input type="color" id="fxC1" value="${hex6(F.color1 || th.ui.accent)}"><span>FARBE 1</span><code>${hex6(F.color1 || th.ui.accent)}</code></label>
       <label class="cf"><input type="color" id="fxC2" value="${hex6(F.color2 || th.ui.accent2)}"><span>FARBE 2</span><code>${hex6(F.color2 || th.ui.accent2)}</code></label>
     </div>`;
+  // full applyLook (re-themes every terminal) only when the terminals' transparency must change;
+  // slider drags otherwise just reconfigure the effect
+  const update = (wasOn) => { if (fxActive() !== wasOn) applyLook(); else fxApply(); saveSoon(); };
   body.onclick = (e) => {
     const card = e.target.closest('[data-fx]');
     if (!card) return;
+    const wasOn = fxActive();
     F.id = card.dataset.fx || null;
     if (F.id && F.opacity === 0) F.opacity = 0.35;
-    applyLook(); saveSoon();
+    update(wasOn);
     body.querySelectorAll('.fx-card').forEach((c) => c.classList.toggle('sel', c === card));
   };
   body.oninput = (e) => {
     const t = e.target;
+    const wasOn = fxActive();
     switch (t.id) {
       case 'fxOp': F.opacity = t.value / 100; $('#fxOpV').textContent = t.value + '%'; break;
       case 'fxSp': F.speed = t.value / 100; $('#fxSpV').textContent = t.value + '%'; break;
@@ -552,6 +576,6 @@ function renderFx(body) {
         break;
       default: return;
     }
-    applyLook(); saveSoon();
+    update(wasOn);
   };
 }

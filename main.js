@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, protocol, net, screen } = require('electron');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
@@ -28,7 +28,8 @@ const WALL_DIR = path.join(DATA, 'wallpapers');
 const FONT_DIR = path.join(DATA, 'fonts');
 for (const d of [DATA, HIST_DIR, ARCHIVE_DIR, WALL_DIR, FONT_DIR]) fs.mkdirSync(d, { recursive: true });
 
-if (!app.requestSingleInstanceLock()) { app.quit(); }
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
 
 // nxwall://<file> serves images from the wallpapers folder only
 protocol.registerSchemesAsPrivileged([
@@ -148,6 +149,8 @@ function buildSpawn(sh, id) {
   switch (sh.kind) {
     case 'ps': {
       const script = [
+        // UTF-8 console: native tools (nano, git, python …) show umlauts, €, – correctly
+        'try { [Console]::InputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $global:OutputEncoding = [Console]::OutputEncoding } catch {}',
         `try { Set-PSReadLineOption -HistorySavePath ${psQuote(histBase + '.ps.txt')} } catch {}`,
         `$global:__nxSynFile = ${psQuote(SYN_PS)}`,
         '$global:__nxSynT = $null',
@@ -175,7 +178,7 @@ function buildSpawn(sh, id) {
       env.PROMPT = '$e]9;9;$P$e\\' + (p
         ? `$e[${sgr(p.path, '1;94')}m$P$e[0m$e[${sgr(p.symbol, '39')}m$G$e[0m`
         : '$P$G');
-      return { args: [], env };
+      return { args: ['/K', 'chcp 65001>nul'], env };
     }
     case 'bash': {
       env.HISTFILE = (histBase + '.bash_history').replace(/\\/g, '/');
@@ -206,6 +209,12 @@ function queue(id, d) {
 // ---------- window ----------
 function createWindow() {
   const saved = readJSON(WIN_FILE) || {};
+  // forget the position if it is no longer on any screen (monitor unplugged, resolution changed)
+  if (saved.x != null && saved.y != null) {
+    const onScreen = screen.getAllDisplays().some(({ workArea: a }) =>
+      saved.x + 100 > a.x && saved.x < a.x + a.width - 100 && saved.y >= a.y - 10 && saved.y < a.y + a.height - 60);
+    if (!onScreen) { delete saved.x; delete saved.y; }
+  }
   win = new BrowserWindow({
     width: saved.width || 1280,
     height: saved.height || 780,
@@ -235,6 +244,8 @@ function createWindow() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
+  win.on('enter-full-screen', () => win.webContents.send('win:fullscreen', true));
+  win.on('leave-full-screen', () => win.webContents.send('win:fullscreen', false));
   win.on('maximize', () => win.webContents.send('win:maximized', true));
   win.on('unmaximize', () => win.webContents.send('win:maximized', false));
 
@@ -264,6 +275,7 @@ function createWindow() {
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
+  if (!primary) return;   // a second launch only focuses the running window
   const serve = (dir) => (req) => {
     const name = path.basename(decodeURIComponent(new URL(req.url).hostname || new URL(req.url).pathname));
     const file = path.join(dir, name);
@@ -446,6 +458,7 @@ ipcMain.on('open-data-dir', () => shell.openPath(DATA));
 ipcMain.on('win:minimize', () => win && win.minimize());
 ipcMain.on('win:maximize', () => { if (!win) return; win.isMaximized() ? win.unmaximize() : win.maximize(); });
 ipcMain.on('win:close', () => win && win.close());
+ipcMain.on('win:fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
 ipcMain.on('app:close-confirmed', () => {
   allowClose = true;
   for (const p of ptys.values()) { try { p.kill(); } catch {} }

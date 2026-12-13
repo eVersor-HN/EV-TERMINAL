@@ -48,11 +48,40 @@ const LOOK_DEFAULTS = {
   uiFont: 'Cascadia Mono',  // interface font
   uiScale: 1,               // whole-window zoom
   importedFonts: {},        // file -> family name
+  renderer: 'gpu',          // gpu (WebGL, falls back automatically) | dom
+  sidebar: true,            // session list shown (Ctrl+Shift+B)
+  barResize: true,          // bars can be resized with the mouse
+  titleH: 34, tabH: 30, statusH: 24,
 };
+const BAR_LIMITS = { titleH: [26, 56], tabH: [22, 52], statusH: [18, 40] };
 state.look = { ...LOOK_DEFAULTS };
 // animated background effect (renderer/fx.js); colors null = follow the active theme
 const FX_DEFAULTS = { id: null, opacity: 0.35, speed: 1, density: 1, color1: null, color2: null, fps: 30 };
 state.fx = { ...FX_DEFAULTS };
+// keyboard + mouse (renderer/input.js). Every action can have several key combos.
+const KEY_DEFAULTS = {
+  copy: ['Ctrl+C', 'Ctrl+Shift+C'], paste: ['Ctrl+V', 'Ctrl+Shift+V'], selectAll: ['Ctrl+Shift+A'],
+  search: ['Ctrl+Shift+F'], clear: ['Ctrl+Shift+K'],
+  newTab: ['Ctrl+Shift+T'], closePane: ['Ctrl+Shift+W'], splitRight: ['Ctrl+Shift+D'], splitDown: ['Ctrl+Shift+E'],
+  zoomPane: ['Ctrl+Shift+Z'], nextTab: ['Ctrl+Tab'], prevTab: ['Ctrl+Shift+Tab'],
+  focusLeft: ['Alt+Left'], focusRight: ['Alt+Right'], focusUp: ['Alt+Up'], focusDown: ['Alt+Down'],
+  fontUp: ['Ctrl+=', 'Ctrl++', 'Ctrl+Shift++'], fontDown: ['Ctrl+-'], fontReset: ['Ctrl+0'], settings: ['Ctrl+,'],
+  uiUp: ['Ctrl+Shift+Up'], uiDown: ['Ctrl+Shift+Down'], uiReset: ['Ctrl+Shift+Home'],
+  fullscreen: ['F11'], toggleSidebar: ['Ctrl+Shift+B'], focusMode: ['Ctrl+Shift+M'],
+};
+const INPUT_DEFAULTS = {
+  copyOnSelect: false,
+  rightClick: 'smart',     // smart (copy selection, else paste) | paste | menu | none
+  middleClick: 'paste',    // paste | none
+  linkClick: 'ctrl',       // ctrl (Ctrl+click opens) | click | off
+  pasteWarn: true,         // ask before pasting several lines (they would run right away)
+  bell: 'flash',           // flash | sound | off
+  scrollSpeed: 1,
+  scrollback: 10000,
+  wordSeparator: ' ()[]{}\'"`,;|<>',
+};
+const inputDefaults = () => ({ ...INPUT_DEFAULTS, keys: JSON.parse(JSON.stringify(KEY_DEFAULTS)) });
+state.input = inputDefaults();
 
 /*
  * Syntax colors. A color ref is an ANSI name (follows the theme's terminal palette),
@@ -176,11 +205,14 @@ function snapshot() {
     tabs: state.tabs.map((t) => ({ id: t.id, name: t.name, created: t.created, focusPane: t.focusPane, layout: snapNode(t.layout) })),
   };
 }
-let saveBusy = false;
+let saveBusy = false, saveAgain = false;
 async function save() {
-  if (saveBusy) return;
+  // a save requested while one is in flight runs right after it (changes are never dropped)
+  if (saveBusy) { saveAgain = true; return; }
   saveBusy = true;
-  try { await nx.saveState(snapshot()); } finally { saveBusy = false; }
+  try {
+    do { saveAgain = false; await nx.saveState(snapshot()); } while (saveAgain);
+  } finally { saveBusy = false; }
 }
 let saveTimer = null;
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); };
@@ -233,8 +265,13 @@ function applyLook(draft) {
   document.body.classList.toggle('nodim', dim === 0);
   r.setProperty('--mono', stackOf(L.uiFont));
   if (applyLook.zoom !== L.uiScale) { applyLook.zoom = L.uiScale; nx.setZoom(L.uiScale); }
-  $('#themeName').textContent = t.label;
   applyWall(t);
+  for (const [k, v] of [['titleH', '--titleh'], ['tabH', '--tabh'], ['statusH', '--statush']]) {
+    const [lo, hi] = BAR_LIMITS[k];
+    r.setProperty(v, clamp(Number(L[k]) || LOOK_DEFAULTS[k], lo, hi) + 'px');
+  }
+  document.body.classList.toggle('bars-locked', L.barResize === false);
+  if (typeof applyChrome === 'function') applyChrome();
   fxApply();
   pushSyntax(t);
   const tt = termTheme(t);
@@ -249,6 +286,10 @@ function applyLook(draft) {
     o.fontWeight = L.fontWeight;
     o.fontWeightBold = L.fontWeightBold;
     o.letterSpacing = L.letterSpacing;
+    o.scrollSensitivity = state.input.scrollSpeed;
+    o.wordSeparator = state.input.wordSeparator;
+    if (o.scrollback !== state.input.scrollback) o.scrollback = state.input.scrollback;
+    if (p.opened) setRenderer(p);
     queueFit(p);
   }
 }
@@ -326,7 +367,9 @@ function createPane(node, tab) {
     fontWeight: state.look.fontWeight,
     fontWeightBold: state.look.fontWeightBold,
     letterSpacing: state.look.letterSpacing,
-    scrollback: 10000,
+    scrollback: state.input.scrollback,
+    scrollSensitivity: state.input.scrollSpeed,
+    wordSeparator: state.input.wordSeparator,
     allowProposedApi: true,
     allowTransparency: true,
     windowsPty: { backend: 'conpty' },
@@ -334,11 +377,19 @@ function createPane(node, tab) {
   });
   const fit = new FitAddon.FitAddon();
   const ser = new SerializeAddon.SerializeAddon();
+  const search = new SearchAddon.SearchAddon();
   term.loadAddon(fit);
   term.loadAddon(ser);
-  term.loadAddon(new WebLinksAddon.WebLinksAddon((_e, uri) => nx.openExternal(uri)));
+  term.loadAddon(search);
+  term.loadAddon(new WebLinksAddon.WebLinksAddon((e, uri) => {
+    const m = state.input.linkClick;
+    if (m === 'click' || (m === 'ctrl' && e.ctrlKey)) nx.openExternal(uri);
+  }));
+  // correct cell widths for emoji / CJK
+  term.loadAddon(new Unicode11Addon.Unicode11Addon());
+  term.unicode.activeVersion = '11';
 
-  const p = { node, tabId: tab.id, el, xt, term, fit, ser, opened: false, alive: false, spawning: false, dirty: false, cache: node.buffer || '' };
+  const p = { node, tabId: tab.id, el, xt, term, fit, ser, search, opened: false, alive: false, spawning: false, dirty: false, cache: node.buffer || '' };
   panes.set(node.id, p);
   elToPane.set(el, p);
 
@@ -363,11 +414,7 @@ function createPane(node, tab) {
   term.attachCustomKeyEventHandler((ev) => handleKey(ev, p));
   term.textarea?.addEventListener('focus', () => focusPane(p.tabId, node.id, false));
   el.addEventListener('mousedown', () => focusPane(p.tabId, node.id, false));
-  el.addEventListener('contextmenu', async (e) => {
-    e.preventDefault();
-    if (term.hasSelection()) { nx.clipWrite(term.getSelection()); term.clearSelection(); }
-    else { const t = await nx.clipRead(); if (t) term.paste(t); }
-  });
+  wirePaneMouse(p);   // right/middle click, copy on select, bell (input.js)
   return p;
 }
 
@@ -378,6 +425,7 @@ async function openPane(id, restore) {
   p.term.open(p.xt);
   p.term.textarea?.addEventListener('focus', () => focusPane(p.tabId, id, false));
   p.opened = true;
+  setRenderer(p);
   ro.observe(p.el);
   try { p.fit.fit(); } catch {}
   if (restore && p.cache) {
@@ -422,6 +470,7 @@ async function destroyPane(id, label) {
 
 function setCwd(id, cwd) {
   const p = panes.get(id);
+  if (cwd && /^[A-Za-z]:\//.test(cwd)) cwd = cwd.replace(/\//g, '\\');   // Git Bash reports C:/x
   if (!p || !cwd || p.node.cwd === cwd) return;
   p.node.cwd = cwd;
   renderSidebar();
@@ -488,7 +537,15 @@ function renderLayout(tab) {
 
 function markFocused(tab) {
   const f = focusedNode(tab);
-  for (const n of paneNodes(tab.layout)) panes.get(n.id)?.el.classList.toggle('focused', n === f);
+  const list = paneNodes(tab.layout);
+  if (tab.zoomPane && (list.length < 2 || !list.some((n) => n.id === tab.zoomPane))) tab.zoomPane = null;
+  for (const n of list) {
+    const el = panes.get(n.id)?.el;
+    if (!el) continue;
+    el.classList.toggle('focused', n === f);
+    el.classList.toggle('zoom', n.id === tab.zoomPane);
+  }
+  hosts.get(tab.id)?.classList.toggle('zoomed', !!tab.zoomPane);
 }
 
 function focusPane(tabId, paneId, takeFocus = true) {
@@ -497,6 +554,7 @@ function focusPane(tabId, paneId, takeFocus = true) {
   if (state.activeId !== tabId) activateTab(tabId);
   if (tab.focusPane !== paneId) {
     tab.focusPane = paneId;
+    if (tab.zoomPane) { tab.zoomPane = paneId; const p = panes.get(paneId); if (p) queueFit(p); }   // zoom follows focus
     markFocused(tab);
     renderSidebar();
     renderStatus();
@@ -557,6 +615,7 @@ function activateTab(id, silent) {
   state.activeId = id;
   activity.delete(id);
   for (const [k, h] of hosts) h.classList.toggle('active', k === id);
+  syncRenderers();
   const tab = tabById(id);
   requestAnimationFrame(() => {
     for (const n of paneNodes(tab.layout)) { const p = panes.get(n.id); if (p) queueFit(p); }
@@ -569,6 +628,7 @@ async function splitPane(dir) {
   const tab = activeTab();
   if (!tab || modalOpen) return;
   const f = focusedNode(tab);
+  tab.zoomPane = null;
   const nn = { type: 'pane', id: uid(), shellId: f.shellId, cwd: f.cwd };
   tab.layout = replaceNode(tab.layout, f.id, { type: 'split', dir, ratio: 0.5, a: f, b: nn });
   createPane(nn, tab);
@@ -641,47 +701,64 @@ function setFontSize(sz) {
 }
 
 /* ====================== keyboard ====================== */
+// key handling: combos come from state.input.keys (see input.js: comboOf, actionFor, runAction)
 function handleKey(ev, p) {
   if (ev.type !== 'keydown') return true;
   if (modalOpen) return false;
-  const term = p.term;
-  const k = ev.key.toLowerCase();
-  if (ev.ctrlKey && !ev.altKey) {
-    if (ev.shiftKey && k === 'c') { if (term.hasSelection()) nx.clipWrite(term.getSelection()); return false; }
-    if (ev.shiftKey && k === 'v') { nx.clipRead().then((t) => t && term.paste(t)); return false; }
-    if (!ev.shiftKey && k === 'c' && term.hasSelection()) { nx.clipWrite(term.getSelection()); term.clearSelection(); return false; }
-    if (!ev.shiftKey && k === 'v') { ev.preventDefault(); nx.clipRead().then((t) => t && term.paste(t)); return false; }
-  }
-  if (appShortcut(ev)) { ev.preventDefault(); return false; }
-  return true;
-}
-
-function appShortcut(ev) {
-  const k = ev.key.toLowerCase();
-  // Alt+Arrow: move focus between panes (only when the tab is split)
-  if (ev.altKey && !ev.ctrlKey && !ev.shiftKey && k.startsWith('arrow')) return moveFocus(k.slice(5));
-  if (!ev.ctrlKey || ev.altKey) return false;
-  const tab = activeTab();
-  if (ev.shiftKey && k === 't') { newTab(); return true; }
-  if (ev.shiftKey && k === 'd') { splitPane('row'); return true; }
-  if (ev.shiftKey && k === 'e') { splitPane('col'); return true; }
-  if (ev.shiftKey && k === 'w') { if (tab) closePane(tab.id, focusedNode(tab).id); return true; }
-  if (k === 'tab') { cycle(ev.shiftKey ? -1 : 1); return true; }
-  if (!ev.shiftKey && (k === '=' || k === '+')) { setFontSize(state.fontSize + 1); return true; }
-  if (!ev.shiftKey && k === '-') { setFontSize(state.fontSize - 1); return true; }
-  if (!ev.shiftKey && k === '0') { setFontSize(14); return true; }
-  if (!ev.shiftKey && k === ',') { openSettings('themes'); return true; }
+  const action = actionFor(ev);
+  if (!action) return true;
+  const r = runAction(action, p, ev);
+  if (r === 'pass') return true;          // e.g. Ctrl+C without a selection goes to the shell
+  ev.preventDefault();
   return false;
 }
 window.addEventListener('keydown', (ev) => {
-  if (modalOpen) return;
+  if (modalOpen || isRecordingKey()) return;
   if (ev.target.closest && ev.target.closest('.xterm')) return;   // handled by xterm handler
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
-  if (appShortcut(ev)) ev.preventDefault();
+  const action = actionFor(ev);
+  if (!action) return;
+  const tab = activeTab();
+  const r = runAction(action, tab && panes.get(focusedNode(tab).id), ev);
+  if (r !== 'pass') ev.preventDefault();
 }, true);
 
 /* ====================== rendering ====================== */
-function render() { renderSidebar(); renderTabs(); renderStatus(); renderTools(); }
+function render() { renderSidebar(); renderTabs(); renderStatus(); renderTools(); updateScrollers(); }
+
+/* scroll arrows for the tab strip and the session list (for people without a mouse wheel) */
+const SCROLLERS = [
+  { list: '#tabs', back: '#tabsL', fwd: '#tabsR', axis: 'x' },
+  { list: '#sessList', back: '#sessUp', fwd: '#sessDown', axis: 'y' },
+];
+function updateScrollers() {
+  for (const s of SCROLLERS) {
+    const l = $(s.list), x = s.axis === 'x';
+    const pos = x ? l.scrollLeft : l.scrollTop, max = x ? l.scrollWidth - l.clientWidth : l.scrollHeight - l.clientHeight;
+    const over = max > 2;
+    $(s.back).classList.toggle('hidden', !over);
+    $(s.fwd).classList.toggle('hidden', !over);
+    $(s.back).disabled = pos <= 1;
+    $(s.fwd).disabled = pos >= max - 1;
+  }
+}
+function wireScrollers() {
+  for (const s of SCROLLERS) {
+    const l = $(s.list);
+    const step = (dir) => l.scrollBy({ [s.axis === 'x' ? 'left' : 'top']: dir * (s.axis === 'x' ? 220 : 120), behavior: 'smooth' });
+    for (const [sel, dir] of [[s.back, -1], [s.fwd, 1]]) {
+      const b = $(sel);
+      let rep = 0;
+      const stop = () => { clearInterval(rep); rep = 0; };
+      // click = one step, hold = keep scrolling
+      b.addEventListener('mousedown', (e) => { if (e.button) return; e.preventDefault(); step(dir); stop(); rep = setTimeout(() => { rep = setInterval(() => step(dir), 120); }, 350); });
+      b.addEventListener('mouseup', stop);
+      b.addEventListener('mouseleave', stop);
+    }
+    l.addEventListener('scroll', updateScrollers, { passive: true });
+    new ResizeObserver(updateScrollers).observe(l);
+  }
+}
 
 function tabAlive(tab) { return paneNodes(tab.layout).some((n) => panes.get(n.id)?.alive); }
 
@@ -712,6 +789,12 @@ function renderTabs() {
 function renderTools() {
   const tab = activeTab();
   $('#closePane').classList.toggle('hidden', !tab || paneNodes(tab.layout).length < 2);
+  // tooltips show the user's current shortcuts
+  const k = (a) => { const c = (state.input.keys[a] || [])[0]; return c ? ` (${c})` : ''; };
+  $('#splitRight').title = 'Nebeneinander teilen' + k('splitRight');
+  $('#splitDown').title = 'Untereinander teilen' + k('splitDown');
+  $('#closePane').title = 'Aktives Pane beenden' + k('closePane');
+  $('#cfgBtn').title = 'Einstellungen & Themes' + k('settings');
 }
 
 function renderStatus() {
@@ -721,9 +804,10 @@ function renderStatus() {
   if (!p) return;
   const list = paneNodes(tab.layout);
   const st = $('#stState');
-  st.textContent = p.alive ? '● ONLINE' : '○ TERMINATED';
+  st.textContent = p.alive ? '● SHELL AKTIV' : '○ SHELL BEENDET';
+  st.title = p.alive ? 'Die Shell in diesem Pane läuft (hat nichts mit Internet zu tun)' : 'Die Shell wurde beendet – Enter startet sie neu';
   st.classList.toggle('dead', !p.alive);
-  $('#stShell').textContent = shellOf(f.shellId).label.toUpperCase() + (list.length > 1 ? ` · PANE ${list.indexOf(f) + 1}/${list.length}` : '');
+  $('#stShell').textContent = shellOf(f.shellId).label.toUpperCase() + (list.length > 1 ? ` · PANE ${list.indexOf(f) + 1}/${list.length}` : '') + (tab.zoomPane ? ' · ZOOM' : '');
   $('#stCwd').textContent = f.cwd || '';
   $('#stSize').textContent = `${p.term.cols}×${p.term.rows} · ${state.fontSize}PX`;
 }
@@ -773,7 +857,7 @@ function showMenu(anchor, items) {
   };
 }
 function hideMenu() { $('#menu').classList.add('hidden'); }
-document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menu') && !e.target.closest('#themeBtn') && !e.target.closest('#newMenuBtn')) hideMenu(); });
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menu') && !e.target.closest('#newMenuBtn')) hideMenu(); });
 
 function shellMenu(anchor) {
   showMenu(anchor, shells.map((s) => ({
@@ -781,16 +865,6 @@ function shellMenu(anchor) {
     sel: s.id === (state.defaultShell || shells[0].id),
     run: () => newTab(s.id),
   })));
-}
-
-function themeMenu(anchor) {
-  const items = Object.entries(allThemes()).map(([k, t]) => ({
-    html: `<span class="sw">${[t.ui.bg, t.ui.accent, t.ui.accent2, t.term.foreground].map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(t.label)}${t.custom ? '<span class="hint">CUSTOM</span>' : ''}`,
-    sel: k === state.theme,
-    run: () => { applyTheme(k); saveSoon(); focusActive(); },
-  }));
-  items.push({ html: '⚙ THEMES · EDITOR · WALLPAPER …', run: () => openSettings('themes') });
-  showMenu(anchor, items);
 }
 
 /* ====================== confirm dialog ====================== */
@@ -854,7 +928,8 @@ function wire() {
   });
   // middle click on tabs: deliberately does nothing
   $('#tabs').addEventListener('auxclick', (e) => e.preventDefault());
-  $('#tabs').addEventListener('wheel', (e) => { $('#tabs').scrollLeft += e.deltaY; }, { passive: true });
+  $('#tabs').addEventListener('wheel', (e) => { $('#tabs').scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
+  wireScrollers();
 
   $('#splitRight').onclick = () => splitPane('row');
   $('#splitDown').onclick = () => splitPane('col');
@@ -883,7 +958,6 @@ function wire() {
   });
   $('#newMenuBtn').onclick = (e) => shellMenu(e.currentTarget);
   $('#archiveBtn').onclick = () => nx.openDataDir();
-  $('#themeBtn').onclick = (e) => themeMenu(e.currentTarget);
 
   $('#wMin').onclick = () => nx.minimize();
   $('#wMax').onclick = () => nx.maximize();
@@ -930,7 +1004,7 @@ function wire() {
     sp.classList.add('drag');
     document.body.classList.add('resizing', 'resize-x');
     const move = (ev) => {
-      state.sidebarWidth = clamp(ev.clientX, 170, 480);
+      state.sidebarWidth = clamp(ev.clientX, 140, 560);
       document.documentElement.style.setProperty('--sbw', state.sidebarWidth + 'px');
     };
     const up = () => {
@@ -963,7 +1037,8 @@ function migrate(saved) {
   return [];
 }
 
-(async function boot() {
+// start only after every renderer script (settings.js, input.js …) has run
+async function boot() {
   wire();
   shells = await nx.shells();
   const saved = await nx.loadState();
@@ -974,6 +1049,10 @@ function migrate(saved) {
     }
     state.look = { ...LOOK_DEFAULTS, ...(saved.look || {}) };
     state.fx = { ...FX_DEFAULTS, ...(saved.fx || {}) };
+    if (saved.input) {
+      const d = inputDefaults();
+      state.input = { ...d, ...saved.input, keys: { ...d.keys, ...(saved.input.keys || {}) } };
+    }
     if (saved.syntax) {
       const d = syntaxDefaults();
       state.syntax = { ...d, ...saved.syntax, tokens: { ...d.tokens, ...(saved.syntax.tokens || {}) }, prompt: { ...d.prompt, ...(saved.syntax.prompt || {}) }, complete: { ...d.complete, ...(saved.syntax.complete || {}) } };
@@ -997,4 +1076,5 @@ function migrate(saved) {
     await newTab();
   }
   render();
-})();
+}
+document.addEventListener('DOMContentLoaded', boot);

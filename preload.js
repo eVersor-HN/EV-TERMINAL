@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld('nx', {
   maximize: () => ipcRenderer.send('win:maximize'),
   close: () => ipcRenderer.send('win:close'),
   onMaximized: (cb) => ipcRenderer.on('win:maximized', (_e, v) => cb(v)),
+  fullscreen: () => ipcRenderer.send('win:fullscreen'),
+  onFullscreen: (cb) => ipcRenderer.on('win:fullscreen', (_e, v) => cb(v)),
   onRequestClose: (cb) => ipcRenderer.on('app:request-close', () => cb()),
   closeConfirmed: () => ipcRenderer.send('app:close-confirmed'),
 });

@@ -9,10 +9,9 @@
 </head>
 <body>
   <header id="titlebar">
-    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.4</span></div>
+    <div class="brand"><span class="logo">&gt;_</span><span class="name">TERMINAL</span><span class="ver">v1.5</span></div>
     <div class="drag"></div>
-    <button id="themeBtn" class="tb-btn" title="Theme wechseln">THEME: <span id="themeName"></span> ▾</button>
-    <button id="cfgBtn" class="tb-btn" title="Einstellungen (Ctrl+,)">⚙ CONFIG</button>
+    <button id="cfgBtn" class="tb-btn" title="Einstellungen &amp; Themes (Ctrl+,)">⚙ CONFIG</button>
     <div class="win-ctl">
       <button id="wMin" title="Minimieren">&#x2013;</button>
       <button id="wMax" title="Maximieren">&#x25A1;</button>
@@ -25,8 +24,11 @@
       <div class="sb-head">
         <span class="label">SESSIONS</span>
         <span id="sessCount" class="count">00</span>
+        <button id="sbHide" class="sb-toggle" title="Seitenleiste einklappen">«</button>
       </div>
+      <button id="sessUp" class="scroller v hidden" title="Liste nach oben">▲</button>
       <ul id="sessList"></ul>
+      <button id="sessDown" class="scroller v hidden" title="Liste nach unten">▼</button>
       <div class="sb-foot">
         <div class="new-row">
           <button id="newBtn" class="btn-primary">+ NEW SESSION</button>
@@ -39,7 +41,10 @@
     <div id="splitter"></div>
     <section id="workspace">
       <div id="tabbar">
+        <button id="sbShow" class="sb-toggle" title="Seitenleiste ausklappen">»</button>
+        <button id="tabsL" class="scroller hidden" title="Tabs nach links">◀</button>
         <nav id="tabs"></nav>
+        <button id="tabsR" class="scroller hidden" title="Tabs nach rechts">▶</button>
         <div id="paneTools">
           <button id="splitRight" title="Nebeneinander teilen (Ctrl+Shift+D)"><span class="ico ico-row"></span>SPLIT</button>
           <button id="splitDown" title="Untereinander teilen (Ctrl+Shift+E)"><span class="ico ico-col"></span>SPLIT</button>
@@ -51,7 +56,7 @@
   </main>
 
   <footer id="statusbar">
-    <span id="stState" class="st-state">● ONLINE</span>
+    <span id="stState" class="st-state">● SHELL AKTIV</span>
     <span id="stShell"></span>
     <span id="stCwd" class="grow"></span>
     <span id="stSize"></span>
@@ -74,10 +79,15 @@
   <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
   <script src="../node_modules/@xterm/addon-serialize/lib/addon-serialize.js"></script>
   <script src="../node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+  <script src="../node_modules/@xterm/addon-search/lib/addon-search.js"></script>
+  <script src="../node_modules/@xterm/addon-unicode11/lib/addon-unicode11.js"></script>
+  <script src="../node_modules/@xterm/addon-webgl/lib/addon-webgl.js"></script>
   <script src="themes.js"></script>
   <script src="fx.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>
+  <script src="input.js"></script>
+  <script src="help.js"></script>
   <script src="adopt.js"></script>
   <script src="dnd.js"></script>
 </body>

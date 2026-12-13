@@ -4,6 +4,63 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.5.0 — 2026-12-13
+
+NEW
+
+- ⚙ CONFIG → INPUT: every keyboard shortcut can be reassigned, added or removed (record by
+  pressing the keys; a combo always belongs to one action). Mouse options: right-click action
+  (smart / paste / context menu / nothing), middle-click paste, copy on select, link opening
+  (Ctrl+click / click / never), scroll speed, word boundaries, bell (flash / sound / off),
+  scrollback length, renderer (GPU / DOM).
+- Search the scrollback: Ctrl+Shift+F, with match count, case, whole word and regex.
+- Zoom a pane to full size and back: Ctrl+Shift+Z.
+- Right-click context menu (copy, paste, select all, search, clear, split, zoom, close).
+- Multi-line paste asks first, with a preview (each line would run immediately).
+- Select all (Ctrl+Shift+A) and clear scrollback (Ctrl+Shift+K).
+- GPU rendering via WebGL, with automatic fallback to DOM.
+- Scroll arrows for the tab strip (◀ ▶) and the session list (▲ ▼), click or hold; the tab strip
+  also has a visible scrollbar now.
+- Real fullscreen with F11; the title bar slides in when the mouse touches the top edge.
+- Focus mode (Ctrl+Shift+M): hides title bar, session list, tab bar and status bar – only the
+  terminal is left. Together with F11 everything is gone.
+- Collapsible session list (Ctrl+Shift+B, « / » buttons).
+- Resize the bars with the mouse: session list width, title bar, tab bar and status bar height
+  (double-click an edge = default). Can be locked in ⚙ CONFIG → DISPLAY → LEISTEN.
+- ⚙ CONFIG → HILFE: every area, button and option explained, searchable, with a table of your
+  current shortcuts.
+- UI scaling by keyboard: Ctrl+Shift+Up / Down, Ctrl+Shift+Home resets (range 70–160 %).
+
+CHANGED
+
+- The theme picker moved from the title bar into ⚙ CONFIG → THEMES.
+- Status bar says SHELL AKTIV / SHELL BEENDET instead of ONLINE / TERMINATED.
+- Links open with Ctrl+click by default (no accidental opening while selecting).
+
+FIXED
+
+- nano, git, node and other tools showed ß, €, – as garbage in PowerShell and CMD: consoles now
+  run in UTF-8.
+- Emoji and CJK characters overlapped (correct Unicode 11 cell widths).
+- With a background effect or wallpaper a second, grey scrollbar with arrows showed through.
+- Light default scrollbars in settings and lists now follow the theme.
+- A save requested while another was running could be dropped.
+- The window could open off-screen after a monitor was disconnected.
+- Git Bash paths are shown with backslashes like the other shells.
+- Dragging the FX sliders no longer re-themes every terminal on each step.
+- With many sessions the list grew out of the window and pushed NEW SESSION and the status bar
+  off-screen.
+- Startup could run before all scripts were loaded.
+- GPU rendering recovers after a lost WebGL context instead of staying on the slower renderer.
+
+KNOWN LIMITS
+
+- Pasting very large text (several KB) into a program that reads raw input in Git Bash (e.g.
+  `cat > file`) can lose data. This is a ConPTY/MSYS limit and happens without TERMINAL too;
+  PowerShell and CMD receive everything.
+
+---
+
 ## 1.4.0 — 2026-12-12
 
 NEW
