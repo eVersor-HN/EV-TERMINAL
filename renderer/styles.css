@@ -490,3 +490,8 @@ body.liga .xterm .xterm-rows { font-variant-ligatures: contextual common-ligatur
 #dropZone { display: grid; place-items: center; color: var(--accent); font-weight: 700; letter-spacing: .25em; font-size: 13px; text-shadow: 0 0 8px var(--bg); }
 #dropZone.hidden { display: none !important; }
 #dropZone[data-side="center"] { border-style: dashed; background: color-mix(in srgb, var(--accent2) 14%, transparent); border-color: var(--accent2); color: var(--accent2); }
+.wl-card .mood { position: absolute; top: 5px; left: 6px; font-style: normal; font-size: 8.5px; letter-spacing: .18em; padding: 1px 5px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--muted); border: 1px solid var(--border); }
+.wl-card .mood.action { color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 50%, transparent); }
+.fx-card .mood { font-style: normal; font-size: 8.5px; letter-spacing: .18em; color: var(--muted); }
+.fx-card .mood.action { color: var(--accent2); }

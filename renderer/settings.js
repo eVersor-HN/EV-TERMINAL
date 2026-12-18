@@ -1,6 +1,6 @@
 'use strict';
 /* global SYNTAX_TOKENS, PROMPT_PARTS, SYNTAX_PRESETS, refHex, pushSyntax, stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
-          saveSoon, confirmDialog, T, I18N, setLang, onLang, applyStaticText, fxActive, fxApply, renderInput, renderHelp, renderProfiles, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
+          saveSoon, confirmDialog, T, I18N, setLang, onLang, applyStaticText, sceneThumb, moodLabel, fxActive, fxApply, renderInput, renderHelp, renderProfiles, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
 
 /* ====================== theme sanitizing (custom + imported) ====================== */
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -248,7 +248,7 @@ async function renderWall(body) {
     <h4>WALLPAPER</h4>
     <div class="wl-grid">
       <div class="wl-card ${isSel(null) ? 'sel' : ''}" data-none="1" style="background:${ui.bg}"><span>${T('KEINS', 'NONE')}</span></div>
-      ${Object.entries(WALL_PRESETS).map(([id, p]) => `<div class="wl-card ${isSel({ kind: 'preset', id }) ? 'sel' : ''}" data-preset="${id}" style="background:${p.css(ui)}"><span>${esc(T(p.labelDe || p.label, p.label))}</span></div>`).join('')}
+      ${Object.entries(WALL_PRESETS).sort((a, b) => (a[1].mood === b[1].mood ? 0 : a[1].mood === 'calm' ? -1 : 1)).map(([id, p]) => `<div class="wl-card ${isSel({ kind: 'preset', id }) ? 'sel' : ''}" data-preset="${id}" style='background:${sceneThumb(id, ui)}'><i class="mood ${p.mood}">${moodLabel(p.mood)}</i><span>${esc(p.label)}</span></div>`).join('')}
       ${images.map((n) => `<div class="wl-card ${isSel({ kind: 'image', name: n }) ? 'sel' : ''}" data-img="${esc(n)}" style="background:url('nxwall://${encodeURIComponent(n)}') center / cover no-repeat, ${ui.bg}"><span>${T('BILD', 'IMAGE')}</span><button class="wl-del" data-delimg="${esc(n)}" title="${T('Bild löschen', 'Delete image')}">${T('LÖSCHEN', 'DEL')}</button></div>`).join('')}
     </div>
     <h4>${T('ANPASSEN', 'ADJUST')}</h4>
@@ -256,7 +256,7 @@ async function renderWall(body) {
     <div class="ctl"><label>${T('UNSCHÄRFE', 'BLUR')}</label><input type="range" id="wlBlur" min="0" max="24" value="${L.wallBlur}"><code id="wlBlurV">${L.wallBlur}px</code></div>
     <div class="ctl"><label>${T('DARSTELLUNG', 'FIT')}</label>${select('wlFit', [['cover', T('FÜLLEN', 'COVER')], ['contain', T('EINPASSEN', 'CONTAIN')], ['tile', T('KACHELN', 'TILE')], ['center', T('ZENTRIERT', 'CENTER')]], L.wallFit)}</div>
     <div class="ctl"><label>${T('BEREICH', 'SCOPE')}</label>${select('wlScope', [['terminal', T('NUR TERMINAL', 'TERMINAL ONLY')], ['window', T('GANZES FENSTER', 'WHOLE WINDOW')]], L.wallScope)}</div>
-    <div class="ed-note">${T('Bilder werden nach <code>%APPDATA%\\Terminal\\wallpapers</code> kopiert. Presets nutzen die Farben des aktiven Themes.', 'Images are copied to <code>%APPDATA%\\Terminal\\wallpapers</code>. Presets use the colors of the active theme.')}</div>`;
+    <div class="ed-note">${T('Bilder werden nach <code>%APPDATA%\\Terminal\\wallpapers</code> kopiert. Die Szenen werden in den Farben des aktiven Themes gemalt – ein anderes Theme ergibt eine andere Stimmung.', 'Images are copied to <code>%APPDATA%\\Terminal\\wallpapers</code>. The scenes are painted in the colors of the active theme – another theme gives another mood.')}</div>`;
 
   const set = (wp) => { L.wallpaper = wp; applyLook(); saveSoon(); renderWall(body); };
   body.onclick = async (e) => {
@@ -544,7 +544,7 @@ function renderFx(body) {
     <h4>${T('EFFEKT', 'EFFECT')}</h4>
     <div class="fx-grid">
       <div class="fx-card ${!F.id ? 'sel' : ''}" data-fx=""><b>${T('KEINER', 'NONE')}</b><span>${T('Kein Effekt', 'No effect')}</span></div>
-      ${Object.entries(window.FX).map(([k, e]) => `<div class="fx-card ${F.id === k ? 'sel' : ''}" data-fx="${k}"><b>${esc(e.label)}</b><span>${esc(T(e.desc, e.descEn || e.desc))}</span></div>`).join('')}
+      ${Object.entries(window.FX).sort((a, b) => (a[1].mood === b[1].mood ? 0 : a[1].mood === 'calm' ? -1 : 1)).map(([k, e]) => `<div class="fx-card ${F.id === k ? 'sel' : ''}" data-fx="${k}"><b>${esc(e.label)}</b><i class="mood ${e.mood}">${moodLabel(e.mood)}</i><span>${esc(T(e.desc, e.descEn || e.desc))}</span></div>`).join('')}
     </div>
     <h4>${T('REGLER', 'CONTROLS')}</h4>
     <div class="ctl"><label>${T('SICHTBARKEIT', 'VISIBILITY')}</label><input type="range" id="fxOp" min="0" max="100" value="${Math.round(F.opacity * 100)}"><code id="fxOpV">${Math.round(F.opacity * 100)}%</code></div>

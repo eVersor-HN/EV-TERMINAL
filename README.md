@@ -129,11 +129,11 @@ LOOK
 - Syntax colors while typing (PowerShell) and a colored prompt with ADMIN
   marker and git branch (PowerShell, Bash, CMD). Follows the theme by default,
   every token individually adjustable, presets included.
-- 20 animated background effects (Neuro-Links, Glitch, Data Rain, Radar,
+- 24 animated background effects (Neuro-Links, Glitch, Data Rain, Radar,
   Circuit, Warp, Helix, Aurora …) inside the terminal area only, with
   visibility, speed, density and frame-rate controls; colors follow the theme
   or are set by hand.
-- Wallpapers: your own images or 14 procedural backgrounds that follow the
+- Wallpapers: your own images or 9 cyberpunk scenes painted in the theme colors (calm and action) that follow the
   active theme. Dim, blur, fit, and terminal-only or whole-window scope.
 - Fonts: any installed font, or import your own `.ttf` / `.otf` / `.woff`.
   Size, line height, letter spacing, normal and bold weight, separate

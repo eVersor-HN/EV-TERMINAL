@@ -323,7 +323,7 @@ function applyWall(t) {
     img.style.background = `url("nxwall://${encodeURIComponent(wp.name)}") ${fit}, ${t.ui.bg}`;
   } else {
     const pr = WALL_PRESETS[wp.id];
-    img.style.background = pr ? pr.css(t.ui) : t.ui.bg;
+    img.style.background = pr ? sceneBackground(wp.id, t.ui) : t.ui.bg;
   }
   img.style.filter = L.wallBlur > 0 ? `blur(${L.wallBlur}px)` : '';
   img.style.transform = L.wallBlur > 0 ? 'scale(1.06)' : '';

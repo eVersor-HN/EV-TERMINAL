@@ -4,6 +4,21 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.8.0 — 2026-12-18
+
+NEW
+
+- New wallpapers: nine cyberpunk scenes painted in the colors of the active theme instead of simple
+  gradients – calm: Neon Skyline, Night Rain, Neural Mesh, Deep Circuit, Kanji Alley; action: Glitch City,
+  Data Storm, Hyperdrive, HUD Lock. Marked CALM / ACTION.
+- Four new animated cyberpunk effects: Night City (skyline with flying cars), Rain on Glass (calm),
+  Synapse Storm, Netrun (action). All 24 effects are marked CALM or ACTION.
+- Saving survives power cuts: the state is flushed to disk before it replaces the old file (plus .bak).
+  Autosave interval, on/off and the number of saved lines per pane are adjustable (SETTINGS → INPUT →
+  SAVING), with SAVE NOW.
+
+---
+
 ## 1.7.3 — 2026-12-18
 
 FIXED (found by a randomized chaos test across the whole app)

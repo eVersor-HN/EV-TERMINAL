@@ -163,7 +163,7 @@ const HELP_DE = () => [
 
   ['cfg3', 'EINSTELLUNGEN · FX (ANIMIERTE HINTERGRÜNDE)', `
     <ul>
-      <li>20 Effekte (Neuro-Links, Glitch, Data Rain, Radar, Warp, Aurora …) – nur im Terminalbereich, hinter dem Text. <b>KEINER</b> schaltet ab.</li>
+      <li>24 Effekte, gekennzeichnet als RUHIG oder ACTION (Neuro-Links, Night City, Rain on Glass, Synapse Storm, Netrun, Glitch, Data Rain, Warp …) – nur im Terminalbereich, hinter dem Text. <b>KEINER</b> schaltet ab.</li>
       <li><b>SICHTBARKEIT</b> (Deckkraft), <b>TEMPO</b>, <b>DICHTE</b> (Anzahl der Elemente), <b>BILDRATE</b> (24 sparsam, 30, 60 flüssig).</li>
       <li><b>THEME-FARBEN NUTZEN</b>: Farben folgen dem Theme. Abgeschaltet lassen sich <b>FARBE 1</b> und <b>FARBE 2</b> frei wählen.</li>
       <li>Läuft nicht, solange das Fenster minimiert ist – kostet dann nichts.</li>
@@ -185,7 +185,7 @@ const HELP_DE = () => [
   ['cfg5', 'EINSTELLUNGEN · WALLPAPER &amp; ANZEIGE', `
     <h5>WALLPAPER</h5>
     <ul>
-      <li><b>+ BILD WÄHLEN …</b> fügt ein eigenes Bild hinzu (es wird in den Datenordner kopiert). 14 Presets sind generierte Hintergründe in den Theme-Farben. <b>KEINS</b> = aus, <b>LÖSCHEN</b> (Mouse-over) löscht ein Bild.</li>
+      <li><b>+ BILD WÄHLEN …</b> fügt ein eigenes Bild hinzu (es wird in den Datenordner kopiert). Dazu 9 Cyberpunk-Szenen (RUHIG / ACTION), gemalt in den Farben des aktiven Themes. <b>KEINS</b> = aus, <b>LÖSCHEN</b> (Mouse-over) löscht ein Bild.</li>
       <li><b>ABDUNKELN</b>, <b>UNSCHÄRFE</b>, <b>DARSTELLUNG</b> (füllen, einpassen, kacheln, zentriert), <b>BEREICH</b> (nur Terminal oder ganzes Fenster).</li>
     </ul>
     <h5>ANZEIGE</h5>
@@ -434,7 +434,7 @@ const HELP_EN = () => [
 
   ['cfg3', 'SETTINGS · FX (ANIMATED BACKGROUNDS)', `
     <ul>
-      <li>20 effects (Neuro-Links, Glitch, Data Rain, Radar, Warp, Aurora …) – only in the terminal area, behind the text. <b>NONE</b> turns it off.</li>
+      <li>24 effects, marked CALM or ACTION (Neuro-Links, Night City, Rain on Glass, Synapse Storm, Netrun, Glitch, Data Rain, Warp …) – only in the terminal area, behind the text. <b>NONE</b> turns it off.</li>
       <li><b>VISIBILITY</b> (opacity), <b>SPEED</b>, <b>DENSITY</b> (number of elements), <b>FRAME RATE</b> (24 light, 30, 60 smooth).</li>
       <li><b>USE THEME COLORS</b>: colors follow the theme. When off, <b>COLOR 1</b> and <b>COLOR 2</b> can be chosen freely.</li>
       <li>Paused while the window is minimized – then it costs nothing.</li>
@@ -456,7 +456,7 @@ const HELP_EN = () => [
   ['cfg5', 'SETTINGS · WALLPAPER &amp; DISPLAY', `
     <h5>WALLPAPER</h5>
     <ul>
-      <li><b>+ CHOOSE IMAGE …</b> adds your own picture (copied to the data folder). 14 presets are generated backgrounds in the theme colors. <b>NONE</b> = off, <b>DEL</b> (mouse-over) deletes an image.</li>
+      <li><b>+ CHOOSE IMAGE …</b> adds your own picture (copied to the data folder). Plus 9 cyberpunk scenes (CALM / ACTION), painted in the colors of the active theme. <b>NONE</b> = off, <b>DEL</b> (mouse-over) deletes an image.</li>
       <li><b>DIM</b>, <b>BLUR</b>, <b>FIT</b> (cover, contain, tile, center), <b>SCOPE</b> (terminal only or whole window).</li>
     </ul>
     <h5>DISPLAY</h5>
