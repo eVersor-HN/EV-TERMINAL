@@ -1,6 +1,6 @@
 {
   "name": "terminal",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Minimalist cyberpunk/corpo terminal for Windows: persistent sessions, split panes, 30 themes, theme editor, wallpapers and accident-proof tabs",
   "main": "main.js",
   "scripts": {

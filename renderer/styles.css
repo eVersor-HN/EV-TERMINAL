@@ -480,3 +480,10 @@ body.liga .xterm .xterm-rows { font-variant-ligatures: contextual common-ligatur
 .pal-g { flex: 0 0 110px; color: var(--muted); font-size: 10px; letter-spacing: .14em; }
 .pal-l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .05em; }
 .pal-row .hint { color: var(--muted); font-size: 10px; }
+
+/* close button per pane (hover, split sessions) */
+.pane-close { position: absolute; top: 4px; right: 52px; z-index: 6; width: 18px; height: 18px; display: grid; place-items: center;
+  color: var(--muted); background: var(--panel); border: 1px solid var(--border); font-size: 10px; padding: 0; opacity: 0; transition: opacity .12s; }
+.tab-host.multi .pane:hover > .pane-close { opacity: .85; }
+.pane-close:hover { color: #fff; background: var(--danger); border-color: var(--danger); opacity: 1 !important; }
+.tab-host:not(.multi) .pane-close, body.dnd .pane-close { display: none; }

@@ -345,6 +345,7 @@ function queueFit(p) {
     for (const x of fitQueue) if (x.opened && panes.has(x.node.id)) { try { x.fit.fit(); } catch {} }
     fitQueue.clear();
     renderStatus();
+    checkTinyPanes();
   });
 }
 const ro = new ResizeObserver((entries) => { for (const e of entries) { const p = elToPane.get(e.target); if (p) queueFit(p); } });
@@ -364,13 +365,21 @@ function createPane(node, tab) {
   pin.textContent = '◉';
   const syncPin = () => {
     el.classList.toggle('keep-lit', !!node.noDim);
+    if (el.lastChild && el.lastChild.className === 'pane-close') el.lastChild.title = T('Dieses Pane schließen', 'Close this pane');
     grip.title = T('Pane ziehen: an einen Rand, auf einen Tab oder in die leere Tab-Leiste', 'Drag the pane: onto an edge, onto a tab or into the empty tab bar');
     pin.title = node.noDim ? T('Immer hell – klicken, um wieder mitzudimmen', 'Always lit – click to dim again') : T('Nie dimmen (immer hell lassen)', 'Never dim (keep lit)');
   };
   syncPin();
   pin.addEventListener('mousedown', (e) => e.stopPropagation());
   pin.addEventListener('click', (e) => { e.stopPropagation(); node.noDim = !node.noDim; syncPin(); saveSoon(); });
-  el.append(xt, grip, pin);
+  // ✕ closes just this pane (asks first)
+  const cls = document.createElement('button');
+  cls.className = 'pane-close';
+  cls.textContent = '✕';
+  cls.title = T('Dieses Pane schließen', 'Close this pane');
+  cls.addEventListener('mousedown', (e) => e.stopPropagation());
+  cls.addEventListener('click', (e) => { e.stopPropagation(); closePane(p.tabId, node.id); });
+  el.append(xt, grip, pin, cls);
 
   const term = new Terminal({
     fontFamily: fontStack(),
@@ -503,6 +512,51 @@ function setCwd(id, cwd) {
 }
 
 /* ====================== layout ====================== */
+// minimum usable pane: 20 columns × 5 rows
+const MIN_COLS = 20, MIN_ROWS = 5;
+function cellSize() {
+  for (const p of panes.values()) {
+    try { const c = p.term._core._renderService.dimensions.css.cell; if (c.width && c.height) return { w: c.width, h: c.height }; } catch {}
+  }
+  return { w: state.fontSize * 0.6, h: state.fontSize * (state.look.lineHeight || 1.15) };
+}
+// pixels a subtree needs along an axis ('x' or 'y')
+function neededPx(n, axis, cs) {
+  if (n.type === 'pane') return axis === 'x' ? MIN_COLS * cs.w + 18 : MIN_ROWS * cs.h + 14;
+  const same = (n.dir === 'row') === (axis === 'x');
+  const a = neededPx(n.a, axis, cs), b = neededPx(n.b, axis, cs);
+  return same ? a + b + 4 : Math.max(a, b);
+}
+// leaves along an axis — used to spread space evenly
+function leafCount(n, dir) {
+  if (n.type === 'pane') return 1;
+  return n.dir === dir ? leafCount(n.a, dir) + leafCount(n.b, dir) : Math.max(leafCount(n.a, dir), leafCount(n.b, dir));
+}
+function equalize(n) {
+  if (n.type === 'pane') return;
+  const a = leafCount(n.a, n.dir), b = leafCount(n.b, n.dir);
+  n.ratio = a / (a + b);
+  equalize(n.a); equalize(n.b);
+}
+function equalizeTab(tab, quiet) {
+  if (!tab || tab.layout.type === 'pane') return;
+  equalize(tab.layout);
+  renderLayout(tab);
+  for (const n of paneNodes(tab.layout)) { const p = panes.get(n.id); if (p) queueFit(p); }
+  saveSoon();
+  if (!quiet) toast(T('PANES GLEICHMÄSSIG VERTEILT', 'PANES SPREAD EVENLY'));
+}
+// after window resizes: if a pane got too small to use, spread the space evenly again
+let tinyTimer = 0;
+function checkTinyPanes() {
+  clearTimeout(tinyTimer);
+  tinyTimer = setTimeout(() => {
+    const tab = activeTab();
+    if (!tab || tab.layout.type === 'pane' || tab.zoomPane) return;
+    const tiny = paneNodes(tab.layout).some((n) => { const t = panes.get(n.id)?.term; return t && (t.cols < MIN_COLS - 4 || t.rows < MIN_ROWS - 2); });
+    if (tiny) equalizeTab(tab, true);
+  }, 400);
+}
 function buildNode(node, tab) {
   if (node.type === 'pane') return panes.get(node.id).el;
   const wrap = document.createElement('div');
@@ -524,9 +578,12 @@ function buildNode(node, tab) {
     const rect = wrap.getBoundingClientRect();
     document.body.classList.add('resizing', node.dir === 'row' ? 'resize-x' : 'resize-y');
     d.classList.add('drag');
+    const axis = node.dir === 'row' ? 'x' : 'y', total = axis === 'x' ? rect.width : rect.height, cs = cellSize();
+    let lo = neededPx(node.a, axis, cs) / total, hi = 1 - neededPx(node.b, axis, cs) / total;
+    if (lo > hi) lo = hi = 0.5;
     const move = (ev) => {
       const r = node.dir === 'row' ? (ev.clientX - rect.left) / rect.width : (ev.clientY - rect.top) / rect.height;
-      node.ratio = clamp(r, 0.08, 0.92);
+      node.ratio = clamp(r, Math.max(0.03, lo), Math.min(0.97, hi));
       setFlex();
     };
     const up = () => {
@@ -650,16 +707,18 @@ function activateTab(id, silent) {
   if (!silent) { render(); saveSoon(); }
 }
 
+let splitBusy = false;
 async function splitPane(dir) {
   const tab = activeTab();
-  if (!tab || modalOpen) return;
+  if (!tab || modalOpen || splitBusy) return;
   const f = focusedNode(tab);
-  // keep panes usable: both halves need at least 20 columns / 5 rows
-  const ft = panes.get(f.id)?.term;
-  if (ft && ((dir === 'row' && ft.cols < 2 * 20 + 2) || (dir === 'col' && ft.rows < 2 * 5 + 1))) {
+  // keep panes usable: both halves need at least MIN_COLS × MIN_ROWS
+  const fp = panes.get(f.id), ft = fp && fp.opened ? fp.term : null;
+  if (!ft || (dir === 'row' ? ft.cols < 2 * MIN_COLS + 2 || ft.rows < MIN_ROWS : ft.rows < 2 * MIN_ROWS + 1 || ft.cols < MIN_COLS)) {
     toast(T('KEIN PLATZ FÜR EIN WEITERES PANE – FENSTER VERGRÖSSERN, SCHRIFT VERKLEINERN ODER ANDERS HERUM TEILEN', 'NO ROOM FOR ANOTHER PANE – ENLARGE THE WINDOW, USE A SMALLER FONT OR SPLIT THE OTHER WAY'));
     return;
   }
+  splitBusy = true;
   tab.zoomPane = null;
   const nn = { type: 'pane', id: uid(), shellId: f.shellId, profile: f.profile || null, cwd: f.cwd };
   tab.layout = replaceNode(tab.layout, f.id, { type: 'split', dir, ratio: 0.5, a: f, b: nn });
@@ -667,7 +726,7 @@ async function splitPane(dir) {
   renderLayout(tab);
   tab.focusPane = nn.id;
   markFocused(tab);
-  await openPane(nn.id, false);
+  try { await openPane(nn.id, false); } finally { splitBusy = false; }
   panes.get(nn.id)?.term.focus();
   render();
   saveSoon();

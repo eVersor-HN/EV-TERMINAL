@@ -4,6 +4,23 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.7.1 — 2026-12-18
+
+FIXED
+
+- Panes could still become tiny: dividers could be dragged to the edge and a narrow pane could then
+  be split again and again. Now every pane keeps at least 20 × 5 characters – dividers stop there,
+  splitting checks width and height, and dropping a dragged pane respects it too.
+- If a pane gets too small anyway (smaller window, old saved layout), the space is spread evenly again
+  automatically.
+
+NEW
+
+- ✕ on every pane (on mouse-over) closes exactly that pane.
+- SPREAD EVENLY in the pane's right-click menu, the command palette and as an assignable shortcut.
+
+---
+
 ## 1.7.0 — 2026-12-13
 
 NEW

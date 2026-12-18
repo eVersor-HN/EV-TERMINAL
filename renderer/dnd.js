@@ -1,6 +1,6 @@
 'use strict';
 /* global state, panes, hosts, activity, elToPane, tabById, paneNodes, replaceNode, removeNode, focusedNode,
-          renderLayout, activateTab, markFocused, render, save, uid, pad, $ */
+          renderLayout, activateTab, markFocused, render, save, uid, pad, $, MIN_COLS, MIN_ROWS */
 
 /*
  * Drag & drop layout:
@@ -115,6 +115,9 @@ term.addEventListener('dragover', (e) => {
   const { side, r } = zoneOf(paneEl, e.clientX, e.clientY);
   const self = DND.kind === 'pane' ? p.node.id === DND.paneId : p.tabId === DND.tabId;
   if (side === 'center' || self) { zoneEl.classList.add('hidden'); return; }
+  // the target pane must stay usable after being halved
+  const t = p.term;
+  if (t && ((side === 'left' || side === 'right') ? t.cols < 2 * MIN_COLS + 2 : t.rows < 2 * MIN_ROWS + 1)) { zoneEl.classList.add('hidden'); return; }
   e.preventDefault();
   e.stopPropagation();
   e.dataTransfer.dropEffect = 'move';

@@ -2,7 +2,7 @@
 /* global nx, state, panes, esc, $, activeTab, focusedNode, paneNodes, newTab, closePane, splitPane, moveFocus, cycle, setFontSize,
           openSettings, markFocused, renderStatus, queueFit, confirmDialog, showMenu, hideMenu, saveSoon, applyLook, toast,
           SECTIONS, KEY_DEFAULTS, inputDefaults, WebglAddon, select, T, onLang, relabelSettings,
-          jumpCommand, toggleBroadcast, openPalette, reopenTab, renameActive, extraInputHtml, extraInputChange, extraInputClick */
+          jumpCommand, equalizeTab, toggleBroadcast, openPalette, reopenTab, renameActive, extraInputHtml, extraInputChange, extraInputClick */
 
 /*
  * Keyboard shortcuts (freely assignable), mouse behaviour, paste guard, scrollback search,
@@ -20,6 +20,7 @@ const ACTION_DEFS = [
   ['splitRight', 'TEILEN NEBENEINANDER', 'SPLIT SIDE BY SIDE'],
   ['splitDown', 'TEILEN UNTEREINANDER', 'SPLIT STACKED'],
   ['zoomPane', 'PANE ZOOMEN (VOLLE FLÄCHE)', 'ZOOM PANE (FULL AREA)'],
+  ['equalize', 'PANES GLEICH VERTEILEN', 'SPREAD PANES EVENLY', 'Gibt allen Panes der Session gleich viel Platz – hilft, wenn eines zu klein geworden ist.', 'Gives all panes of the session the same space – helps when one got too small.'],
   ['nextTab', 'NÄCHSTE SESSION', 'NEXT SESSION'],
   ['prevTab', 'VORHERIGE SESSION', 'PREVIOUS SESSION'],
   ['focusLeft', 'FOKUS LINKES PANE', 'FOCUS LEFT PANE'],
@@ -86,6 +87,7 @@ function runAction(action, p, ev) {
     case 'splitRight': splitPane('row'); return true;
     case 'splitDown': splitPane('col'); return true;
     case 'zoomPane': toggleZoom(); return true;
+    case 'equalize': equalizeTab(activeTab()); return true;
     case 'nextTab': cycle(1); return true;
     case 'prevTab': cycle(-1); return true;
     case 'focusLeft': return moveFocus('left') ? true : 'pass';
@@ -261,6 +263,7 @@ function paneMenu(p, x, y) {
     { html: T('TEILEN NEBENEINANDER', 'SPLIT SIDE BY SIDE') + hint('splitRight'), run: () => splitPane('row') },
     { html: T('TEILEN UNTEREINANDER', 'SPLIT STACKED') + hint('splitDown'), run: () => splitPane('col') },
     multi && { html: (tab.zoomPane ? T('ZOOM BEENDEN', 'UNZOOM') : T('PANE ZOOMEN', 'ZOOM PANE')) + hint('zoomPane'), run: toggleZoom },
+    multi && { html: T('GLEICH VERTEILEN', 'SPREAD EVENLY') + hint('equalize'), run: () => equalizeTab(tab) },
     multi && { html: T('PANE BEENDEN', 'CLOSE PANE') + hint('closePane'), run: () => closePane(tab.id, p.node.id) },
     { html: (CH.full ? T('VOLLBILD BEENDEN', 'EXIT FULLSCREEN') : T('VOLLBILD', 'FULLSCREEN')) + hint('fullscreen'), run: () => nx.fullscreen() },
     !CH.focus && { html: (sidebarShown() ? T('SEITENLEISTE AUSBLENDEN', 'HIDE SESSION LIST') : T('SEITENLEISTE EINBLENDEN', 'SHOW SESSION LIST')) + hint('toggleSidebar'), run: () => setSidebar(!sidebarShown()) },

@@ -232,7 +232,9 @@ const HELP_DE = () => [
       <li><b>Befehlspalette</b> (${K('palette')}): ein Suchfeld für alles – Aktionen, Sessions, neue Shells, Profile, Themes, Effekte, Einstellungen, geschlossene Sessions. Tippen filtert (auch Abkürzungen wie „synthw“), ↑↓ wählen, Enter ausführen, Esc schließen.</li>
       <li><b>Wiederöffnen</b> (${K('reopenTab')}): holt die zuletzt geschlossene Session zurück – Name, Farbe, Splits, Ordner und Verlauf (die Programme darin starten neu). Die letzten 10 bleiben gespeichert, auch über einen Neustart.</li>
       <li><b>An alle Panes tippen</b> (${K('broadcast')}): Was du tippst oder einfügst, geht gleichzeitig an alle Panes der Session – z. B. derselbe Befehl auf mehreren Servern. Erkennbar am farbigen Rahmen, ⇶ im Tab und „AN ALLE“ in der Statusleiste. Nochmal drücken = aus.</li>
-      <li><b>Split-Grenze</b>: Geteilt wird nur, solange jede Hälfte mindestens 20 Spalten × 5 Zeilen hat – sonst erscheint ein Hinweis (Fenster vergrößern, Schrift verkleinern oder anders herum teilen).</li>
+      <li><b>Mindestgröße</b>: Jedes Pane behält mindestens 20 Spalten × 5 Zeilen. Teilen klappt nur, solange das passt (sonst ein Hinweis), Trennlinien bleiben vorher stehen, und wird ein Pane durch ein kleineres Fenster zu klein, verteilt TERMINAL den Platz automatisch neu.</li>
+      <li><b>Gleich verteilen</b>: Rechtsklick-Menü im Pane → GLEICH VERTEILEN (${K('equalize')}) gibt allen Panes der Session gleich viel Platz.</li>
+      <li><b>✕</b> oben rechts im Pane (bei Mouse-over) schließt genau dieses Pane.</li>
     </ul>`],
 
   ['hotkey', 'GLOBALER HOTKEY &amp; QUAKE-MODUS', `
@@ -500,7 +502,9 @@ const HELP_EN = () => [
       <li><b>Command palette</b> (${K('palette')}): one search field for everything – actions, sessions, new shells, profiles, themes, effects, settings, closed sessions. Typing filters (abbreviations like “synthw” work), ↑↓ select, Enter runs, Esc closes.</li>
       <li><b>Reopen</b> (${K('reopenTab')}): brings back the last closed session – name, color, splits, folders and history (programs in it start fresh). The last 10 are kept, even across restarts.</li>
       <li><b>Broadcast</b> (${K('broadcast')}): what you type or paste goes to all panes of the session at once – e.g. the same command on several servers. Shown by a colored frame, ⇶ in the tab and “BROADCAST” in the status bar. Press again = off.</li>
-      <li><b>Split limit</b>: splitting only works while each half keeps at least 20 columns × 5 rows – otherwise a note appears (enlarge the window, use a smaller font or split the other way).</li>
+      <li><b>Minimum size</b>: every pane keeps at least 20 columns × 5 rows. Splitting only works while that fits (otherwise a note appears), dividers stop before, and if a smaller window makes a pane too small, TERMINAL spreads the space evenly again.</li>
+      <li><b>Spread evenly</b>: right-click menu in a pane → SPREAD EVENLY (${K('equalize')}) gives all panes of the session the same space.</li>
+      <li><b>✕</b> at the top right of a pane (on mouse-over) closes exactly that pane.</li>
     </ul>`],
 
   ['hotkey', 'GLOBAL HOTKEY &amp; QUAKE MODE', `
