@@ -2,12 +2,12 @@
 /* global T, I18N, nx, state, panes, hosts, shells, esc, $, uid, pad, clamp, activeTab, tabById, focusedNode, paneNodes, newTab, openTab,
           activateTab, focusPane, render, renderStatus, saveSoon, save, snapNode, showMenu, hideMenu, toast, startRename, closeTab,
           runAction, ACTIONS, keyHint, comboOf, openSettings, closeSettings, SECTIONS, sectionLabel, allThemes, applyTheme, applyLook,
-          markActivity, select, confirmDialog, onLang, ImageAddon */
+          markActivity, select, confirmDialog, onLang, inputDefaults, normalizeTheme, setFontSize, setLang, restartAutosave */
 
 /*
  * v1.7: profiles, shell integration (command marks, durations, notifications), broadcast input,
  * tab colors + tab menu, command palette, reopen closed sessions, global hotkey, file links,
- * inline images, ligatures.
+ * ligatures.
  */
 
 /* ====================== profiles ====================== */
@@ -54,17 +54,20 @@ function attachExtras(p) {
     }
     return true;
   });
+  // recording: when a line is finished, log it as it stands on screen (redraws already applied)
+  term.onLineFeed(() => {
+    if (!p.rec) return;
+    const b = term.buffer.active;
+    if (b.type === 'alternate') return;                    // full-screen programs (nano, vim …) are not logged line by line
+    let y = b.baseY + b.cursorY - 1, text = '';
+    const line = b.getLine(y);
+    if (!line) return;
+    text = line.translateToString(true);
+    while (y > 0 && b.getLine(y) && b.getLine(y).isWrapped) { y--; text = b.getLine(y).translateToString(true) + text; }
+    nx.recLine(p.node.id, text);
+  });
   // clickable file:line links
   term.registerLinkProvider({ provideLinks: (y, cb) => cb(fileLinks(p, y)) });
-}
-
-// called from applyLook for every pane: inline images on/off
-function syncExtras(p) {
-  if (!p.opened) return;   // the image addon needs an opened terminal
-  const want = !!state.look.images;
-  if (want && !p.img && typeof ImageAddon !== 'undefined') {
-    try { p.img = new ImageAddon.ImageAddon({ sixelSupport: true, iipSupport: true, storageLimit: 64 }); p.term.loadAddon(p.img); } catch { p.img = null; }
-  } else if (!want && p.img) { try { p.img.dispose(); } catch {} p.img = null; }
 }
 
 function noteInput(p, d) {
@@ -231,6 +234,7 @@ function tabMenu(e) {
     { html: T('FARBE …', 'COLOR …'), run: () => setTimeout(() => colorMenu(anchor, tab), 0) },
     { html: T('DUPLIZIEREN', 'DUPLICATE'), run: () => duplicateTab(tab) },
     paneNodes(tab.layout).length > 1 && { html: (tab.broadcast ? T('AN ALLE PANES: AUS', 'BROADCAST: OFF') : T('AN ALLE PANES TIPPEN', 'BROADCAST TO ALL PANES')) + hint('broadcast'), run: () => toggleBroadcast(tab) },
+    { html: (tab.private ? T('PRIVAT: AUS', 'PRIVATE: OFF') : T('🔒 PRIVAT', '🔒 PRIVATE')), run: () => togglePrivate(tab) },
     { html: T('SESSION BEENDEN', 'TERMINATE SESSION'), run: () => closeTab(tab.id) },
   ].filter(Boolean));
 }
@@ -449,6 +453,7 @@ function renderProfileEdit(body) {
     <div class="ctl"><label>${T('STARTORDNER', 'START FOLDER')}</label><input id="pfCwd" value="${esc(d.cwd || '')}" placeholder="%USERPROFILE%\\Projekte" spellcheck="false"></div>
     <div class="ctl"><label>${T('STARTBEFEHL', 'START COMMAND')}</label><input id="pfCmd" value="${esc(d.startCmd || '')}" placeholder="ssh user@server · npm run dev" spellcheck="false"></div>
     <div class="ctl top"><label>${T('UMGEBUNGSVARIABLEN', 'ENVIRONMENT')}</label><textarea id="pfEnv" rows="4" spellcheck="false" placeholder="NODE_ENV=development&#10;PATH=%PATH%;C:\\Tools">${esc(d.env || '')}</textarea></div>
+    <div class="ctl"><label>${T('PRIVAT (KEIN INHALT, KEIN VERLAUF GESPEICHERT)', 'PRIVATE (NO CONTENT, NO HISTORY SAVED)')}</label><input type="checkbox" id="pfPriv" ${d.private ? 'checked' : ''}></div>
     <div class="ctl"><label>${T('FARBE', 'COLOR')}</label><div class="pf-cols"><button class="pdot none ${!d.color ? 'sel' : ''}" data-pcol=""></button>${TAB_COLORS.map(([c]) => `<button class="pdot ${d.color === c ? 'sel' : ''}" data-pcol="${c}" style="background:${c}"></button>`).join('')}</div></div>
     <div class="ed-note">${T('ARGUMENTE gehen an die Shell bzw. das Programm (bei CMD nicht möglich – dafür STARTBEFEHL nutzen). STARTBEFEHL wird nach dem Start einmal eingetippt, z. B. eine SSH-Verbindung. Ordner und Variablen dürfen %VARIABLEN% enthalten. Eine Zeile pro Variable: NAME=WERT.', 'ARGUMENTS go to the shell or program (not possible for CMD – use START COMMAND instead). START COMMAND is typed once after start, e.g. an SSH connection. Folder and variables may contain %VARIABLES%. One variable per line: NAME=VALUE.')}</div>
     <div class="st-actions sticky">
@@ -459,7 +464,7 @@ function renderProfileEdit(body) {
   const read = () => {
     d.name = $('#pfName').value.trim() || T('Profil', 'Profile');
     d.base = $('#pfBase').value; d.exe = $('#pfExe').value.trim(); d.args = $('#pfArgs').value.trim();
-    d.cwd = $('#pfCwd').value.trim(); d.startCmd = $('#pfCmd').value.trim(); d.env = $('#pfEnv').value;
+    d.cwd = $('#pfCwd').value.trim(); d.startCmd = $('#pfCmd').value.trim(); d.env = $('#pfEnv').value; d.private = $('#pfPriv').checked;
   };
   const store = () => {
     read();
@@ -490,6 +495,10 @@ function extraInputHtml() {
     <div class="ctl"><label>${T('AB DAUER', 'FROM DURATION')}</label><input type="range" id="xSecs" min="3" max="300" step="1" value="${I.notifySecs}"><code id="xSecsV">${I.notifySecs}s</code></div>
     <div class="ctl"><label>${T('AUCH WENN DAS FENSTER IM FOKUS IST', 'ALSO WHEN THE WINDOW IS FOCUSED')}</label><input type="checkbox" id="xAlways" ${I.notifyAlways ? 'checked' : ''}></div>
     <div class="ed-note">${T('Die Statusleiste zeigt Laufzeit und Ergebnis des letzten Befehls (✓ / ✗ Exit-Code). Mit', 'The status bar shows duration and result of the last command (✓ / ✗ exit code). Use')} ${esc(keyHint('prevCommand') || '—')} / ${esc(keyHint('nextCommand') || '—')} ${T('springst du zwischen früheren Befehlen.', 'to jump between earlier commands.')}</div>
+    <h4>${T('MITSCHNITT &amp; PRIVATSPHÄRE', 'RECORDING &amp; PRIVACY')}</h4>
+    <div class="ctl"><label>${T('JEDE NEUE SESSION MITSCHNEIDEN', 'RECORD EVERY NEW SESSION')}</label><input type="checkbox" id="xRecAll" ${I.recAll ? 'checked' : ''}></div>
+    <div class="st-actions"><button class="btn-ghost" id="xRecDir">${T('MITSCHNITT-ORDNER ÖFFNEN', 'OPEN RECORDINGS FOLDER')}</button></div>
+    <div class="ed-note">${T('Ein Mitschnitt schreibt alles, was in einem Pane erscheint (inkl. getippter Befehle), als Text mit Zeitstempel pro Zeile in eine Datei – z. B. als Nachweis für Pentest-Berichte. Ein/aus pro Pane:', 'A recording writes everything that appears in a pane (including typed commands) as text with a timestamp per line to a file – e.g. as evidence for pentest reports. On/off per pane:')} ${esc(keyHint('record') || '—')} ${T('oder Rechtsklick-Menü.', 'or right-click menu.')} ${T('<b>Private Sessions</b>', '<b>Private sessions</b>')} (${esc(keyHint('newPrivate') || '—')}, ${T('Tab-Menü', 'tab menu')}) ${T('speichern keinen Inhalt, archivieren nichts, landen nicht in „Wiederöffnen“ und die Shell schreibt keinen Befehlsverlauf.', 'save no content, archive nothing, are not kept for "reopen" and the shell writes no command history.')}</div>
     <h4>${T('DATEIEN ÖFFNEN (DATEI:ZEILE)', 'OPEN FILES (FILE:LINE)')}</h4>
     <div class="ctl"><label>${T('ÖFFNEN MIT', 'OPEN WITH')}</label>${select('xEditor', [['auto', T('AUTOMATISCH', 'AUTOMATIC') + (editorList[0] ? ` (${editorList[0].label.toUpperCase()})` : ` (${T('WINDOWS-STANDARD', 'WINDOWS DEFAULT')})`)], ...editorList.map((e) => [e.id, e.label.toUpperCase()]), ['default', T('WINDOWS-STANDARDPROGRAMM', 'WINDOWS DEFAULT APP')], ['custom', T('EIGENER BEFEHL …', 'CUSTOM COMMAND …')]], I.editor)}</div>
     <div class="ctl ${I.editor === 'custom' ? '' : 'hidden'}" id="xTplRow"><label>${T('BEFEHL', 'COMMAND')}</label><input id="xTpl" value="${esc(I.editorTemplate)}" placeholder="&quot;C:\\Program Files\\Sublime Text\\subl.exe&quot; {file}:{line}:{col}" spellcheck="false"></div>
@@ -504,6 +513,7 @@ function extraInputHtml() {
 function extraInputChange(t, body) {
   const I = state.input, H = I.hotkey;
   switch (t.id) {
+    case 'xRecAll': I.recAll = t.checked; return true;
     case 'xNotify': I.notify = t.checked; if (t.checked && window.Notification && Notification.permission === 'default') Notification.requestPermission(); return true;
     case 'xSecs': I.notifySecs = +t.value; $('#xSecsV').textContent = t.value + 's'; return true;
     case 'xAlways': I.notifyAlways = t.checked; return true;
@@ -517,6 +527,7 @@ function extraInputChange(t, body) {
   }
 }
 function extraInputClick(e, body) {
+  if (e.target.id === 'xRecDir') { nx.recDir(); return true; }
   if (e.target.id !== 'xHkRec') return false;
   const btn = e.target;
   btn.classList.add('rec');
@@ -535,6 +546,136 @@ function extraInputClick(e, body) {
   const done = () => { window.removeEventListener('keydown', onKey, true); window.__hkRec = false; openSettings('input'); };
   window.addEventListener('keydown', onKey, true);
   return true;
+}
+
+/* ====================== session recording ====================== */
+const tabRec = (t) => paneNodes(t.layout).some((n) => panes.get(n.id)?.rec);
+async function startRec(p, quiet) {
+  if (!p || p.rec) return;
+  const tab = tabById(p.tabId);
+  const r = await nx.recStart(p.node.id, tab ? tab.name : 'session');
+  if (r && r.ok) { p.rec = true; p.node.rec = true; if (!quiet) toast(T('● MITSCHNITT LÄUFT – ', '● RECORDING – ') + r.file.split(/[\\/]/).pop()); }
+  else if (r && r.error) toast(T('MITSCHNITT FEHLGESCHLAGEN: ', 'RECORDING FAILED: ') + r.error);
+  render(); saveSoon();
+}
+async function stopRec(p) {
+  if (!p || !p.rec) return;
+  await nx.recStop(p.node.id);
+  p.rec = false; p.node.rec = false;
+  toast(T('MITSCHNITT GESTOPPT', 'RECORDING STOPPED'));
+  render(); saveSoon();
+}
+const toggleRec = (p) => (p && p.rec ? stopRec(p) : startRec(p));
+
+/* ====================== private sessions ====================== */
+function togglePrivate(tab) {
+  tab = tab || activeTab();
+  if (!tab) return;
+  tab.private = !tab.private;
+  render(); saveSoon();
+  toast(tab.private
+    ? T('🔒 PRIVAT: INHALT WIRD NICHT GESPEICHERT ODER ARCHIVIERT (BEFEHLSVERLAUF AB DEM NÄCHSTEN SHELL-START)', '🔒 PRIVATE: CONTENT IS NOT SAVED OR ARCHIVED (COMMAND HISTORY FROM THE NEXT SHELL START)')
+    : T('PRIVAT AUS – INHALT WIRD WIEDER GESPEICHERT', 'PRIVATE OFF – CONTENT IS SAVED AGAIN'));
+}
+
+/* ====================== update check ====================== */
+async function checkUpdate(manual) {
+  const I = state.input;
+  if (!manual && (I.updateCheck === false || Date.now() - (I.lastUpdateCheck || 0) < 20 * 3600 * 1000)) return null;
+  const r = await nx.updateCheck();
+  I.lastUpdateCheck = Date.now(); saveSoon();
+  const b = $('#updBtn');
+  if (r && r.newer) {
+    b.textContent = '⬆ v' + r.latest;
+    b.title = T(`Neue Version ${r.latest} verfügbar (installiert: ${r.current}) – klicken öffnet die Download-Seite`, `New version ${r.latest} available (installed: ${r.current}) – click to open the download page`);
+    b.onclick = () => nx.openExternal(r.url);
+    b.classList.remove('hidden');
+  }
+  if (manual) toast(r && r.error ? T('UPDATE-PRÜFUNG FEHLGESCHLAGEN (OFFLINE?)', 'UPDATE CHECK FAILED (OFFLINE?)') : r.newer ? T(`NEUE VERSION ${r.latest} VERFÜGBAR`, `NEW VERSION ${r.latest} AVAILABLE`) : T(`AKTUELL (v${r.current})`, `UP TO DATE (v${r.current})`));
+  return r;
+}
+
+/* ====================== settings: SYSTEM block (DISPLAY section) ====================== */
+const SYS = { explorer: null, admin: null };
+nx.explorerGet().then((v) => { SYS.explorer = v; }).catch(() => {});
+nx.isAdmin().then((v) => { SYS.admin = v; }).catch(() => {});
+const SETTINGS_KEYS = ['theme', 'fontSize', 'customThemes', 'look', 'fx', 'syntax', 'input', 'profiles', 'lang', 'defaultShell', 'sidebarWidth'];
+function systemHtml() {
+  return `
+    <h4>SYSTEM</h4>
+    <div class="ctl"><label>${T('„IN TERMINAL ÖFFNEN“ IM EXPLORER-RECHTSKLICK', '"OPEN IN TERMINAL" IN THE EXPLORER RIGHT-CLICK')}</label><input type="checkbox" id="sysExp" ${SYS.explorer ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('NACH UPDATES SUCHEN (1× TÄGLICH)', 'CHECK FOR UPDATES (ONCE A DAY)')}</label><input type="checkbox" id="sysUpd" ${state.input.updateCheck !== false ? 'checked' : ''}></div>
+    <div class="st-actions">
+      ${SYS.admin ? `<span class="sys-admin">${T('● LÄUFT ALS ADMINISTRATOR', '● RUNNING AS ADMINISTRATOR')}</span>` : `<button class="btn-ghost" id="sysAdmin">${T('ALS ADMINISTRATOR NEU STARTEN', 'RESTART AS ADMINISTRATOR')}</button>`}
+      <button class="btn-ghost" id="sysUpdNow">${T('JETZT AUF UPDATES PRÜFEN', 'CHECK FOR UPDATES NOW')}</button>
+      <button class="btn-ghost" id="sysExport">${T('EINSTELLUNGEN EXPORTIEREN', 'EXPORT SETTINGS')}</button>
+      <button class="btn-ghost" id="sysImport">${T('EINSTELLUNGEN IMPORTIEREN', 'IMPORT SETTINGS')}</button>
+    </div>
+    <div class="ed-note">${T('Windows erlaubt nur Windows Terminal als „Standard-Terminal“. Stattdessen öffnet der Explorer-Eintrag jeden Ordner direkt in TERMINAL. Admin-Rechte gelten immer für das ganze Fenster: Nach dem Neustart als Administrator kommen alle Sessions zurück, laufen aber mit vollen Rechten. Export/Import enthält Themes, Aussehen, Tasten, Profile und alle Einstellungen – keine Sessions oder Inhalte.', 'Windows only allows Windows Terminal as the "default terminal". Instead, the Explorer entry opens any folder directly in TERMINAL. Admin rights always apply to the whole window: after restarting as administrator all sessions come back, but run with full rights. Export/import contains themes, look, keys, profiles and all settings – no sessions or content.')}</div>`;
+}
+async function systemClick(e, body) {
+  const id = e.target.id;
+  if (id === 'sysAdmin') {
+    const ok = await confirmDialog({ title: T('ALS ADMINISTRATOR NEU STARTEN', 'RESTART AS ADMINISTRATOR'), body: T('TERMINAL speichert alles, startet mit Administratorrechten neu und stellt alle Sessions wieder her. Laufende Programme werden beendet.<div class="sub">Windows fragt gleich nach der Bestätigung (UAC).</div>', 'TERMINAL saves everything, restarts with administrator rights and restores all sessions. Running programs are ended.<div class="sub">Windows will ask for confirmation (UAC).</div>'), ok: T('NEU STARTEN', 'RESTART') });
+    if (!ok) return true;
+    for (const p of panes.values()) p.dirty = true;
+    await save();
+    const r = await nx.restartAdmin();
+    if (r && r.ok) nx.closeConfirmed();
+    else toast(T('ABGEBROCHEN', 'CANCELLED'));
+    return true;
+  }
+  if (id === 'sysUpdNow') { checkUpdate(true); return true; }
+  if (id === 'sysExport') {
+    const f = await nx.settingsExport(exportData());
+    if (f) toast(T('EXPORTIERT: ', 'EXPORTED: ') + f.split(/[\\/]/).pop());
+    return true;
+  }
+  if (id === 'sysImport') {
+    const d = await nx.settingsImport();
+    if (!d) return true;
+    if (d.error || !d.terminalSettings) { toast(T('KEINE GÜLTIGE TERMINAL-EINSTELLUNGSDATEI', 'NOT A VALID TERMINAL SETTINGS FILE')); return true; }
+    const ok = await confirmDialog({ title: T('EINSTELLUNGEN IMPORTIEREN', 'IMPORT SETTINGS'), body: T('Alle aktuellen Einstellungen durch die aus der Datei ersetzen? Sessions bleiben unverändert.', 'Replace all current settings with the ones from the file? Sessions stay as they are.'), ok: T('IMPORTIEREN', 'IMPORT') });
+    if (!ok) return true;
+    importData(d);
+    toast(T('EINSTELLUNGEN IMPORTIERT', 'SETTINGS IMPORTED'));
+    openSettings('display');
+    return true;
+  }
+  return false;
+}
+function exportData() {
+  const data = { terminalSettings: 1, version: document.querySelector('.brand .ver').textContent };
+  for (const k of SETTINGS_KEYS) data[k] = state[k];
+  return JSON.parse(JSON.stringify(data));
+}
+function importData(d) {
+  {
+    const di = inputDefaults();
+    if (d.input) state.input = { ...di, ...d.input, keys: { ...di.keys, ...(d.input.keys || {}) }, hotkey: { ...di.hotkey, ...(d.input.hotkey || {}) }, autosave: { ...di.autosave, ...(d.input.autosave || {}) } };
+    if (d.look) state.look = { ...state.look, ...d.look };
+    if (d.fx) state.fx = { ...state.fx, ...d.fx };
+    if (d.syntax) state.syntax = { ...state.syntax, ...d.syntax };
+    if (d.customThemes) for (const [k, t] of Object.entries(d.customThemes)) state.customThemes[k] = normalizeTheme(t);
+    if (Array.isArray(d.profiles)) state.profiles = d.profiles;
+    for (const k of ['fontSize', 'defaultShell', 'sidebarWidth']) if (d[k] != null) state[k] = d[k];
+    document.documentElement.style.setProperty('--sbw', state.sidebarWidth + 'px');
+    setFontSize(state.fontSize);
+    applyTheme(d.theme || state.theme);
+    restartAutosave(); applyHotkey();
+    if (d.lang) setLang(d.lang);
+    saveSoon();
+  }
+}
+async function systemChange(t) {
+  if (t.id === 'sysExp') {
+    const ok = await nx.explorerSet(t.checked, T('In TERMINAL öffnen', 'Open in TERMINAL'));
+    SYS.explorer = t.checked && ok;
+    toast(ok ? (t.checked ? T('EXPLORER-EINTRAG HINZUGEFÜGT', 'EXPLORER ENTRY ADDED') : T('EXPLORER-EINTRAG ENTFERNT', 'EXPLORER ENTRY REMOVED')) : T('KONNTE DEN EINTRAG NICHT SETZEN', 'COULD NOT SET THE ENTRY'));
+    return true;
+  }
+  if (t.id === 'sysUpd') { state.input.updateCheck = t.checked; saveSoon(); return true; }
+  return false;
 }
 
 /* ====================== boot ====================== */

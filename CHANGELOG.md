@@ -4,6 +4,29 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.9.0 — 2026-12-18
+
+NEW
+
+- Session recording (Ctrl+Shift+L or right-click): every finished line of a pane is written to a log file
+  with a timestamp, exactly as it reads on screen – e.g. as evidence for pentest reports. ● REC on tab and
+  status bar; optionally record every new session automatically.
+- Private sessions (Ctrl+Shift+Y, tab menu, or a private profile): content is never saved or archived,
+  not kept for reopen, and the shell writes no command history.
+- "Open in TERMINAL" in the Explorer right-click menu for folders (SETTINGS → DISPLAY → SYSTEM).
+- Restart as administrator with all sessions restored.
+- Export and import of all settings (themes, look, keys, profiles …) as a JSON file.
+- Update check against GitHub releases once a day (can be turned off); a green ⬆ button appears when a
+  new version exists.
+- Own colors for the wallpaper scenes.
+
+REMOVED
+
+- Sixel images (too unreliable under Windows' ConPTY).
+- Six plain effects (Scan Sweep, Oscilloscope, Equalizer, Pulse Rings, Binary Stream, Static); 18 remain.
+
+---
+
 ## 1.8.0 — 2026-12-18
 
 NEW

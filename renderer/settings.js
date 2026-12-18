@@ -1,6 +1,6 @@
 'use strict';
 /* global SYNTAX_TOKENS, PROMPT_PARTS, SYNTAX_PRESETS, refHex, pushSyntax, stackOf, loadImportedFonts, state, THEMES, THEME_HELPERS, WALL_PRESETS, allThemes, currentTheme, applyTheme, applyLook,
-          saveSoon, confirmDialog, T, I18N, setLang, onLang, applyStaticText, sceneThumb, moodLabel, fxActive, fxApply, renderInput, renderHelp, renderProfiles, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
+          saveSoon, confirmDialog, T, I18N, setLang, onLang, applyStaticText, sceneThumb, moodLabel, wallUi, systemHtml, systemClick, systemChange, fxActive, fxApply, renderInput, renderHelp, renderProfiles, stopRecord, BAR_LIMITS, keyHint, setFocusMode, nx, esc, uid, focusActive, setFontSize, modalOpen, $ */
 
 /* ====================== theme sanitizing (custom + imported) ====================== */
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -248,8 +248,14 @@ async function renderWall(body) {
     <h4>WALLPAPER</h4>
     <div class="wl-grid">
       <div class="wl-card ${isSel(null) ? 'sel' : ''}" data-none="1" style="background:${ui.bg}"><span>${T('KEINS', 'NONE')}</span></div>
-      ${Object.entries(WALL_PRESETS).sort((a, b) => (a[1].mood === b[1].mood ? 0 : a[1].mood === 'calm' ? -1 : 1)).map(([id, p]) => `<div class="wl-card ${isSel({ kind: 'preset', id }) ? 'sel' : ''}" data-preset="${id}" style='background:${sceneThumb(id, ui)}'><i class="mood ${p.mood}">${moodLabel(p.mood)}</i><span>${esc(p.label)}</span></div>`).join('')}
+      ${Object.entries(WALL_PRESETS).sort((a, b) => (a[1].mood === b[1].mood ? 0 : a[1].mood === 'calm' ? -1 : 1)).map(([id, p]) => `<div class="wl-card ${isSel({ kind: 'preset', id }) ? 'sel' : ''}" data-preset="${id}" style='background:${sceneThumb(id, wallUi(ui))}'><i class="mood ${p.mood}">${moodLabel(p.mood)}</i><span>${esc(p.label)}</span></div>`).join('')}
       ${images.map((n) => `<div class="wl-card ${isSel({ kind: 'image', name: n }) ? 'sel' : ''}" data-img="${esc(n)}" style="background:url('nxwall://${encodeURIComponent(n)}') center / cover no-repeat, ${ui.bg}"><span>${T('BILD', 'IMAGE')}</span><button class="wl-del" data-delimg="${esc(n)}" title="${T('Bild löschen', 'Delete image')}">${T('LÖSCHEN', 'DEL')}</button></div>`).join('')}
+    </div>
+    <h4>${T('FARBEN DER SZENEN', 'SCENE COLORS')}</h4>
+    <div class="ctl"><label>${T('THEME-FARBEN NUTZEN', 'USE THEME COLORS')}</label><input type="checkbox" id="wlTheme" ${!L.wallColor1 && !L.wallColor2 ? 'checked' : ''}></div>
+    <div class="fx-cols ${!L.wallColor1 && !L.wallColor2 ? 'off' : ''}">
+      <label class="cf"><input type="color" id="wlC1" value="${hex6(L.wallColor1 || ui.accent)}"><span>${T('FARBE 1 (NEON)', 'COLOR 1 (NEON)')}</span><code>${hex6(L.wallColor1 || ui.accent)}</code></label>
+      <label class="cf"><input type="color" id="wlC2" value="${hex6(L.wallColor2 || ui.accent2)}"><span>${T('FARBE 2 (GLÜHEN)', 'COLOR 2 (GLOW)')}</span><code>${hex6(L.wallColor2 || ui.accent2)}</code></label>
     </div>
     <h4>${T('ANPASSEN', 'ADJUST')}</h4>
     <div class="ctl"><label>${T('ABDUNKELN', 'DIM')}</label><input type="range" id="wlTint" min="0" max="95" value="${Math.round(L.wallTint * 100)}"><code id="wlTintV">${Math.round(L.wallTint * 100)}%</code></div>
@@ -283,6 +289,8 @@ async function renderWall(body) {
     else if (t.id === 'wlBlur') { L.wallBlur = +t.value; $('#wlBlurV').textContent = t.value + 'px'; }
     else if (t.id === 'wlFit') L.wallFit = t.value;
     else if (t.id === 'wlScope') L.wallScope = t.value;
+    else if (t.id === 'wlTheme') { if (t.checked) L.wallColor1 = L.wallColor2 = null; else { L.wallColor1 = $('#wlC1').value; L.wallColor2 = $('#wlC2').value; } applyLook(); saveSoon(); return renderWall(body); }
+    else if (t.id === 'wlC1' || t.id === 'wlC2') { L.wallColor1 = $('#wlC1').value; L.wallColor2 = $('#wlC2').value; t.parentElement.querySelector('code').textContent = t.value; clearTimeout(renderWall.tm); renderWall.tm = setTimeout(() => { applyLook(); saveSoon(); renderWall(body); }, 300); return; }
     else return;
     applyLook(); saveSoon();
   };
@@ -347,8 +355,7 @@ async function renderDisplay(body) {
     <div class="ctl"><label>NEON GLOW</label>${select('dsGlow', [['theme', T('WIE THEME', 'LIKE THEME')], ['on', T('AN', 'ON')], ['off', T('AUS', 'OFF')]], L.glow)}</div>
     <div class="ctl"><label>${T('INAKTIVE PANES DIMMEN', 'DIM INACTIVE PANES')}</label><input type="range" id="dsDim" min="0" max="100" step="1" value="${L.paneDim === false ? 0 : L.paneDimLevel}"><code id="dsDimV">${L.paneDim === false ? 0 : L.paneDimLevel}%</code></div>
     <div class="ctl"><label>${T('LIGATUREN (Z. B. CASCADIA CODE, FIRA CODE)', 'LIGATURES (E.G. CASCADIA CODE, FIRA CODE)')}</label><input type="checkbox" id="dsLiga" ${L.ligatures ? 'checked' : ''}></div>
-    <div class="ctl"><label>${T('BILDER IM TERMINAL (SIXEL · EXPERIMENTELL)', 'IMAGES IN THE TERMINAL (SIXEL · EXPERIMENTAL)')}</label><input type="checkbox" id="dsImg" ${L.images ? 'checked' : ''}></div>
-    <div class="ed-note">${T('Ligaturen verbinden Zeichen wie <code>=&gt;</code> oder <code>!=</code> zu einem Symbol – nur mit passender Schrift, und das Rendering läuft dann über DOM statt GPU. Bilder: Sixel-Grafik (z. B. von <code>chafa</code>, <code>img2sixel</code>, Plot-Bibliotheken). Nutzt dafür die mitgelieferte neuere ConPTY, gilt für neu gestartete Shells, nicht für Git Bash.', 'Ligatures join characters like <code>=&gt;</code> or <code>!=</code> into one symbol – only with a suitable font, and rendering then uses DOM instead of the GPU. Images: sixel graphics (e.g. from <code>chafa</code>, <code>img2sixel</code>, plotting libraries). Uses the bundled newer ConPTY, applies to newly started shells, not Git Bash.')}</div>
+    <div class="ed-note">${T('Ligaturen verbinden Zeichen wie <code>=&gt;</code> oder <code>!=</code> zu einem Symbol – nur mit passender Schrift, und das Rendering läuft dann über DOM statt GPU.', 'Ligatures join characters like <code>=&gt;</code> or <code>!=</code> into one symbol – only with a suitable font, and rendering then uses DOM instead of the GPU.')}</div>
     <h4>${T('LEISTEN', 'BARS')}</h4>
     <div class="ctl"><label>${T('SEITENLEISTE ANZEIGEN', 'SHOW SESSION LIST')}</label><input type="checkbox" id="dsSidebar" ${L.sidebar !== false ? 'checked' : ''}></div>
     <div class="ctl"><label>${T('MIT DER MAUS ANPASSBAR', 'RESIZABLE WITH THE MOUSE')}</label><input type="checkbox" id="dsBarResize" ${L.barResize !== false ? 'checked' : ''}></div>
@@ -357,6 +364,7 @@ async function renderDisplay(body) {
     <div class="ctl"><label>${T('STATUSLEISTE', 'STATUS BAR')}</label><input type="range" id="dsStatusH" min="${BAR_LIMITS.statusH[0]}" max="${BAR_LIMITS.statusH[1]}" value="${L.statusH}"><code id="dsStatusHV">${L.statusH}px</code></div>
     <div class="ed-note">${T('Ziehen: rechter Rand der Seitenleiste, unterer Rand von Titel- und Tab-Leiste, oberer Rand der Statusleiste. Doppelklick auf den Rand = Standard.', 'Drag: right edge of the session list, bottom edge of title and tab bar, top edge of the status bar. Double-click an edge = default.')}</div>
     <div class="st-actions"><button class="btn-ghost" id="dsFull">${T('VOLLBILD', 'FULLSCREEN')} (${esc(keyHint('fullscreen') || '—')})</button><button class="btn-ghost" id="dsFocus">${T('FOKUS-MODUS', 'FOCUS MODE')} (${esc(keyHint('focusMode') || '—')})</button><button class="btn-ghost" id="dsBarsReset">${T('LEISTEN ZURÜCKSETZEN', 'RESET BARS')}</button></div>
+    ${systemHtml()}
     <div class="st-actions sticky"><button class="btn-ghost" id="dsReset">${T('ANZEIGE ZURÜCKSETZEN', 'RESET DISPLAY')}</button></div>`;
 
   // font previews are styled via JS (not inline HTML) so font names can't break out of the style attribute
@@ -374,6 +382,7 @@ async function renderDisplay(body) {
 
   body.onclick = async (e) => {
     const t = e.target;
+    if (await systemClick(e, body)) return;
     if (t.id === 'dsFull') { nx.fullscreen(); return; }
     if (t.id === 'dsFocus') { closeSettings(); setFocusMode(true); return; }
     if (t.id === 'dsBarsReset') { Object.assign(L, { titleH: 34, tabH: 30, statusH: 24, sidebar: true }); state.sidebarWidth = 260; document.documentElement.style.setProperty('--sbw', '260px'); applyLook(); saveSoon(); renderDisplay(body); return; }
@@ -406,6 +415,7 @@ async function renderDisplay(body) {
     const t = e.target;
     switch (t.id) {
       case 'dsLang': setLang(t.value); return;
+      case 'sysExp': case 'sysUpd': systemChange(t); return;
       case 'dsFont': if (t.value.trim()) L.fontFamily = t.value.trim(); break;
       case 'dsUiFont': if (t.value.trim()) L.uiFont = t.value.trim(); break;
       case 'dsSize': $('#dsSizeV').textContent = t.value + 'px'; setFontSize(+t.value); break;
@@ -420,7 +430,6 @@ async function renderDisplay(body) {
       case 'dsGlow': L.glow = t.value; break;
       case 'dsSidebar': L.sidebar = t.checked; break;
       case 'dsLiga': L.ligatures = t.checked; break;
-      case 'dsImg': L.images = t.checked; break;
       case 'dsBarResize': L.barResize = t.checked; break;
       case 'dsTitleH': L.titleH = +t.value; $('#dsTitleHV').textContent = t.value + 'px'; break;
       case 'dsTabH': L.tabH = +t.value; $('#dsTabHV').textContent = t.value + 'px'; break;

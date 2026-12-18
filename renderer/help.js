@@ -163,7 +163,7 @@ const HELP_DE = () => [
 
   ['cfg3', 'EINSTELLUNGEN · FX (ANIMIERTE HINTERGRÜNDE)', `
     <ul>
-      <li>24 Effekte, gekennzeichnet als RUHIG oder ACTION (Neuro-Links, Night City, Rain on Glass, Synapse Storm, Netrun, Glitch, Data Rain, Warp …) – nur im Terminalbereich, hinter dem Text. <b>KEINER</b> schaltet ab.</li>
+      <li>18 Effekte, gekennzeichnet als RUHIG oder ACTION (Neuro-Links, Night City, Rain on Glass, Synapse Storm, Netrun, Glitch, Data Rain, Warp …) – nur im Terminalbereich, hinter dem Text. <b>KEINER</b> schaltet ab.</li>
       <li><b>SICHTBARKEIT</b> (Deckkraft), <b>TEMPO</b>, <b>DICHTE</b> (Anzahl der Elemente), <b>BILDRATE</b> (24 sparsam, 30, 60 flüssig).</li>
       <li><b>THEME-FARBEN NUTZEN</b>: Farben folgen dem Theme. Abgeschaltet lassen sich <b>FARBE 1</b> und <b>FARBE 2</b> frei wählen.</li>
       <li>Läuft nicht, solange das Fenster minimiert ist – kostet dann nichts.</li>
@@ -253,10 +253,25 @@ const HELP_DE = () => [
       <li><b>ÖFFNEN MIT</b> (EINGABE → DATEIEN ÖFFNEN): AUTOMATISCH (VS Code, Cursor oder Notepad++, falls installiert – sonst Windows-Standard), ein bestimmter Editor, das Windows-Standardprogramm oder ein <b>EIGENER BEFEHL</b> mit den Platzhaltern <code>{file}</code> <code>{line}</code> <code>{col}</code>.</li>
     </ul>`],
 
-  ['liga', 'LIGATUREN &amp; BILDER', `
+  ['liga', 'LIGATUREN', `
     <ul>
       <li><b>LIGATUREN</b> (ANZEIGE → EFFEKTE): Zeichenfolgen wie <code>=&gt;</code>, <code>!=</code>, <code>-&gt;</code> werden zu einem Symbol – braucht eine Schrift mit Ligaturen (z. B. <b>Cascadia Code</b>, Fira Code, JetBrains Mono). Das Rendering läuft dann über DOM statt GPU.</li>
-      <li><b>BILDER IM TERMINAL (SIXEL)</b>: zeigt Sixel-Grafiken direkt im Terminal (z. B. von <code>chafa</code>, <code>img2sixel</code> oder Plot-Bibliotheken). Nutzt dafür die mitgelieferte neuere ConPTY; gilt für neu gestartete Shells, nicht für Git Bash. Experimentell, Standard aus.</li>
+    </ul>`],
+
+  ['privacy', 'MITSCHNITT &amp; PRIVATE SESSIONS', `
+    <ul>
+      <li><b>Mitschnitt</b> (${K('record')} oder Rechtsklick ins Pane → ● MITSCHNITT STARTEN): alles, was im Pane erscheint – auch die getippten Befehle – wird als Text mit Zeitstempel pro Zeile in eine Datei geschrieben (<code>%APPDATA%\\Terminal\\logs</code>). Farben und Steuerzeichen werden entfernt. Gedacht z. B. als Nachweis für Pentest- oder Audit-Berichte.</li>
+      <li>Ein laufender Mitschnitt zeigt einen roten <b>●</b> am Tab und <b>● REC</b> in der Statusleiste. Er läuft nach einem Neustart weiter. Unter EINGABE → MITSCHNITT lässt sich jede neue Session automatisch mitschneiden; dort gibt es auch MITSCHNITT-ORDNER ÖFFNEN.</li>
+      <li><b>Private Session</b> (${K('newPrivate')} für eine neue, oder Tab-Menü → 🔒 PRIVAT): Der Inhalt wird nie gespeichert oder archiviert, die Session landet nicht in „Wiederöffnen“, und die Shell schreibt keinen Befehlsverlauf (bei einer bestehenden Session ab dem nächsten Shell-Start). Nach einem Neustart kommen nur Name, Layout und Ordner zurück. Erkennbar an 🔒.</li>
+      <li>Profile können privat sein (Häkchen PRIVAT im Profil) – praktisch für Sessions mit Passwörtern oder Kundendaten.</li>
+    </ul>`],
+
+  ['system', 'SYSTEM: EXPLORER, ADMIN, UPDATES, EXPORT', `
+    <ul>
+      <li><b>„In TERMINAL öffnen“</b> (ANZEIGE → SYSTEM): fügt dem Explorer-Rechtsklick auf Ordner und Ordner-Hintergründe einen Eintrag hinzu, der dort eine neue Session öffnet. Windows erlaubt als „Standard-Terminal“ nur Windows Terminal selbst – das hier ist der direkte Weg.</li>
+      <li><b>Als Administrator neu starten</b>: speichert alles, startet mit vollen Rechten neu (Windows fragt per UAC) und stellt alle Sessions wieder her. Rechte gelten immer für das ganze Fenster; einzelne Admin-Tabs neben normalen erlaubt Windows nicht. Läuft TERMINAL bereits als Admin, steht dort ● LÄUFT ALS ADMINISTRATOR.</li>
+      <li><b>Updates</b>: TERMINAL fragt einmal täglich bei GitHub nach einer neuen Version (abschaltbar). Gibt es eine, erscheint oben ein grüner <b>⬆ v…</b>-Button, der zur Download-Seite führt. JETZT PRÜFEN fragt sofort.</li>
+      <li><b>Einstellungen exportieren / importieren</b>: Themes, Aussehen, Effekte, Syntax, Tasten, Maus, Profile und Sprache in einer JSON-Datei – zum Sichern oder für einen zweiten PC. Sessions und Inhalte sind nicht enthalten.</li>
     </ul>`],
 
   ['keys', 'ALLE TASTENKÜRZEL (DEINE AKTUELLE BELEGUNG)', () => `
@@ -434,7 +449,7 @@ const HELP_EN = () => [
 
   ['cfg3', 'SETTINGS · FX (ANIMATED BACKGROUNDS)', `
     <ul>
-      <li>24 effects, marked CALM or ACTION (Neuro-Links, Night City, Rain on Glass, Synapse Storm, Netrun, Glitch, Data Rain, Warp …) – only in the terminal area, behind the text. <b>NONE</b> turns it off.</li>
+      <li>18 effects, marked CALM or ACTION (Neuro-Links, Night City, Rain on Glass, Synapse Storm, Netrun, Glitch, Data Rain, Warp …) – only in the terminal area, behind the text. <b>NONE</b> turns it off.</li>
       <li><b>VISIBILITY</b> (opacity), <b>SPEED</b>, <b>DENSITY</b> (number of elements), <b>FRAME RATE</b> (24 light, 30, 60 smooth).</li>
       <li><b>USE THEME COLORS</b>: colors follow the theme. When off, <b>COLOR 1</b> and <b>COLOR 2</b> can be chosen freely.</li>
       <li>Paused while the window is minimized – then it costs nothing.</li>
@@ -524,10 +539,25 @@ const HELP_EN = () => [
       <li><b>OPEN WITH</b> (INPUT → OPEN FILES): AUTOMATIC (VS Code, Cursor or Notepad++ if installed – else the Windows default), a specific editor, the Windows default app or a <b>CUSTOM COMMAND</b> with the placeholders <code>{file}</code> <code>{line}</code> <code>{col}</code>.</li>
     </ul>`],
 
-  ['liga', 'LIGATURES &amp; IMAGES', `
+  ['liga', 'LIGATURES', `
     <ul>
       <li><b>LIGATURES</b> (DISPLAY → EFFECTS): sequences like <code>=&gt;</code>, <code>!=</code>, <code>-&gt;</code> become one symbol – needs a font with ligatures (e.g. <b>Cascadia Code</b>, Fira Code, JetBrains Mono). Rendering then uses DOM instead of the GPU.</li>
-      <li><b>IMAGES IN THE TERMINAL (SIXEL)</b>: shows sixel graphics right in the terminal (e.g. from <code>chafa</code>, <code>img2sixel</code> or plotting libraries). Uses the bundled newer ConPTY; applies to newly started shells, not Git Bash. Experimental, off by default.</li>
+    </ul>`],
+
+  ['privacy', 'RECORDING &amp; PRIVATE SESSIONS', `
+    <ul>
+      <li><b>Recording</b> (${K('record')} or right-click in the pane → ● START RECORDING): everything that appears in the pane – including typed commands – is written as text with a timestamp per line to a file (<code>%APPDATA%\\Terminal\\logs</code>). Colors and control characters are removed. Meant e.g. as evidence for pentest or audit reports.</li>
+      <li>A running recording shows a red <b>●</b> on the tab and <b>● REC</b> in the status bar. It continues after a restart. INPUT → RECORDING can record every new session automatically and has OPEN RECORDINGS FOLDER.</li>
+      <li><b>Private session</b> (${K('newPrivate')} for a new one, or tab menu → 🔒 PRIVATE): its content is never saved or archived, it is not kept for "reopen", and the shell writes no command history (for an existing session from the next shell start). After a restart only name, layout and folders come back. Shown by 🔒.</li>
+      <li>Profiles can be private (PRIVATE checkbox in the profile) – handy for sessions with passwords or customer data.</li>
+    </ul>`],
+
+  ['system', 'SYSTEM: EXPLORER, ADMIN, UPDATES, EXPORT', `
+    <ul>
+      <li><b>"Open in TERMINAL"</b> (DISPLAY → SYSTEM): adds an entry to the Explorer right-click on folders and folder backgrounds that opens a new session there. Windows only allows Windows Terminal itself as the "default terminal" – this is the direct way.</li>
+      <li><b>Restart as administrator</b>: saves everything, restarts with full rights (Windows asks via UAC) and restores all sessions. Rights always apply to the whole window; Windows does not allow single admin tabs next to normal ones. If TERMINAL already runs as admin, it says ● RUNNING AS ADMINISTRATOR.</li>
+      <li><b>Updates</b>: TERMINAL asks GitHub once a day for a new version (can be turned off). If there is one, a green <b>⬆ v…</b> button appears at the top and leads to the download page. CHECK NOW asks right away.</li>
+      <li><b>Export / import settings</b>: themes, look, effects, syntax, keys, mouse, profiles and language in one JSON file – as a backup or for a second PC. Sessions and content are not included.</li>
     </ul>`],
 
   ['keys', 'ALL SHORTCUTS (YOUR CURRENT KEYS)', () => `

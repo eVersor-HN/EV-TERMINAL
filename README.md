@@ -110,7 +110,10 @@ WORKFLOW
   jump between commands (Ctrl+Up / Ctrl+Down).
 - Command palette, colored tabs, tab menu, reopen closed sessions, broadcast input to all panes.
 - Global hotkey with quake mode, clickable file:line links that open in your editor.
-- Font ligatures and sixel images (experimental).
+- Font ligatures.
+- Session recording to timestamped log files, private sessions that leave no trace.
+- "Open in TERMINAL" in the Explorer, restart as administrator, settings export/import,
+  update check.
 
 PERSISTENCE
 - Every tab and pane comes back after a restart: scrollback, directory,
@@ -129,7 +132,7 @@ LOOK
 - Syntax colors while typing (PowerShell) and a colored prompt with ADMIN
   marker and git branch (PowerShell, Bash, CMD). Follows the theme by default,
   every token individually adjustable, presets included.
-- 24 animated background effects (Neuro-Links, Glitch, Data Rain, Radar,
+- 18 animated background effects (Neuro-Links, Glitch, Data Rain, Radar,
   Circuit, Warp, Helix, Aurora …) inside the terminal area only, with
   visibility, speed, density and frame-rate controls; colors follow the theme
   or are set by hand.
@@ -168,6 +171,8 @@ Ctrl+Shift+R        reopen the last closed session
 Ctrl+Shift+N        rename the session
 Ctrl+Shift+I        type into all panes of the session at once
 Ctrl+Up / Down      jump to the previous / next command
+Ctrl+Shift+L        start / stop recording the pane
+Ctrl+Shift+Y        new private session
 Tab / Shift+Tab     completion menu (all matches), forward / back
 Ctrl+,              settings
 ```

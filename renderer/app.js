@@ -34,6 +34,8 @@ const LOOK_DEFAULTS = {
   wallBlur: 0,
   wallFit: 'cover',         // cover | contain | tile | center
   wallScope: 'terminal',    // terminal | window
+  wallColor1: null,         // own colors for the painted scenes (null = theme accent / accent 2)
+  wallColor2: null,
   fontFamily: 'Cascadia Mono',
   lineHeight: 1.15,
   cursorStyle: 'bar',
@@ -51,7 +53,6 @@ const LOOK_DEFAULTS = {
   renderer: 'gpu',          // gpu (WebGL, falls back automatically) | dom
   sidebar: true,            // session list shown (Ctrl+Shift+B)
   ligatures: false,         // font ligatures (forces the DOM renderer)
-  images: false,            // sixel images: image addon + the bundled newer ConPTY (system ConPTY drops them)
   barResize: true,          // bars can be resized with the mouse
   titleH: 34, tabH: 30, statusH: 24,
 };
@@ -72,6 +73,7 @@ const KEY_DEFAULTS = {
   fullscreen: ['F11'], toggleSidebar: ['Ctrl+Shift+B'], focusMode: ['Ctrl+Shift+M'],
   prevCommand: ['Ctrl+Up'], nextCommand: ['Ctrl+Down'], broadcast: ['Ctrl+Shift+I'], palette: ['Ctrl+Shift+P'],
   reopenTab: ['Ctrl+Shift+R'], renameTab: ['Ctrl+Shift+N'],
+  record: ['Ctrl+Shift+L'], newPrivate: ['Ctrl+Shift+Y'],
 };
 const INPUT_DEFAULTS = {
   copyOnSelect: false,
@@ -90,6 +92,9 @@ const INPUT_DEFAULTS = {
   editorTemplate: '',
   hotkey: { enabled: false, combo: 'Ctrl+Alt+T', mode: 'toggle', height: 50, hideOnBlur: true },
   autosave: { enabled: true, secs: 5, lines: 3000 },   // crash / power-loss safety
+  recAll: false,            // record every new session to a log file
+  updateCheck: true,        // look for a newer release on GitHub (once a day)
+  lastUpdateCheck: 0,
 };
 const inputDefaults = () => ({ ...JSON.parse(JSON.stringify(INPUT_DEFAULTS)), keys: JSON.parse(JSON.stringify(KEY_DEFAULTS)) });
 state.profiles = [];        // [{ id, name, base, exe, args, cwd, env, startCmd, color }]
@@ -210,12 +215,14 @@ function snapNode(n) {
   const p = panes.get(n.id);
   if (p && p.opened && p.dirty && (p.touched || p.restoredFrom == null)) { p.cache = saveLines() ? p.ser.serialize({ scrollback: saveLines() }) : ''; p.dirty = false; }
   const buffer = p ? (p.restoredFrom != null && !p.touched ? p.restoredFrom : p.cache) : n.buffer;
-  return { type: 'pane', id: n.id, shellId: n.shellId, profile: n.profile || null, cwd: n.cwd, noDim: !!n.noDim, buffer };
+  return { type: 'pane', id: n.id, shellId: n.shellId, profile: n.profile || null, cwd: n.cwd, noDim: !!n.noDim, rec: !!(p ? p.rec : n.rec), buffer };
 }
+// private sessions: layout and folders are kept, their screen content is not
+const noBuffers = (n) => (n.type === 'split' ? { ...n, a: noBuffers(n.a), b: noBuffers(n.b) } : { ...n, buffer: null });
 function snapshot() {
   return {
     ...state,
-    tabs: state.tabs.map((t) => ({ id: t.id, name: t.name, color: t.color || null, created: t.created, focusPane: t.focusPane, layout: snapNode(t.layout) })),
+    tabs: state.tabs.map((t) => ({ id: t.id, name: t.name, color: t.color || null, private: !!t.private, created: t.created, focusPane: t.focusPane, layout: t.private ? noBuffers(snapNode(t.layout)) : snapNode(t.layout) })),
   };
 }
 let saveBusy = false, saveAgain = false;
@@ -304,11 +311,12 @@ function applyLook(draft) {
     o.wordSeparator = state.input.wordSeparator;
     if (o.scrollback !== state.input.scrollback) o.scrollback = state.input.scrollback;
     if (p.opened) setRenderer(p);
-    if (p.marks) syncExtras(p);
     queueFit(p);
   }
 }
 
+// theme colors, optionally replaced by the wallpaper's own colors
+const wallUi = (ui) => ({ ...ui, accent: state.look.wallColor1 || ui.accent, accent2: state.look.wallColor2 || ui.accent2 });
 function applyWall(t) {
   const L = state.look, wp = L.wallpaper;
   const w = $('#wall'), img = w.firstElementChild;
@@ -323,7 +331,7 @@ function applyWall(t) {
     img.style.background = `url("nxwall://${encodeURIComponent(wp.name)}") ${fit}, ${t.ui.bg}`;
   } else {
     const pr = WALL_PRESETS[wp.id];
-    img.style.background = pr ? sceneBackground(wp.id, t.ui) : t.ui.bg;
+    img.style.background = pr ? sceneBackground(wp.id, wallUi(t.ui)) : t.ui.bg;
   }
   img.style.filter = L.wallBlur > 0 ? `blur(${L.wallBlur}px)` : '';
   img.style.transform = L.wallBlur > 0 ? 'scale(1.06)' : '';
@@ -444,7 +452,7 @@ function createPane(node, tab) {
   term.textarea?.addEventListener('focus', () => focusPane(p.tabId, node.id, false));
   el.addEventListener('mousedown', () => focusPane(p.tabId, node.id, false));
   wirePaneMouse(p);   // right/middle click, copy on select, bell (input.js)
-  attachExtras(p);    // shell marks, file links, images (features.js)
+  attachExtras(p);    // shell marks, file links (features.js)
   return p;
 }
 
@@ -456,7 +464,6 @@ async function openPane(id, restore) {
   p.term.textarea?.addEventListener('focus', () => focusPane(p.tabId, id, false));
   p.opened = true;
   setRenderer(p);
-  syncExtras(p);
   ro.observe(p.el);
   try { p.fit.fit(); } catch {}
   if (restore && p.cache) {
@@ -477,7 +484,7 @@ async function spawn(id) {
   try { p.fit.fit(); } catch {}
   p.spawning = true;
   const prof = profileOf(p.node);
-  const res = await nx.create({ id, shellId: p.node.shellId, profile: prof, cwd: p.node.cwd || (prof && prof.cwd) || null, cols: p.term.cols, rows: p.term.rows, conptyDll: !!state.look.images });
+  const res = await nx.create({ id, shellId: p.node.shellId, profile: prof, cwd: p.node.cwd || (prof && prof.cwd) || null, cols: p.term.cols, rows: p.term.rows, priv: !!(tabById(p.tabId) || {}).private });
   p.spawning = false;
   if (!panes.has(id)) { nx.kill(id); return; }
   if (res.error) {
@@ -485,6 +492,7 @@ async function spawn(id) {
     return;
   }
   if (res.shellId !== 'custom') p.node.shellId = res.shellId;
+  if (p.node.rec || (state.input.recAll && !(tabById(p.tabId) || {}).private)) startRec(p, true);
   p.alive = true;
   p.pendingCmd = prof && prof.startCmd ? prof.startCmd : null;   // typed at the first prompt
   if (p.pendingCmd) setTimeout(() => runPendingCmd(p), 4000);   // fallback if the shell has no prompt marks
@@ -494,7 +502,9 @@ async function spawn(id) {
 async function destroyPane(id, label) {
   const p = panes.get(id);
   if (!p) return;
-  if (p.opened) await nx.archive(id, label, p.ser.serialize());
+  const tb = tabById(p.tabId);
+  if (p.rec) await nx.recStop(id);
+  if (p.opened && !(tb && tb.private)) await nx.archive(id, label, p.ser.serialize());   // private sessions leave no trace
   await nx.kill(id);
   ro.unobserve(p.el);
   panes.delete(id);
@@ -676,7 +686,7 @@ async function openTab(tab, restore) {
   for (const n of paneNodes(tab.layout)) await openPane(n.id, restore);
 }
 
-async function newTab(shellId, cwd, profileId) {
+async function newTab(shellId, cwd, profileId, priv) {
   state.counter++;
   const prev = activeTab();
   const prof = profileId ? state.profiles.find((x) => x.id === profileId) : null;
@@ -688,7 +698,7 @@ async function newTab(shellId, cwd, profileId) {
     cwd: cwd || (prof && prof.cwd) || (prev ? focusedNode(prev).cwd : null),
   };
   if (shellId && !cwd && !prof) state.defaultShell = shellId;
-  const tab = { id: uid(), name: prof ? prof.name.toUpperCase().slice(0, 24) : 'SESSION-' + pad(state.counter), color: prof && prof.color ? prof.color : null, created: Date.now(), focusPane: pn.id, layout: pn };
+  const tab = { id: uid(), name: prof ? prof.name.toUpperCase().slice(0, 24) : 'SESSION-' + pad(state.counter), color: prof && prof.color ? prof.color : null, private: !!(priv || (prof && prof.private)), created: Date.now(), focusPane: pn.id, layout: pn };
   await openTab(tab, false);
   render();
   saveSoon();
@@ -767,7 +777,7 @@ async function closeTab(id) {
     ok: T('BEENDEN', 'TERMINATE'),
   });
   if (!ok) return;
-  rememberClosed(tab);
+  if (!tab.private) rememberClosed(tab);
   const list = paneNodes(tab.layout);
   for (let i = 0; i < list.length; i++) await destroyPane(list[i].id, n > 1 ? `${tab.name}-pane${i + 1}` : tab.name);
   hosts.get(id)?.remove();
@@ -862,7 +872,7 @@ function renderSidebar() {
     const n = paneNodes(t.layout).length;
     const cls = ['sess', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity', t.broadcast && 'bcast'].filter(Boolean).join(' ');
     return `<li class="${cls}" data-tab="${t.id}" draggable="true"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>
-      <div class="name"><span class="idx">${pad(i + 1)}</span><span class="nm">${esc(t.name)}</span><span class="dot"></span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>
+      <div class="name"><span class="idx">${pad(i + 1)}</span><span class="nm">${t.private ? '🔒 ' : ''}${esc(t.name)}</span><span class="dot"></span>${tabRec(t) ? '<span class="recdot">●</span>' : ''}${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>
       <div class="meta"><bdi>${esc(nodeLabel(f, true))} · ${esc(f.cwd || '~')}</bdi></div>
       <button class="kill" data-kill="${t.id}" title="${T('Session beenden', 'Terminate session')}">⏻ ${T('BEENDEN', 'KILL')}</button>
     </li>`;
@@ -873,7 +883,7 @@ function renderTabs() {
   $('#tabs').innerHTML = state.tabs.map((t, i) => {
     const n = paneNodes(t.layout).length;
     const cls = ['tab', t.id === state.activeId && 'active', !tabAlive(t) && 'dead', activity.has(t.id) && 'activity', t.broadcast && 'bcast'].filter(Boolean).join(' ');
-    return `<div class="${cls}" data-tab="${t.id}" draggable="true" title="${esc(focusedNode(t).cwd || '')}"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>${t.broadcast ? '<span class="bc">⇶</span>' : ''}<span class="n">${pad(i + 1)}</span><span class="t">${esc(t.name)}</span>${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
+    return `<div class="${cls}" data-tab="${t.id}" draggable="true" title="${esc(focusedNode(t).cwd || '')}"${t.color ? ` style="--tc:${esc(t.color)}"` : ''}>${t.broadcast ? '<span class="bc">⇶</span>' : ''}<span class="n">${pad(i + 1)}</span><span class="t">${t.private ? '🔒 ' : ''}${esc(t.name)}</span>${tabRec(t) ? '<span class="recdot">●</span>' : ''}${n > 1 ? `<span class="pc">⊞${n}</span>` : ''}</div>`;
   }).join('') + `<button class="tab-add" title="${T('Neue Session', 'New session')}${(state.input.keys.newTab || [])[0] ? ` (${state.input.keys.newTab[0]})` : ''}">+</button>`;
   const a = $('#tabs .tab.active');
   if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -902,6 +912,7 @@ function renderStatus() {
   st.classList.toggle('dead', !p.alive);
   $('#stShell').textContent = nodeLabel(f).toUpperCase() + (list.length > 1 ? ` · PANE ${list.indexOf(f) + 1}/${list.length}` : '') + (tab.zoomPane ? ' · ZOOM' : '') + (tab.broadcast ? T(' · ⇶ AN ALLE', ' · ⇶ BROADCAST') : '');
   renderLastCmd(p);
+  $('#stShell').textContent += (p.rec ? ' · ● REC' : '') + (tab.private ? T(' · 🔒 PRIVAT', ' · 🔒 PRIVATE') : '');
   $('#stCwd').textContent = f.cwd || '';
   $('#stSize').textContent = `${p.term.cols}×${p.term.rows} · ${state.fontSize}PX`;
 }
@@ -1200,5 +1211,9 @@ async function boot() {
     await newTab();
   }
   render();
+  // opened from Explorer ("Open in TERMINAL"): a new session in that folder
+  try { const d = await nx.startupDir(); if (d) await newTab(null, d); } catch {}
+  nx.onOpenDir((d) => newTab(null, d));
+  setTimeout(() => checkUpdate(false), 4000);
 }
 document.addEventListener('DOMContentLoaded', boot);

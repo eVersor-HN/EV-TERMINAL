@@ -2,7 +2,7 @@
 /* global nx, state, panes, esc, $, activeTab, focusedNode, paneNodes, newTab, closePane, splitPane, moveFocus, cycle, setFontSize,
           openSettings, markFocused, renderStatus, queueFit, confirmDialog, showMenu, hideMenu, saveSoon, applyLook, toast,
           SECTIONS, KEY_DEFAULTS, inputDefaults, WebglAddon, select, T, onLang, relabelSettings,
-          jumpCommand, equalizeTab, toggleBroadcast, openPalette, reopenTab, renameActive, extraInputHtml, extraInputChange, extraInputClick, restartAutosave, save */
+          jumpCommand, equalizeTab, toggleBroadcast, openPalette, reopenTab, renameActive, extraInputHtml, extraInputChange, extraInputClick, restartAutosave, save, toggleRec */
 
 /*
  * Keyboard shortcuts (freely assignable), mouse behaviour, paste guard, scrollback search,
@@ -43,6 +43,8 @@ const ACTION_DEFS = [
   ['palette', 'BEFEHLSPALETTE', 'COMMAND PALETTE'],
   ['reopenTab', 'GESCHLOSSENE SESSION WIEDERÖFFNEN', 'REOPEN CLOSED SESSION'],
   ['renameTab', 'SESSION UMBENENNEN', 'RENAME SESSION'],
+  ['record', 'MITSCHNITT EIN / AUS', 'RECORDING ON / OFF', 'Schreibt alles im aktiven Pane mit Zeitstempel in eine Datei.', 'Writes everything in the active pane to a file, with timestamps.'],
+  ['newPrivate', 'NEUE PRIVATE SESSION', 'NEW PRIVATE SESSION', 'Nichts davon wird gespeichert oder archiviert, kein Befehlsverlauf.', 'Nothing of it is saved or archived, no command history.'],
 ];
 const ACTIONS = () => ACTION_DEFS.map(([k, de, en, nde, nen]) => [k, T(de, en), nde ? T(nde, nen) : '']);
 const ACTION_LABEL = (k) => { const d = ACTION_DEFS.find((x) => x[0] === k); return d ? T(d[1], d[2]) : k; };
@@ -114,6 +116,8 @@ function runAction(action, p, ev) {
     case 'palette': openPalette(); return true;
     case 'reopenTab': reopenTab(0); return true;
     case 'renameTab': renameActive(); return true;
+    case 'record': toggleRec(p); return true;
+    case 'newPrivate': newTab(null, null, null, true); return true;
     default: return 'pass';
   }
 }
@@ -263,6 +267,7 @@ function paneMenu(p, x, y) {
     { html: T('TEILEN NEBENEINANDER', 'SPLIT SIDE BY SIDE') + hint('splitRight'), run: () => splitPane('row') },
     { html: T('TEILEN UNTEREINANDER', 'SPLIT STACKED') + hint('splitDown'), run: () => splitPane('col') },
     multi && { html: (tab.zoomPane ? T('ZOOM BEENDEN', 'UNZOOM') : T('PANE ZOOMEN', 'ZOOM PANE')) + hint('zoomPane'), run: toggleZoom },
+    { html: (p.rec ? T('MITSCHNITT STOPPEN', 'STOP RECORDING') : T('● MITSCHNITT STARTEN', '● START RECORDING')) + hint('record'), run: () => toggleRec(p) },
     multi && { html: T('GLEICH VERTEILEN', 'SPREAD EVENLY') + hint('equalize'), run: () => equalizeTab(tab) },
     multi && { html: T('PANE BEENDEN', 'CLOSE PANE') + hint('closePane'), run: () => closePane(tab.id, p.node.id) },
     { html: (CH.full ? T('VOLLBILD BEENDEN', 'EXIT FULLSCREEN') : T('VOLLBILD', 'FULLSCREEN')) + hint('fullscreen'), run: () => nx.fullscreen() },

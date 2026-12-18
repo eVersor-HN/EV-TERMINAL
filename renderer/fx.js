@@ -111,20 +111,6 @@ window.FX = {
     },
   },
 
-  scan: {
-    label: 'SCAN SWEEP', desc: 'Abtastbalken über Zeilenraster', descEn: 'Scanning beam over a line grid', mood: 'calm',
-    init() { return {}; },
-    draw(c, st, w, h, dt, t, C) {
-      c.clearRect(0, 0, w, h);
-      c.fillStyle = rgba(C.fg, 0.035);
-      for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 1);
-      const y = ((t * 140) % (h + 300)) - 150;
-      const g = c.createLinearGradient(0, y - 120, 0, y + 6);
-      g.addColorStop(0, rgba(C.a, 0)); g.addColorStop(0.85, rgba(C.a, 0.18)); g.addColorStop(1, rgba(C.a, 0.6));
-      c.fillStyle = g; c.fillRect(0, y - 120, w, 126);
-      c.fillStyle = rgba(C.b, 0.8); c.fillRect(0, y + 5, w, 1);
-    },
-  },
 
   hex: {
     label: 'HEX GRID', desc: 'Wabenraster mit pulsierenden Zellen', descEn: 'Honeycomb grid with pulsing cells', mood: 'calm',
@@ -268,38 +254,7 @@ window.FX = {
     },
   },
 
-  static: {
-    label: 'STATIC', desc: 'Signalrauschen und Bildrisse', descEn: 'Signal noise and picture tears', mood: 'action',
-    init() { return {}; },
-    draw(c, st, w, h, dt, t, C, d) {
-      c.clearRect(0, 0, w, h);
-      const n = count(w, h, 900, d, 100, 3000);
-      for (let i = 0; i < n; i++) {
-        c.fillStyle = rgba(Math.random() < 0.85 ? C.fg : C.a, rnd(0.05, 0.4));
-        c.fillRect(rnd(0, w), rnd(0, h), rnd(1, 2.5), 1);
-      }
-      if (Math.random() < dt * 3) { c.fillStyle = rgba(C.b, 0.25); c.fillRect(0, rnd(0, h), w, rnd(1, 6)); }
-    },
-  },
 
-  wave: {
-    label: 'OSCILLOSCOPE', desc: 'Überlagerte Signalwellen', descEn: 'Overlapping signal waves', mood: 'calm',
-    init() { return {}; },
-    draw(c, st, w, h, dt, t, C) {
-      c.clearRect(0, 0, w, h);
-      c.strokeStyle = rgba(C.fg, 0.06); c.lineWidth = 1;
-      for (let x = 0; x < w; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
-      for (let y = 0; y < h; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-      [[C.a, 0.012, 2.2, 0.22, 0.7], [C.b, 0.021, -1.6, 0.14, 0.55], [C.fg, 0.006, 0.9, 0.3, 0.3]].forEach(([col, f, s, amp, al]) => {
-        c.strokeStyle = rgba(col, al); c.lineWidth = 1.5; c.beginPath();
-        for (let x = 0; x <= w; x += 4) {
-          const y = h / 2 + Math.sin(x * f + t * s) * h * amp * (0.6 + 0.4 * Math.sin(t * 0.5 + x * 0.002)) + Math.sin(x * f * 3.1 - t * s * 1.7) * h * 0.03;
-          x ? c.lineTo(x, y) : c.moveTo(x, y);
-        }
-        c.stroke();
-      });
-    },
-  },
 
   orbits: {
     label: 'ORBITS', desc: 'Satelliten auf geneigten Umlaufbahnen', descEn: 'Satellites on tilted orbits', mood: 'calm',
@@ -342,46 +297,7 @@ window.FX = {
     },
   },
 
-  pulse: {
-    label: 'PULSE RINGS', desc: 'Sich ausbreitende Schockwellen', descEn: 'Expanding shock waves', mood: 'action',
-    init() { return { r: [], acc: 0 }; },
-    draw(c, st, w, h, dt, t, C, d) {
-      c.clearRect(0, 0, w, h);
-      st.acc += dt * d;
-      if (st.acc > 0.55) { st.acc = 0; st.r.push({ x: rnd(0, w), y: rnd(0, h), r: 0, max: rnd(80, Math.min(w, h) * 0.6), col: Math.random() < 0.6 ? C.a : C.b }); }
-      c.lineWidth = 1.5;
-      st.r = st.r.filter((p) => {
-        p.r += dt * 90;
-        const a = 1 - p.r / p.max;
-        c.strokeStyle = rgba(p.col, a * 0.7); c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.stroke();
-        c.strokeStyle = rgba(p.col, a * 0.25); c.beginPath(); c.arc(p.x, p.y, p.r * 0.7, 0, 7); c.stroke();
-        return a > 0;
-      });
-    },
-  },
 
-  binary: {
-    label: 'BINARY STREAM', desc: 'Laufende Bitströme', descEn: 'Running bit streams', mood: 'action',
-    init(w, h, d) {
-      const lh = 18, rows = [];
-      for (let y = lh; y < h + lh; y += lh) {
-        if (Math.random() > 0.55 * d) continue;
-        rows.push({ y, txt: Array.from({ length: 200 }, () => (Math.random() < 0.5 ? '0' : '1')).join(''), v: rnd(20, 90) * (Math.random() < 0.5 ? -1 : 1), off: rnd(0, 1000), hot: Math.random() < 0.2 });
-      }
-      return { rows };
-    },
-    draw(c, st, w, h, dt, t, C) {
-      c.clearRect(0, 0, w, h);
-      c.font = '13px monospace';
-      for (const r of st.rows) {
-        r.off += r.v * dt;
-        const len = c.measureText(r.txt).width;
-        let x = ((r.off % len) + len) % len - len;
-        c.fillStyle = rgba(r.hot ? C.b : C.a, r.hot ? 0.55 : 0.32);
-        while (x < w) { c.fillText(r.txt, x, r.y); x += len; }
-      }
-    },
-  },
 
   packets: {
     label: 'DATA PACKETS', desc: 'Pakete rasen über ein Netzraster', descEn: 'Packets racing across a network grid', mood: 'action',
@@ -432,26 +348,6 @@ window.FX = {
     },
   },
 
-  equalizer: {
-    label: 'EQUALIZER', desc: 'Pegelbalken mit fallenden Spitzen', descEn: 'Level bars with falling peaks', mood: 'action',
-    init(w, h, d) {
-      const bw = 10 / Math.sqrt(d) + 4;
-      return { bw, bars: Array.from({ length: Math.ceil(w / bw) }, () => ({ ph: rnd(0, 6), f: rnd(0.6, 2.2), peak: 0 })) };
-    },
-    draw(c, st, w, h, dt, t, C) {
-      c.clearRect(0, 0, w, h);
-      const maxH = h * 0.38;
-      st.bars.forEach((b, i) => {
-        const v = Math.abs(Math.sin(t * b.f + b.ph) * 0.6 + Math.sin(t * b.f * 2.3 + i * 0.3) * 0.4);
-        const bh = v * maxH, x = i * st.bw;
-        const g = c.createLinearGradient(0, h, 0, h - maxH);
-        g.addColorStop(0, rgba(C.a, 0.5)); g.addColorStop(1, rgba(C.b, 0.5));
-        c.fillStyle = g; c.fillRect(x, h - bh, st.bw - 4, bh);
-        b.peak = Math.max(bh, b.peak - dt * 60);
-        c.fillStyle = rgba(C.fg, 0.7); c.fillRect(x, h - b.peak - 4, st.bw - 4, 2);
-      });
-    },
-  },
 
   aurora: {
     label: 'AURORA', desc: 'Fließende Lichtbänder', descEn: 'Flowing ribbons of light', mood: 'calm',
