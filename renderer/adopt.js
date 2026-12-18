@@ -1,5 +1,5 @@
 'use strict';
-/* global T, onLang, applyStaticText, nx, state, esc, $, uid, pad, openTab, render, saveSoon, confirmDialog, focusActive, shells */
+/* global T, toast, onLang, applyStaticText, nx, state, esc, $, uid, pad, openTab, render, saveSoon, confirmDialog, focusActive, shells */
 
 /*
  * Adopt a shell from another terminal (Windows Terminal, classic console, VS Code …):
@@ -26,6 +26,7 @@ const AD = { list: [], sel: null, data: null, busy: false };
         <label class="adopt-kill"><input type="checkbox" id="adKill"> <span data-de="ORIGINAL DANACH BEENDEN" data-en="CLOSE ORIGINAL AFTERWARDS"></span></label>
         <button class="btn-ghost" id="adRefresh" data-de="AKTUALISIEREN" data-en="REFRESH"></button>
         <button class="btn-ghost" id="adCancel" data-de="ABBRECHEN [ESC]" data-en="CANCEL [ESC]"></button>
+        <button class="btn-ghost" id="adAll" disabled data-de="ALLE ÜBERNEHMEN" data-en="ADOPT ALL"></button>
         <button class="btn-primary" id="adOk" disabled data-de="ÜBERNEHMEN" data-en="ADOPT"></button>
       </div>
     </div>`;
@@ -34,6 +35,7 @@ const AD = { list: [], sel: null, data: null, busy: false };
   el.querySelector('#adCancel').onclick = closeAdopt;
   el.querySelector('#adRefresh').onclick = loadAdoptList;
   el.querySelector('#adOk').onclick = doAdopt;
+  el.querySelector('#adAll').onclick = doAdoptAll;
   el.querySelector('#adList').onclick = (e) => { const r = e.target.closest('[data-pid]'); if (r) selectAdopt(+r.dataset.pid); };
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !el.classList.contains('hidden') && document.querySelector('#modal.hidden')) { e.preventDefault(); closeAdopt(); }
@@ -46,6 +48,7 @@ function openAdopt() {
   $('#adPrev').innerHTML = `<div class="ed-note">${T('Links eine Shell wählen.', 'Pick a shell on the left.')}</div>`;
   $('#adOk').disabled = true;
   $('#adKill').checked = false;
+  $('#adAll').disabled = true;
   loadAdoptList();
 }
 function closeAdopt() {
@@ -61,6 +64,7 @@ async function loadAdoptList() {
   const r = await nx.adoptList();
   if (r.error) { $('#adList').innerHTML = `<div class="ed-note">${esc(r.error)}</div>`; return; }
   AD.list = r;
+  $('#adAll').disabled = !r.length;
   if (!r.length) { $('#adList').innerHTML = `<div class="ed-note">${T('Keine offenen Shells in anderen Terminals gefunden.', 'No open shells found in other terminals.')}</div>`; return; }
   $('#adList').innerHTML = r.map((p) => `
     <div class="ad-row ${AD.sel === p.pid ? 'sel' : ''}" data-pid="${p.pid}">
@@ -101,6 +105,20 @@ async function selectAdopt(pid) {
   $('#adOk').disabled = false;
 }
 
+// prompt line tells PowerShell's real location; used for "adopt all" (no preview step)
+function adoptedData(d) {
+  const text = String(d.text || '').replace(/\n+$/, '');
+  return { ...d, text, cwd: cwdFromText(text) || (d.cwd ? d.cwd.replace(/\\$/, '') : null) };
+}
+async function openAdopted(p, d) {
+  const shellId = shells.some((s) => s.id === p.shellId) ? p.shellId : (state.defaultShell || shells[0].id);
+  const name = (d.title || '').replace(/^(Administrator|Administrador):\s*/i, '').replace(/^.*[\\/]/, '').replace(/\.exe$/i, '').trim();
+  const pn = { type: 'pane', id: uid(), shellId, cwd: d.cwd || null, buffer: d.text.replace(/\r?\n/g, '\r\n'), importLabel: `${T('ÜBERNOMMEN', 'IMPORTED')} · ${p.host} · PID ${p.pid}` };
+  state.counter++;
+  const tab = { id: uid(), name: (name ? name.toUpperCase().slice(0, 18) : 'IMPORT-' + pad(state.counter)), created: Date.now(), focusPane: pn.id, layout: pn };
+  await openTab(tab, true);
+}
+
 async function doAdopt() {
   const p = AD.list.find((x) => x.pid === AD.sel);
   const d = AD.data;
@@ -114,14 +132,46 @@ async function doAdopt() {
     });
     if (!ok) return;
   }
-  const shellId = shells.some((s) => s.id === p.shellId) ? p.shellId : (state.defaultShell || shells[0].id);
-  const name = (d.title || '').replace(/^(Administrator|Administrador):\s*/i, '').replace(/^.*[\\/]/, '').replace(/\.exe$/i, '').trim();
-  const pn = { type: 'pane', id: uid(), shellId, cwd: d.cwd || null, buffer: d.text.replace(/\r?\n/g, '\r\n'), importLabel: `${T('ÜBERNOMMEN', 'IMPORTED')} · ${p.host} · PID ${p.pid}` };
-  state.counter++;
-  const tab = { id: uid(), name: (name ? name.toUpperCase().slice(0, 18) : 'IMPORT-' + pad(state.counter)), created: Date.now(), focusPane: pn.id, layout: pn };
   closeAdopt();
-  await openTab(tab, true);
+  await openAdopted(p, d);
   render();
   saveSoon();
   if (killIt) await nx.adoptKill(p.pid);
+}
+
+// take over every listed shell at once (each becomes its own session)
+async function doAdoptAll() {
+  const list = AD.list.slice();
+  if (!list.length || AD.busy) return;
+  const killIt = $('#adKill').checked;
+  if (killIt) {
+    const ok = await confirmDialog({
+      title: T('ORIGINALE BEENDEN', 'TERMINATE ORIGINALS'),
+      body: T(`Alle <b>${list.length} Shells</b> übernehmen und in den anderen Terminals beenden?<div class="sub">Laufende Programme in diesen Fenstern werden dabei ebenfalls beendet.</div>`, `Adopt all <b>${list.length} shells</b> and close them in the other terminals?<div class="sub">Running programs in those windows are ended as well.</div>`),
+      ok: T('ALLE ÜBERNEHMEN', 'ADOPT ALL'),
+    });
+    if (!ok) return;
+  }
+  AD.busy = true;
+  const btn = $('#adAll');
+  btn.disabled = true; $('#adOk').disabled = true;
+  let done = 0, failed = 0;
+  for (let i = 0; i < list.length; i++) {
+    btn.textContent = T(`ÜBERNEHME ${i + 1}/${list.length} …`, `ADOPTING ${i + 1}/${list.length} …`);
+    const p = list[i];
+    let d;
+    try { d = await nx.adoptRead(p.pid); } catch { d = { error: 'x' }; }
+    if (!d || d.error) { failed++; continue; }
+    await openAdopted(p, adoptedData(d));
+    done++;
+    if (killIt) await nx.adoptKill(p.pid);
+  }
+  AD.busy = false;
+  btn.textContent = T('ALLE ÜBERNEHMEN', 'ADOPT ALL');
+  closeAdopt();
+  render();
+  saveSoon();
+  toast(failed
+    ? T(`${done} ÜBERNOMMEN · ${failed} NICHT LESBAR (KEIN SICHTBARES FENSTER ODER KEINE BERECHTIGUNG)`, `${done} ADOPTED · ${failed} NOT READABLE (NO VISIBLE WINDOW OR NO PERMISSION)`)
+    : T(`${done} SHELLS ÜBERNOMMEN`, `${done} SHELLS ADOPTED`));
 }

@@ -59,7 +59,7 @@ const HELP_DE = () => [
     <ul>
       <li>Das <b>aktive Pane</b> hat einen feinen Rahmen und oben links eine kleine Markierung. Die anderen werden leicht <b>gedimmt</b> (Stärke unter ANZEIGE).</li>
       <li><b>◉</b> (oben rechts im Pane, bei Mouse-over): dieses Pane nie dimmen. Nochmal klicken hebt das auf.</li>
-      <li><b>⠿</b> (Griff oben rechts): Pane ziehen – an den Rand eines anderen Panes (blaue Fläche zeigt wohin), auf einen Tab/Eintrag (in diese Session) oder in die leere Tab-Leiste (eigene Session). Die Shell läuft dabei einfach weiter.</li>
+      <li><b>⠿</b> (Griff oben rechts): Pane ziehen – an den Rand eines anderen Panes (die Fläche zeigt wohin), auf die <b>Mitte</b> eines anderen Panes (<b>⇄ TAUSCHEN</b>: beide wechseln den Platz, z. B. unten links mit oben rechts – auch zwischen Sessions), auf einen Tab/Eintrag (in diese Session) oder in die leere Tab-Leiste (eigene Session). Die Shells laufen dabei einfach weiter.</li>
       <li><b>Trennlinie</b> zwischen Panes ziehen = Größe ändern, <b>Doppelklick</b> darauf = 50 : 50.</li>
       <li>Fokus wechseln: Klick ins Pane oder ${K('focusLeft')} ${K('focusRight')} ${K('focusUp')} ${K('focusDown')}.</li>
       <li><b>Zoom</b> (${K('zoomPane')}): das aktive Pane füllt kurz die ganze Fläche, die anderen laufen unsichtbar weiter. In der Statusleiste steht dann <b>ZOOM</b>. Nochmal drücken = zurück.</li>
@@ -132,7 +132,8 @@ const HELP_DE = () => [
       <li><b>⇲ ÜBERNEHMEN</b> listet offene Shells in anderen Fenstern (Windows Terminal, klassische Konsole, VS Code …).</li>
       <li>Links eine Shell wählen – rechts erscheinen Titel, Ordner und der sichtbare Inhalt.</li>
       <li><b>ÜBERNEHMEN</b> öffnet eine neue Session mit diesem Inhalt, im selben Ordner und mit derselben Shell. Laufende Programme bleiben im alten Fenster.</li>
-      <li><b>ORIGINAL DANACH BEENDEN</b> schließt die alte Shell nach Rückfrage. <b>REFRESH</b> lädt die Liste neu.</li>
+      <li><b>ALLE ÜBERNEHMEN</b> holt jede gelistete Shell auf einmal – jede wird eine eigene Session. Shells ohne sichtbares Fenster werden übersprungen (der Hinweis nennt die Anzahl).</li>
+      <li><b>ORIGINAL DANACH BEENDEN</b> schließt die alte(n) Shell(s) nach Rückfrage. <b>AKTUALISIEREN</b> lädt die Liste neu.</li>
     </ul>`],
 
   ['cfg', 'EINSTELLUNGEN · THEMES &amp; EDITOR', `
@@ -329,7 +330,7 @@ const HELP_EN = () => [
     <ul>
       <li>The <b>active pane</b> has a thin frame and a small mark at the top left. The others are slightly <b>dimmed</b> (strength under DISPLAY).</li>
       <li><b>◉</b> (top right in the pane, on mouse-over): never dim this pane. Click again to undo.</li>
-      <li><b>⠿</b> (grip, top right): drag the pane – onto the edge of another pane (a highlight shows where), onto a tab/entry (into that session) or into the empty tab bar (own session). The shell simply keeps running.</li>
+      <li><b>⠿</b> (grip, top right): drag the pane – onto the edge of another pane (a highlight shows where), onto the <b>middle</b> of another pane (<b>⇄ SWAP</b>: both trade places, e.g. bottom left with top right – also across sessions), onto a tab/entry (into that session) or into the empty tab bar (own session). The shells simply keep running.</li>
       <li>Drag the <b>divider</b> between panes to resize, <b>double-click</b> it for 50 : 50.</li>
       <li>Change focus: click into a pane or ${K('focusLeft')} ${K('focusRight')} ${K('focusUp')} ${K('focusDown')}.</li>
       <li><b>Zoom</b> (${K('zoomPane')}): the active pane fills the whole area, the others keep running invisibly. The status bar shows <b>ZOOM</b>. Press again to go back.</li>
@@ -402,7 +403,8 @@ const HELP_EN = () => [
       <li><b>⇲ ADOPT</b> lists open shells in other windows (Windows Terminal, classic console, VS Code …).</li>
       <li>Pick a shell on the left – title, folder and visible content appear on the right.</li>
       <li><b>ADOPT</b> opens a new session with that content, in the same folder and with the same shell. Running programs stay in the old window.</li>
-      <li><b>CLOSE ORIGINAL AFTERWARDS</b> ends the old shell after asking. <b>REFRESH</b> reloads the list.</li>
+      <li><b>ADOPT ALL</b> takes over every listed shell at once – each becomes its own session. Shells without a visible window are skipped (the note says how many).</li>
+      <li><b>CLOSE ORIGINAL AFTERWARDS</b> ends the old shell(s) after asking. <b>REFRESH</b> reloads the list.</li>
     </ul>`],
 
   ['cfg', 'SETTINGS · THEMES &amp; EDITOR', `

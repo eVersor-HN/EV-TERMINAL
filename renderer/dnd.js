@@ -1,6 +1,6 @@
 'use strict';
 /* global state, panes, hosts, activity, elToPane, tabById, paneNodes, replaceNode, removeNode, focusedNode,
-          renderLayout, activateTab, markFocused, render, save, uid, pad, $, MIN_COLS, MIN_ROWS */
+          renderLayout, activateTab, markFocused, render, save, uid, pad, $, MIN_COLS, MIN_ROWS, T */
 
 /*
  * Drag & drop layout:
@@ -9,6 +9,7 @@
  *  - drag a pane by its grip onto a pane edge                    -> move it there (any tab)
  *  - drag a pane onto a tab/session                              -> move it into that tab
  *  - drag a pane onto empty tab strip / session list             -> make it its own tab
+ *  - drag a pane onto the middle of another pane                 -> the two swap places (any tab)
  * Shells keep running; nothing is killed.
  */
 const DND = { kind: null, tabId: null, paneId: null };
@@ -61,6 +62,7 @@ function showZone(r, side) {
     center: [r.left, r.top, r.width, r.height] }[side];
   [s.left, s.top, s.width, s.height] = half.map((v) => v + 'px');
   zoneEl.dataset.side = side;
+  zoneEl.textContent = side === 'center' ? T('⇄ TAUSCHEN', '⇄ SWAP') : '';
   zoneEl.classList.remove('hidden');
 }
 
@@ -114,7 +116,8 @@ term.addEventListener('dragover', (e) => {
   const p = elToPane.get(paneEl);
   const { side, r } = zoneOf(paneEl, e.clientX, e.clientY);
   const self = DND.kind === 'pane' ? p.node.id === DND.paneId : p.tabId === DND.tabId;
-  if (side === 'center' || self) { zoneEl.classList.add('hidden'); return; }
+  if (self || (side === 'center' && DND.kind !== 'pane')) { zoneEl.classList.add('hidden'); return; }
+  if (side === 'center') { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'move'; showZone(r, side); return; }
   // the target pane must stay usable after being halved
   const t = p.term;
   if (t && ((side === 'left' || side === 'right') ? t.cols < 2 * MIN_COLS + 2 : t.rows < 2 * MIN_ROWS + 1)) { zoneEl.classList.add('hidden'); return; }
@@ -130,8 +133,12 @@ term.addEventListener('drop', (e) => {
   const paneEl = e.target.closest && e.target.closest('.pane');
   const side = zoneEl.dataset.side;
   const visible = !zoneEl.classList.contains('hidden');
-  if (!paneEl || !visible || side === 'center') return endDrag();
+  if (!paneEl || !visible) return endDrag();
   const target = elToPane.get(paneEl);
+  if (side === 'center') {
+    if (DND.kind === 'pane' && target && target.node.id !== DND.paneId) swapPanes(DND.tabId, DND.paneId, target.tabId, target.node.id);
+    return endDrag();
+  }
   const targetTab = tabById(target.tabId);
   const movedPane = DND.kind === 'pane' ? DND.paneId : null;
   const node = detach();
@@ -207,4 +214,28 @@ for (const list of [$('#tabs'), $('#sessList')]) {
       finish(tab, paneId);
     }
   });
+}
+
+/* ---------- swap two panes (same tab or across tabs) ---------- */
+function swapPanes(tabA, idA, tabB, idB) {
+  const ta = tabById(tabA), tb = tabById(tabB);
+  if (!ta || !tb) return;
+  const na = paneNodes(ta.layout).find((n) => n.id === idA), nb = paneNodes(tb.layout).find((n) => n.id === idB);
+  if (!na || !nb) return;
+  if (ta === tb) {
+    const tmp = { type: 'pane', id: '__swap__' };
+    ta.layout = replaceNode(ta.layout, idA, tmp);
+    ta.layout = replaceNode(ta.layout, idB, na);
+    ta.layout = replaceNode(ta.layout, '__swap__', nb);
+  } else {
+    ta.layout = replaceNode(ta.layout, idA, nb);
+    tb.layout = replaceNode(tb.layout, idB, na);
+    panes.get(idA).tabId = tb.id;
+    panes.get(idB).tabId = ta.id;
+    if (ta.focusPane === idA) ta.focusPane = idB;
+    if (tb.focusPane === idB) tb.focusPane = idA;
+    renderLayout(ta);
+  }
+  tb.zoomPane = ta.zoomPane = null;
+  finish(tb, idA);
 }

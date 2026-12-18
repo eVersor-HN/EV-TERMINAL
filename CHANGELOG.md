@@ -4,6 +4,17 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.7.2 — 2026-12-18
+
+NEW
+
+- ADOPT ALL: take over every open shell from Windows Terminal and other consoles at once, each as its
+  own session (optionally closing the originals).
+- Swap panes by drag & drop: drag a pane by its grip ⠿ onto the middle of another pane (⇄ SWAP) and
+  the two trade places – e.g. bottom left with top right, also across sessions. Shells keep running.
+
+---
+
 ## 1.7.1 — 2026-12-18
 
 FIXED

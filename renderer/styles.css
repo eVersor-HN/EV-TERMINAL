@@ -487,3 +487,6 @@ body.liga .xterm .xterm-rows { font-variant-ligatures: contextual common-ligatur
 .tab-host.multi .pane:hover > .pane-close { opacity: .85; }
 .pane-close:hover { color: #fff; background: var(--danger); border-color: var(--danger); opacity: 1 !important; }
 .tab-host:not(.multi) .pane-close, body.dnd .pane-close { display: none; }
+#dropZone { display: grid; place-items: center; color: var(--accent); font-weight: 700; letter-spacing: .25em; font-size: 13px; text-shadow: 0 0 8px var(--bg); }
+#dropZone.hidden { display: none !important; }
+#dropZone[data-side="center"] { border-style: dashed; background: color-mix(in srgb, var(--accent2) 14%, transparent); border-color: var(--accent2); color: var(--accent2); }
