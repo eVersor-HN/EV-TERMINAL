@@ -7,7 +7,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-const SCROLLBACK_SAVE = 3000;
+const saveLines = () => Math.max(0, Number(state.input && state.input.autosave && state.input.autosave.lines) || 3000);   // lines per pane kept across restarts
 
 /*
  * Model
@@ -89,6 +89,7 @@ const INPUT_DEFAULTS = {
   editor: 'auto',           // auto | vscode | cursor | npp | default | custom
   editorTemplate: '',
   hotkey: { enabled: false, combo: 'Ctrl+Alt+T', mode: 'toggle', height: 50, hideOnBlur: true },
+  autosave: { enabled: true, secs: 5, lines: 3000 },   // crash / power-loss safety
 };
 const inputDefaults = () => ({ ...JSON.parse(JSON.stringify(INPUT_DEFAULTS)), keys: JSON.parse(JSON.stringify(KEY_DEFAULTS)) });
 state.profiles = [];        // [{ id, name, base, exe, args, cwd, env, startCmd, color }]
@@ -207,7 +208,7 @@ function focusedNode(tab) {
 function snapNode(n) {
   if (n.type === 'split') return { type: 'split', dir: n.dir, ratio: n.ratio, a: snapNode(n.a), b: snapNode(n.b) };
   const p = panes.get(n.id);
-  if (p && p.opened && p.dirty && (p.touched || p.restoredFrom == null)) { p.cache = p.ser.serialize({ scrollback: SCROLLBACK_SAVE }); p.dirty = false; }
+  if (p && p.opened && p.dirty && (p.touched || p.restoredFrom == null)) { p.cache = saveLines() ? p.ser.serialize({ scrollback: saveLines() }) : ''; p.dirty = false; }
   const buffer = p ? (p.restoredFrom != null && !p.touched ? p.restoredFrom : p.cache) : n.buffer;
   return { type: 'pane', id: n.id, shellId: n.shellId, profile: n.profile || null, cwd: n.cwd, noDim: !!n.noDim, buffer };
 }
@@ -1124,7 +1125,16 @@ function wire() {
   clock(); setInterval(clock, 1000);
 
   // periodic autosave (crash safety)
-  setInterval(() => { if ([...panes.values()].some((p) => p.dirty)) save(); }, 5000);
+  restartAutosave();
+}
+
+// periodic autosave (crash / power-loss safety); interval and on/off in SETTINGS → INPUT
+let autosaveTimer = 0;
+function restartAutosave() {
+  clearInterval(autosaveTimer);
+  const A = state.input.autosave || {};
+  if (A.enabled === false) return;
+  autosaveTimer = setInterval(() => { if ([...panes.values()].some((p) => p.dirty)) save(); }, Math.max(2, Number(A.secs) || 5) * 1000);
 }
 
 /* ====================== boot ====================== */
@@ -1156,7 +1166,7 @@ async function boot() {
     state.fx = { ...FX_DEFAULTS, ...(saved.fx || {}) };
     if (saved.input) {
       const d = inputDefaults();
-      state.input = { ...d, ...saved.input, keys: { ...d.keys, ...(saved.input.keys || {}) }, hotkey: { ...d.hotkey, ...(saved.input.hotkey || {}) } };
+      state.input = { ...d, ...saved.input, keys: { ...d.keys, ...(saved.input.keys || {}) }, hotkey: { ...d.hotkey, ...(saved.input.hotkey || {}) }, autosave: { ...d.autosave, ...(saved.input.autosave || {}) } };
     }
     if (Array.isArray(saved.profiles)) state.profiles = saved.profiles.filter((x) => x && x.id);
     if (Array.isArray(saved.closedTabs)) state.closedTabs = saved.closedTabs.slice(0, 10);
@@ -1173,6 +1183,7 @@ async function boot() {
   try { await loadImportedFonts(); } catch {}
   applyTheme(state.theme);
   featuresBoot();
+  restartAutosave();
   await pushSyntax(null, true);
   document.documentElement.style.setProperty('--sbw', state.sidebarWidth + 'px');
   try { await document.fonts.load(`${state.fontSize}px ${fontStack()}`); } catch {}

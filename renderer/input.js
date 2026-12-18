@@ -2,7 +2,7 @@
 /* global nx, state, panes, esc, $, activeTab, focusedNode, paneNodes, newTab, closePane, splitPane, moveFocus, cycle, setFontSize,
           openSettings, markFocused, renderStatus, queueFit, confirmDialog, showMenu, hideMenu, saveSoon, applyLook, toast,
           SECTIONS, KEY_DEFAULTS, inputDefaults, WebglAddon, select, T, onLang, relabelSettings,
-          jumpCommand, equalizeTab, toggleBroadcast, openPalette, reopenTab, renameActive, extraInputHtml, extraInputChange, extraInputClick */
+          jumpCommand, equalizeTab, toggleBroadcast, openPalette, reopenTab, renameActive, extraInputHtml, extraInputChange, extraInputClick, restartAutosave, save */
 
 /*
  * Keyboard shortcuts (freely assignable), mouse behaviour, paste guard, scrollback search,
@@ -398,6 +398,12 @@ function renderInput(body) {
     <h4>${T('VERHALTEN', 'BEHAVIOR')}</h4>
     <div class="ctl"><label>${T('WARNUNG BEI MEHRZEILIGEM EINFÜGEN', 'WARN ON MULTI-LINE PASTE')}</label><input type="checkbox" id="inPasteWarn" ${I.pasteWarn ? 'checked' : ''}></div>
     <div class="ctl"><label>${T('SIGNALTON (BELL)', 'BELL')}</label>${select('inBell', [['flash', T('BLINKEN', 'FLASH')], ['sound', T('TON', 'SOUND')], ['off', T('AUS', 'OFF')]], I.bell)}</div>
+    <h4>${T('SPEICHERN (ABSTURZ / STROMAUSFALL)', 'SAVING (CRASH / POWER LOSS)')}</h4>
+    <div class="ctl"><label>${T('AUTOMATISCH SPEICHERN', 'SAVE AUTOMATICALLY')}</label><input type="checkbox" id="inAuto" ${I.autosave.enabled !== false ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('ALLE … SEKUNDEN', 'EVERY … SECONDS')}</label><input type="range" id="inAutoS" min="2" max="300" step="1" value="${I.autosave.secs}"><code id="inAutoSV">${I.autosave.secs}s</code></div>
+    <div class="ctl"><label>${T('GESPEICHERTE ZEILEN PRO PANE', 'SAVED LINES PER PANE')}</label>${select('inAutoL', [['0', T('KEINE (NUR LAYOUT & ORDNER)', 'NONE (LAYOUT & FOLDERS ONLY)')], ['500', '500'], ['3000', '3.000'], ['10000', '10.000'], ['50000', '50.000']], String(I.autosave.lines))}</div>
+    <div class="st-actions"><button class="btn-ghost" id="inSaveNow">${T('JETZT SPEICHERN', 'SAVE NOW')}</button></div>
+    <div class="ed-note">${T('Gespeichert werden Sessions, Splits, Ordner, die letzten Zeilen jedes Panes und alle Einstellungen – sicher auf die Platte geschrieben, sodass nach einem Stromausfall immer ein vollständiger Stand da ist (plus Sicherung .bak). Änderungen am Layout werden zusätzlich sofort gespeichert, beim Beenden sowieso. Laufende Programme selbst können einen Absturz nicht überleben. Der Befehlsverlauf (↑) wird von der Shell selbst laufend gesichert.', 'Saved are sessions, splits, folders, the last lines of every pane and all settings – written safely to disk, so after a power cut a complete state is always there (plus a .bak backup). Layout changes are also saved right away, and on quit anyway. Running programs themselves cannot survive a crash. The command history (↑) is saved continuously by the shell itself.')}</div>
     <div class="ctl"><label>${T('VERLAUF (ZEILEN)', 'SCROLLBACK (LINES)')}</label>${select('inBack', [['1000', '1.000'], ['5000', '5.000'], ['10000', '10.000'], ['50000', '50.000'], ['100000', '100.000']].map(([v, l]) => [v, T(l, l.replace('.', ','))]), String(I.scrollback))}</div>
     <div class="ctl"><label>RENDERING</label>${select('inRender', [['gpu', T('GPU (WEBGL) – SCHNELL', 'GPU (WEBGL) – FAST')], ['dom', T('DOM – KOMPATIBEL', 'DOM – COMPATIBLE')]], state.look.renderer)}</div>
     ${extraInputHtml()}
@@ -406,6 +412,7 @@ function renderInput(body) {
     <div class="st-actions sticky"><button class="btn-ghost" id="inReset">${T('EINGABE ZURÜCKSETZEN', 'RESET INPUT')}</button></div>`;
 
   body.onclick = async (e) => {
+    if (e.target.id === 'inSaveNow') { for (const p of panes.values()) p.dirty = true; await save(); toast(T('GESPEICHERT', 'SAVED')); return; }
     if (extraInputClick(e, body)) return;
     const rm = e.target.closest('[data-rm]');
     if (rm) {
@@ -436,6 +443,9 @@ function renderInput(body) {
       case 'inWords': I.wordSeparator = t.value; applyLook(); break;
       case 'inBack': I.scrollback = +t.value; applyLook(); break;
       case 'inRender': state.look.renderer = t.value; applyLook(); break;
+      case 'inAuto': I.autosave.enabled = t.checked; restartAutosave(); break;
+      case 'inAutoS': I.autosave.secs = +t.value; $('#inAutoSV').textContent = t.value + 's'; restartAutosave(); break;
+      case 'inAutoL': I.autosave.lines = +t.value; for (const p of panes.values()) p.dirty = true; break;
       default: if (!extraInputChange(t, body)) return;
     }
     saveSoon();

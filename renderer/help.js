@@ -120,7 +120,7 @@ const HELP_DE = () => [
 
   ['save', 'SPEICHERN, WIEDERHERSTELLEN, ARCHIV', `
     <ul>
-      <li>TERMINAL speichert <b>automatisch alle paar Sekunden</b>: Sessions, Namen, Splits und ihre Größen, Ordner, die letzten 3.000 Zeilen jedes Panes und alle Einstellungen. Selbst nach einem Absturz fehlt fast nichts.</li>
+      <li>TERMINAL speichert <b>automatisch alle paar Sekunden</b> (einstellbar unter EINGABE → SPEICHERN: an/aus, Intervall, wie viele Zeilen pro Pane – und JETZT SPEICHERN) und schreibt dabei sicher auf die Platte, sodass auch ein Stromausfall nie eine halbe Datei hinterlässt: Sessions, Namen, Splits und ihre Größen, Ordner, die letzten 3.000 Zeilen jedes Panes und alle Einstellungen. Selbst nach einem Absturz fehlt fast nichts.</li>
       <li>Nach dem Neustart erscheint in jedem Pane <b>── RESTORED · Datum ──</b>, darunter startet die Shell neu im alten Ordner. Laufende Programme selbst können nicht überleben – nur ihre Ausgabe.</li>
       <li>Befehlsverlauf (<kbd>↑</kbd>) bleibt pro Pane erhalten (PowerShell, Bash).</li>
       <li>Beim Beenden einer Session/eines Panes landen Ausgabe und Verlauf im <b>Archiv</b>.</li>
@@ -185,7 +185,7 @@ const HELP_DE = () => [
   ['cfg5', 'EINSTELLUNGEN · WALLPAPER &amp; ANZEIGE', `
     <h5>WALLPAPER</h5>
     <ul>
-      <li><b>+ BILD WÄHLEN …</b> fügt ein eigenes Bild hinzu (es wird in den Datenordner kopiert). Presets sind generierte Hintergründe in den Theme-Farben. <b>KEINS</b> = aus, <b>LÖSCHEN</b> (Mouse-over) löscht ein Bild.</li>
+      <li><b>+ BILD WÄHLEN …</b> fügt ein eigenes Bild hinzu (es wird in den Datenordner kopiert). 14 Presets sind generierte Hintergründe in den Theme-Farben. <b>KEINS</b> = aus, <b>LÖSCHEN</b> (Mouse-over) löscht ein Bild.</li>
       <li><b>ABDUNKELN</b>, <b>UNSCHÄRFE</b>, <b>DARSTELLUNG</b> (füllen, einpassen, kacheln, zentriert), <b>BEREICH</b> (nur Terminal oder ganzes Fenster).</li>
     </ul>
     <h5>ANZEIGE</h5>
@@ -391,7 +391,7 @@ const HELP_EN = () => [
 
   ['save', 'SAVING, RESTORING, ARCHIVE', `
     <ul>
-      <li>TERMINAL saves <b>automatically every few seconds</b>: sessions, names, splits and their sizes, folders, the last 3,000 lines of every pane and all settings. Even after a crash almost nothing is lost.</li>
+      <li>TERMINAL saves <b>automatically every few seconds</b> (adjustable under INPUT → SAVING: on/off, interval, how many lines per pane – and SAVE NOW) and writes safely to disk, so even a power cut never leaves a half-written file: sessions, names, splits and their sizes, folders, the last 3,000 lines of every pane and all settings. Even after a crash almost nothing is lost.</li>
       <li>After a restart every pane shows <b>── RESTORED · date ──</b>, and below it the shell starts again in the old folder. Running programs themselves cannot survive – only their output.</li>
       <li>The command history (<kbd>↑</kbd>) is kept per pane (PowerShell, Bash).</li>
       <li>When a session/pane is terminated, its output and history go to the <b>archive</b>.</li>
@@ -456,7 +456,7 @@ const HELP_EN = () => [
   ['cfg5', 'SETTINGS · WALLPAPER &amp; DISPLAY', `
     <h5>WALLPAPER</h5>
     <ul>
-      <li><b>+ CHOOSE IMAGE …</b> adds your own picture (copied to the data folder). Presets are generated backgrounds in the theme colors. <b>NONE</b> = off, <b>DEL</b> (mouse-over) deletes an image.</li>
+      <li><b>+ CHOOSE IMAGE …</b> adds your own picture (copied to the data folder). 14 presets are generated backgrounds in the theme colors. <b>NONE</b> = off, <b>DEL</b> (mouse-over) deletes an image.</li>
       <li><b>DIM</b>, <b>BLUR</b>, <b>FIT</b> (cover, contain, tile, center), <b>SCOPE</b> (terminal only or whole window).</li>
     </ul>
     <h5>DISPLAY</h5>

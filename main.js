@@ -52,7 +52,9 @@ function readJSON(file) {
 }
 function writeJSONAtomic(file, data) {
   const tmp = file + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data));
+  // write + fsync, then rename: after a power cut either the old or the new file is complete on disk
+  const fd = fs.openSync(tmp, 'w');
+  try { fs.writeSync(fd, JSON.stringify(data)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
   if (fs.existsSync(file)) { try { fs.copyFileSync(file, file + '.bak'); } catch {} }
   fs.renameSync(tmp, file);
 }

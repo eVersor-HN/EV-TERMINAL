@@ -133,7 +133,7 @@ LOOK
   Circuit, Warp, Helix, Aurora …) inside the terminal area only, with
   visibility, speed, density and frame-rate controls; colors follow the theme
   or are set by hand.
-- Wallpapers: your own images or 7 procedural backgrounds that follow the
+- Wallpapers: your own images or 14 procedural backgrounds that follow the
   active theme. Dim, blur, fit, and terminal-only or whole-window scope.
 - Fonts: any installed font, or import your own `.ttf` / `.otf` / `.woff`.
   Size, line height, letter spacing, normal and bold weight, separate
