@@ -315,6 +315,8 @@ function resolveExe(name) {
   }
   return null;
 }
+// real installed program? (the Microsoft Store 'python' stub in WindowsApps does not count)
+ipcMain.handle('which', (_e, names) => Object.fromEntries((names || []).map((n) => { const f = resolveExe(n); return [n, !!f && !/\\WindowsApps\\/i.test(f)]; })));
 const parseEnv = (txt) => Object.fromEntries(String(txt || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && l.includes('='))
   .map((l) => [l.slice(0, l.indexOf('=')).trim(), expandEnv(l.slice(l.indexOf('=') + 1).trim())]));
 
@@ -323,7 +325,7 @@ ipcMain.handle('pty:create', (_e, { id, shellId, profile, cwd, cols, rows, conpt
   let file, args, env, sh = null;
   if (pr && pr.base === 'custom') {
     file = resolveExe(pr.exe);
-    if (!file) return { error: T(`Programm nicht gefunden: ${pr.exe || '?'}`, `Program not found: ${pr.exe || '?'}`) };
+    if (!file) return { error: T(`Programm nicht gefunden: ${pr.exe || '?'} – installiert? Sonst im Profil den vollen Pfad zur .exe angeben.`, `Program not found: ${pr.exe || '?'} – installed? Otherwise enter the full path to the .exe in the profile.`) };
     args = splitArgs(expandEnv(pr.args));
     env = { ...process.env, TERM_PROGRAM: 'Terminal', COLORTERM: 'truecolor' };
   } else {

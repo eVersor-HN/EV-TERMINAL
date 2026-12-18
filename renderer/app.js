@@ -555,7 +555,7 @@ function checkTinyPanes() {
     if (!tab || tab.layout.type === 'pane' || tab.zoomPane) return;
     const tiny = paneNodes(tab.layout).some((n) => { const t = panes.get(n.id)?.term; return t && (t.cols < MIN_COLS - 4 || t.rows < MIN_ROWS - 2); });
     if (tiny) equalizeTab(tab, true);
-  }, 400);
+  }, 150);
 }
 function buildNode(node, tab) {
   if (node.type === 'pane') return panes.get(node.id).el;

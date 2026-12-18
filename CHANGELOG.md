@@ -4,6 +4,17 @@ Built forward. Tracked clearly. Newest first.
 
 ---
 
+## 1.7.3 — 2026-12-18
+
+FIXED (found by a randomized chaos test across the whole app)
+
+- Renaming a session while the tab bar is hidden (focus mode) failed; it now opens a small name field.
+- Panes that come back too small (e.g. reopening a session) are spread evenly faster.
+- Profile templates only offer Python / Node when they are really installed (the Microsoft Store
+  placeholder does not count); a missing program now says how to fix it.
+
+---
+
 ## 1.7.2 — 2026-12-18
 
 NEW

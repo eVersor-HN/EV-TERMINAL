@@ -185,7 +185,27 @@ function renameActive() {
   if (!t) return;
   const el = $(`#tabs .tab[data-tab="${t.id}"] .t`) || $(`#sessList [data-tab="${t.id}"] .nm`);
   if (el && el.offsetParent) startRename(t.id, el);
-  else { const n = prompt(T('Neuer Name:', 'New name:'), t.name); if (n && n.trim()) { t.name = n.trim().slice(0, 40); render(); saveSoon(); } }
+  else renamePopup(t);   // tab bar and list hidden (focus mode): small floating field
+}
+function renamePopup(tab) {
+  const box = document.createElement('div');
+  box.className = 'modal';
+  box.style.zIndex = 115;
+  box.innerHTML = `<div class="pal"><input class="rename-pop" maxlength="40" spellcheck="false"></div>`;
+  document.body.append(box);
+  const inp = box.querySelector('input');
+  inp.value = tab.name;
+  inp.placeholder = T('NEUER NAME – ENTER ÜBERNIMMT, ESC BRICHT AB', 'NEW NAME – ENTER APPLIES, ESC CANCELS');
+  let done = false;
+  const finish = (ok) => {
+    if (done) return; done = true;
+    if (ok && inp.value.trim()) { tab.name = inp.value.trim().slice(0, 40); render(); saveSoon(); }
+    box.remove();
+    const t = activeTab(); if (t) panes.get(focusedNode(t).id)?.term.focus();
+  };
+  inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+  box.addEventListener('mousedown', (e) => { if (e.target === box) finish(false); });
+  inp.focus(); inp.select();
 }
 function colorMenu(anchor, tab) {
   const items = [{ html: `<span class="pdot none"></span>${T('KEINE FARBE', 'NO COLOR')}`, sel: !tab.color, run: () => { tab.color = null; render(); saveSoon(); } }];
@@ -374,10 +394,12 @@ SECTIONS.profiles = ['PROFILE', 'PROFILES'];
   nav.insertBefore(b, nav.querySelector('[data-st="input"]'));
 })();
 const PR = { edit: null };
+const HAVE = {};   // installed programs for the templates
+nx.which(['python', 'py', 'node', 'ssh']).then((r) => { HAVE.python = r.python ? 'python' : r.py ? 'py' : null; HAVE.node = !!r.node; HAVE.ssh = !!r.ssh; }).catch(() => {});
 const PROFILE_TEMPLATES = () => [
   { name: 'SSH', base: shells.some((s) => s.id === 'pwsh') ? 'pwsh' : 'powershell', startCmd: 'ssh user@server', color: '#4d8bff' },
-  { name: 'Python', base: 'custom', exe: 'python', args: '', color: '#ffd60a' },
-  { name: 'Node', base: 'custom', exe: 'node', args: '', color: '#3ddc84' },
+  ...(HAVE.python ? [{ name: 'Python', base: 'custom', exe: HAVE.python, args: '', color: '#ffd60a' }] : []),
+  ...(HAVE.node ? [{ name: 'Node', base: 'custom', exe: 'node', args: '', color: '#3ddc84' }] : []),
   { name: T('PowerShell ohne Profil', 'PowerShell without profile'), base: shells.some((s) => s.id === 'pwsh') ? 'pwsh' : 'powershell', args: '-NoProfile', color: '#9d4dff' },
   ...(shells.some((s) => s.id === 'wsl') ? [{ name: 'WSL Ubuntu', base: 'wsl', args: '-d Ubuntu', color: '#ff9f1c' }] : []),
 ];

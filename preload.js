@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('nx', {
   focusWindow: () => ipcRenderer.send('win:focus'),
   hotkeySet: (cfg) => ipcRenderer.invoke('hotkey:set', cfg),
   editors: () => ipcRenderer.invoke('editors'),
+  which: (names) => ipcRenderer.invoke('which', names),
   openFile: (o) => ipcRenderer.invoke('open:file', o),
 
   wallPick: () => ipcRenderer.invoke('wall:pick'),
