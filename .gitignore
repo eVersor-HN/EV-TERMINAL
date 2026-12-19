@@ -2,3 +2,8 @@ node_modules/
 dist/
 .claude/
 *.log
+CLAUDE.md
+AGENTS.md
+STAND.md
+REPO-STIL.md
+.env

@@ -1,223 +1,151 @@
 # TERMINAL
 
-Nothing closes by accident. Everything comes back.
+Terminal for Windows. Persistent sessions, split panes, profiles, session recording, 30 themes with editor. Offline, no account, no telemetry. GPL-3.0.
 
-**Download:** [latest release (TERMINAL releases)](https://github.com/eVersor-HN/TERMINAL/releases/latest)
-— grab `Terminal-vX.Y.Z-setup.exe` to install (Start menu + desktop shortcut), or
-`Terminal-vX.Y.Z-portable.exe` to run it without installing.
+Version 1.9.0 · Windows 10/11 x64 · GPL-3.0 · active
 
-![TERMINAL — sessions on the left, split panes on the right](docs/screenshot-main.png)
+![TERMINAL](docs/screenshot-main.png)
 
-TERMINAL is a minimalist, cyberpunk-corpo terminal for Windows. Sessions live in
-a list on the left, the normal tab view sits on the right — and there is no
-little X on any tab. Terminating a session is a deliberate action from the
-session list, and every close (session, pane or the whole window) asks for
-confirmation first, with CANCEL as the default.
+## Download
 
-When you quit, every tab is saved: its scrollback, its working directory, its
-split layout and its own command history. The next start reopens exactly what
-you left.
+[Latest release](https://github.com/eVersor-HN/TERMINAL/releases/latest)
 
-------------------------------------------------------------
-STATUS / LICENSE
-------------------------------------------------------------
+1. Download `Terminal-v1.9.0-setup.exe` (installer, Start menu and desktop shortcut) or `Terminal-v1.9.0-portable.exe` (no installation).
+2. Start the file. The builds are not code-signed; SmartScreen asks on first start: "More info" → "Run anyway".
+3. Updating: install the new version over the old one. Sessions and settings are kept.
 
-Open-source software licensed under the GNU General Public License v3.0.
+## Verify
 
-Actively developed and daily-driven on Windows 11. Sessions, split panes,
-persistence, themes, the theme editor, wallpapers and font import are done.
-Running programs cannot survive a restart (no terminal can do that) — the
-screen content, directory and history are restored and a fresh shell starts.
+```
+4584630ebc0305687cad9dfbeb933b2448a8e57519ffc9ea0501c9d4398f05ed  Terminal-v1.9.0-setup.exe
+0a3c6f213a3821e2cdc7b0ebd56b00bfc70fbfb337e8131a742650309bdcd535  Terminal-v1.9.0-portable.exe
+```
 
-------------------------------------------------------------
-SUPPORT THE PROJECT
-------------------------------------------------------------
+```
+Get-FileHash .\Terminal-v1.9.0-setup.exe -Algorithm SHA256
+```
 
-Ko-fi: https://ko-fi.com/eversorhn
-PayPal: https://paypal.me/FAMarco
-Bitcoin: `bc1qv92c3eyeqvhgfnez7spfd7v2aytkhpshsl65yv`
+The hash must match. Reference: release notes and SHA256SUMS.txt.
 
-------------------------------------------------------------
-LOCAL FIRST / PRIVATE BY DESIGN
-------------------------------------------------------------
+## Features
 
-- Runs entirely on your machine. No backend, no server component.
-- No account, no telemetry, no analytics, no update pings.
-- The app itself makes no network connections. Links you click in the
-  terminal open in your default browser.
-- Everything is stored locally in `%APPDATA%\Terminal`.
+### Sessions
+- Session list on the left, tab strip on the right. Tabs have no close button.
+- Sessions end only from the session list (KILL), always after confirmation. Confirmation dialogs default to CANCEL.
+- Closing the window asks first, then saves all sessions.
+- An exited shell stays visible; ENTER restarts it.
+- Terminated sessions are archived with scrollback and history. Closed sessions can be reopened.
+- Private sessions: content is not saved, not archived, and the shell writes no history.
+- Session recording: each finished line of a pane is written with timestamp to a log file.
+- Takeover of shells from other terminals: visible text, title and folder become a new session.
 
-------------------------------------------------------------
-OFFICIAL SOURCE
-------------------------------------------------------------
+### Panes
+- Split side by side or stacked, any depth. Drag dividers; double-click sets 50/50.
+- Focus with Alt+Arrow. Inactive panes dimmable from 0 to 100 %; single panes can be pinned.
+- Drag and drop: reorder tabs and sessions, merge a tab into a pane, move a pane to another tab or into its own tab.
+- Zoom a pane to full size. Broadcast input to all panes of a session.
 
-Author: eVersor-HN
-Official repository: https://github.com/eVersor-HN/TERMINAL
+### Shell integration
+- PowerShell 7, Windows PowerShell, CMD, Git Bash, WSL — whichever is installed.
+- Profiles for any shell or program (SSH, Python, Node) with arguments, start folder, environment variables, start command and color.
+- Completion menu with all matches (PowerShell, Bash). Suggestions from history while typing (PowerShell 7).
+- Command duration and exit code in the status bar. Notification when long commands finish. Jump between commands.
+- Live working directory per pane. Clickable `file:line` links open in the editor.
+- Drop a folder to open a session there; drop files to paste their paths.
+- Warning before pasting several lines.
+- UTF-8 consoles: umlauts, €, emoji and CJK display correctly, also in nano, vim, git, node and Python.
+- Command palette, colored tabs, global hotkey with quake mode.
+- "Open in TERMINAL" in the Explorer context menu. Restart as administrator with all sessions.
 
-------------------------------------------------------------
-DOWNLOAD / INSTALL
-------------------------------------------------------------
+### Persistence
+- After a restart every tab and pane returns: scrollback, directory, layout, divider positions.
+- Per-pane command history (PowerShell, Bash).
+- Autosave with adjustable interval. The state is flushed to disk before it replaces the previous file; a `.bak` copy is kept.
+- Export and import of all settings as JSON.
 
-1. Open the [latest release](https://github.com/eVersor-HN/TERMINAL/releases/latest).
-2. Download `Terminal-vX.Y.Z-setup.exe` (installer) or
-   `Terminal-vX.Y.Z-portable.exe` (no install).
-3. The builds are not code-signed, so Windows SmartScreen may warn on first
-   start: click "More info" → "Run anyway".
-
-------------------------------------------------------------
-FEATURES
-------------------------------------------------------------
-
-CONTROL
-- Session list on the left, tab strip on the right — tabs have no close button.
-- Terminate sessions only from the list (⏻ KILL), always behind a confirmation.
-- Closing the window (X, Alt+F4) asks first, then saves everything.
-- Confirmation dialogs default to CANCEL: Enter cancels, Y confirms.
-- A shell that exits stays visible; ENTER restarts it.
-- Terminated sessions are archived (scrollback + history), not deleted.
-
-WORKFLOW
-- Split panes inside a tab: side by side (Ctrl+Shift+D) or stacked
-  (Ctrl+Shift+E), as deep as you like.
-- Drag dividers to resize, double-click a divider for 50/50.
-- Alt+Arrow moves focus between panes; the active pane is marked subtly, and
-  inactive panes can be dimmed anywhere from 0 to 100 % — pin single panes with
-  ◉ to keep them lit.
-- PowerShell 7, Windows PowerShell, CMD, Git Bash and WSL — whatever is
-  installed.
-- Drag & drop layout: reorder tabs and sessions, drag a tab onto a pane edge to
-  merge it in as a split, drag a pane by its ⠿ grip somewhere else, onto another
-  tab, or into the empty tab strip to make it its own tab.
-- Take over shells from other terminals (⇲ ÜBERNEHMEN): visible text, title and
-  folder come over as a new session.
-- Drop a folder on the window to open a session there, drop files to paste
-  their paths.
-- Tab completion with a menu of all matches (PowerShell, Bash) and suggestions
-  from your history while typing (PowerShell 7).
-- Rename sessions by double-clicking them.
-- Live working-directory tracking per pane.
-- Search the scrollback (Ctrl+Shift+F), zoom a pane to full size
-  (Ctrl+Shift+Z), right-click context menu.
-- Warns before pasting several lines at once (each would run immediately).
-- UTF-8 consoles: umlauts, €, emoji and CJK display correctly, also in
-  nano, vim, git, node and Python.
+### Appearance
+- 30 built-in themes. Theme editor for all interface colors and the 16 terminal colors, glow and scanlines, live preview, JSON export and import.
+- Syntax colors while typing (PowerShell). Colored prompt with ADMIN marker and git branch (PowerShell, Bash, CMD).
+- 18 animated background effects inside the terminal area, marked CALM or ACTION, with visibility, speed, density and frame-rate controls.
+- Wallpapers: own images or 9 scenes painted in the theme colors. Dim, blur, fit, terminal-only or whole window.
+- Any installed font or imported `.ttf` / `.otf` / `.woff`. Size, line height, letter spacing, weights, separate interface font, UI scaling, cursor style, ligatures.
+- German and English interface.
 - GPU rendering (WebGL) with automatic fallback.
 
-- German and English interface (switch any time, help included).
-- Profiles for any shell or program (SSH, Python, Node …) with arguments, folder, env vars,
-  start command and color.
-- Command durations and exit codes in the status bar, notification when long commands finish,
-  jump between commands (Ctrl+Up / Ctrl+Down).
-- Command palette, colored tabs, tab menu, reopen closed sessions, broadcast input to all panes.
-- Global hotkey with quake mode, clickable file:line links that open in your editor.
-- Font ligatures.
-- Session recording to timestamped log files, private sessions that leave no trace.
-- "Open in TERMINAL" in the Explorer, restart as administrator, settings export/import,
-  update check.
+## Requirements
 
-PERSISTENCE
-- Every tab and pane comes back after a restart: scrollback, directory,
-  layout, divider positions.
-- Per-pane command history (arrow-up) for PowerShell and Bash.
-- Autosave every few seconds, so even a crash loses almost nothing.
+- Windows 10 (1809) or Windows 11, x64.
+- No GPU requirement.
 
-LOOK
-- 30 built-in themes: Cyberpunk, Corpo, Executive, Clinic, Dark, Light, OLED,
-  Ghost, Neon Ice, Amber CRT, Phosphor, Toxic, Synthwave, Vaporwave,
-  Neo Tokyo, Noir Rain, Blood Moon, Ember, Abyss, Polar, Solar Dusk,
-  Solar Dawn, Vampire, Retro Earth, Monolith, Pastel Mocha, Paper, Rose Gold,
-  Mainframe, Tactical.
-- Theme editor: every interface color and all 16 terminal colors, glow and
-  scanlines, live preview. Export and import themes as JSON.
-- Syntax colors while typing (PowerShell) and a colored prompt with ADMIN
-  marker and git branch (PowerShell, Bash, CMD). Follows the theme by default,
-  every token individually adjustable, presets included.
-- 18 animated background effects (Neuro-Links, Glitch, Data Rain, Radar,
-  Circuit, Warp, Helix, Aurora …) inside the terminal area only, with
-  visibility, speed, density and frame-rate controls; colors follow the theme
-  or are set by hand.
-- Wallpapers: your own images or 9 cyberpunk scenes painted in the theme colors (calm and action) that follow the
-  active theme. Dim, blur, fit, and terminal-only or whole-window scope.
-- Fonts: any installed font, or import your own `.ttf` / `.otf` / `.woff`.
-  Size, line height, letter spacing, normal and bold weight, separate
-  interface font, UI scaling, cursor style.
+## Privacy
 
-![Theme browser with 30 built-in themes](docs/screenshot-themes.png)
+- Network: one update check per day against GitHub releases; can be turned off. No other connections. Links clicked in the terminal open in the default browser.
+- Rights: shells run with normal user rights. Takeover reads another console's text and directory through the Windows console API (same user only) and never injects input.
+- Renderer sandboxed with context isolation; access to shells only through a preload bridge.
+- Storage: `%APPDATA%\Terminal` — session state, per-pane history, archive, recordings, imported wallpapers and fonts. Deleting the folder resets everything.
+- Saved scrollback contains everything printed in a terminal, including secrets. Private sessions are not saved.
 
-------------------------------------------------------------
-KEYBOARD
-------------------------------------------------------------
+## Limitations
+
+- Running programs do not survive a restart. Screen content, directory and history are restored; a new shell starts.
+- Builds are not code-signed.
+- Sixel images are not supported.
+- Git Bash: pasting several KB into a program that reads raw input (e.g. `cat > file`) can lose data. ConPTY/MSYS limit; PowerShell and CMD are not affected.
+
+## Controls
 
 ```
 Ctrl+Shift+T        new session
 Ctrl+Tab            next / previous session (with Shift)
 Ctrl+Shift+D        split side by side
 Ctrl+Shift+E        split stacked
-Ctrl+Shift+Z        zoom the active pane (toggle)
+Ctrl+Shift+Z        zoom active pane
 Alt+Arrow           move focus between panes
-Ctrl+Shift+W        close active pane / session (asks first)
-Ctrl+C / Ctrl+V     copy (when text is selected) / paste
-Ctrl+Shift+F        search the scrollback (case, word, regex)
-Ctrl+Shift+A        select all, Ctrl+Shift+K clears the scrollback
-Right click         copy selection, or paste (or a context menu)
+Ctrl+Shift+W        close active pane / session (with confirmation)
+Ctrl+C / Ctrl+V     copy (with selection) / paste
+Ctrl+Shift+F        search scrollback (case, word, regex)
+Ctrl+Shift+A        select all
+Ctrl+Shift+K        clear scrollback
+Right click         copy selection, paste or context menu
 Middle click        paste
 Ctrl+Plus / Minus   font size, Ctrl+0 resets
 Ctrl+Shift+Up/Down  UI scaling, Ctrl+Shift+Home resets
 F11                 fullscreen
-Ctrl+Shift+M        focus mode (only the terminal, no bars)
-Ctrl+Shift+B        show / hide the session list
+Ctrl+Shift+M        focus mode
+Ctrl+Shift+B        show / hide session list
 Ctrl+Shift+P        command palette
-Ctrl+Shift+R        reopen the last closed session
-Ctrl+Shift+N        rename the session
-Ctrl+Shift+I        type into all panes of the session at once
-Ctrl+Up / Down      jump to the previous / next command
-Ctrl+Shift+L        start / stop recording the pane
+Ctrl+Shift+R        reopen last closed session
+Ctrl+Shift+N        rename session
+Ctrl+Shift+I        input to all panes of the session
+Ctrl+Up / Down      previous / next command
+Ctrl+Shift+L        start / stop recording
 Ctrl+Shift+Y        new private session
-Tab / Shift+Tab     completion menu (all matches), forward / back
+Tab / Shift+Tab     completion menu
 Ctrl+,              settings
 ```
 
-Every shortcut can be reassigned or removed in ⚙ SETTINGS → INPUT, together
-with the mouse: right-click action, middle click, copy on select, Ctrl+click
-or plain click for links, scroll speed, word boundaries for double-click.
+All shortcuts and mouse actions can be reassigned in SETTINGS → INPUT.
 
-------------------------------------------------------------
-BUILD FROM SOURCE
-------------------------------------------------------------
+## Build
 
-Requirements: Node.js 20 or newer, Windows 10/11 x64.
+Node.js 20 or newer, Windows 10/11 x64.
 
 ```
 git clone https://github.com/eVersor-HN/TERMINAL.git
 cd TERMINAL
 npm install
 npm start          # run from source
-npm run dist       # build setup + portable .exe into dist/
+npm run dist       # setup and portable .exe into dist/
 ```
 
-Stack: Electron, xterm.js, node-pty (ConPTY). No native build step is needed —
-node-pty ships prebuilt Windows binaries.
+## Architecture
 
-------------------------------------------------------------
-SECURITY / PRIVACY NOTES
-------------------------------------------------------------
+- Electron main process: window, session state, persistence, ConPTY via node-pty (prebuilt binaries, no native build step).
+- Renderer: xterm.js with fit, search, serialize, unicode11, web-links and WebGL addons.
+- Preload bridge as the only channel between renderer and shells.
 
-- Shells run with your normal user rights, exactly like any other terminal.
-- ⇲ ÜBERNEHMEN reads another console's screen text and working directory via
-  the Windows console API (same user only). It never injects input into the
-  other process; it only ends it if you tick "Original danach beenden".
-- The renderer is sandboxed with context isolation; it talks to the shells
-  only through a small preload bridge.
-- Stored locally in `%APPDATA%\Terminal`: session state (`state.json`),
-  per-pane history, the archive of terminated sessions, imported wallpapers
-  and fonts. Delete that folder to reset everything.
-- Saved scrollback can contain anything that was printed in a terminal,
-  including secrets you echoed. Treat the data folder accordingly.
-- No user data is collected, stored remotely, or transmitted.
+## License
 
-------------------------------------------------------------
-SYSTEM REQUIREMENTS
-------------------------------------------------------------
+GPL-3.0. See LICENSE.
 
-- Windows 10 (1809) or Windows 11, x64.
-- No GPU or special hardware requirement.
+Support: Ko-fi ko-fi.com/eversorhn · PayPal paypal.me/FAMarco · Bitcoin bc1qv92c3eyeqvhgfnez7spfd7v2aytkhpshsl65yv

@@ -1,12 +1,8 @@
-# What's New in TERMINAL
-
-Built forward. Tracked clearly. Newest first.
-
----
+# Changelog
 
 ## 1.9.0 — 2026-12-18
 
-NEW
+### Added
 
 - Session recording (Ctrl+Shift+L or right-click): every finished line of a pane is written to a log file
   with a timestamp, exactly as it reads on screen – e.g. as evidence for pentest reports. ● REC on tab and
@@ -20,16 +16,14 @@ NEW
   new version exists.
 - Own colors for the wallpaper scenes.
 
-REMOVED
+### Removed
 
 - Sixel images (too unreliable under Windows' ConPTY).
 - Six plain effects (Scan Sweep, Oscilloscope, Equalizer, Pulse Rings, Binary Stream, Static); 18 remain.
 
----
-
 ## 1.8.0 — 2026-12-18
 
-NEW
+### Added
 
 - New wallpapers: nine cyberpunk scenes painted in the colors of the active theme instead of simple
   gradients – calm: Neon Skyline, Night Rain, Neural Mesh, Deep Circuit, Kanji Alley; action: Glitch City,
@@ -40,33 +34,27 @@ NEW
   Autosave interval, on/off and the number of saved lines per pane are adjustable (SETTINGS → INPUT →
   SAVING), with SAVE NOW.
 
----
-
 ## 1.7.3 — 2026-12-18
 
-FIXED (found by a randomized chaos test across the whole app)
+### Fixed
 
 - Renaming a session while the tab bar is hidden (focus mode) failed; it now opens a small name field.
 - Panes that come back too small (e.g. reopening a session) are spread evenly faster.
 - Profile templates only offer Python / Node when they are really installed (the Microsoft Store
   placeholder does not count); a missing program now says how to fix it.
 
----
-
 ## 1.7.2 — 2026-12-18
 
-NEW
+### Added
 
 - ADOPT ALL: take over every open shell from Windows Terminal and other consoles at once, each as its
   own session (optionally closing the originals).
 - Swap panes by drag & drop: drag a pane by its grip ⠿ onto the middle of another pane (⇄ SWAP) and
   the two trade places – e.g. bottom left with top right, also across sessions. Shells keep running.
 
----
-
 ## 1.7.1 — 2026-12-18
 
-FIXED
+### Fixed
 
 - Panes could still become tiny: dividers could be dragged to the edge and a narrow pane could then
   be split again and again. Now every pane keeps at least 20 × 5 characters – dividers stop there,
@@ -74,16 +62,14 @@ FIXED
 - If a pane gets too small anyway (smaller window, old saved layout), the space is spread evenly again
   automatically.
 
-NEW
+### Added
 
 - ✕ on every pane (on mouse-over) closes exactly that pane.
 - SPREAD EVENLY in the pane's right-click menu, the command palette and as an assignable shortcut.
 
----
-
 ## 1.7.0 — 2026-12-13
 
-NEW
+### Added
 
 - Profiles (⚙ SETTINGS → PROFILES): any shell or program (python, ssh, node …) with arguments,
   start folder, environment variables, a start command typed after launch, and a color. Templates
@@ -105,30 +91,26 @@ NEW
 - Font ligatures (e.g. Cascadia Code, Fira Code).
 - Sixel images in the terminal (experimental, uses the bundled newer ConPTY).
 
-CHANGED
+### Changed
 
 - Splitting stops when a pane would get smaller than 20 × 5 characters (with a note) instead of
   producing unusable slivers.
 
----
-
 ## 1.6.0 — 2026-12-13
 
-NEW
+### Added
 
 - German and English: every label, button, tooltip, dialog, menu, message in the terminal and the
   whole help exist in both languages. Switch in ⚙ SETTINGS → DISPLAY → LANGUAGE; everything
   changes immediately. New installs follow the Windows display language, existing ones stay German.
 
-CHANGED
+### Changed
 
 - German interface wording is consistent now (EINSTELLUNGEN, EINGABE, ANZEIGE, NEUE SESSION …).
 
----
-
 ## 1.5.0 — 2026-12-13
 
-NEW
+### Added
 
 - ⚙ CONFIG → INPUT: every keyboard shortcut can be reassigned, added or removed (record by
   pressing the keys; a combo always belongs to one action). Mouse options: right-click action
@@ -153,13 +135,13 @@ NEW
   current shortcuts.
 - UI scaling by keyboard: Ctrl+Shift+Up / Down, Ctrl+Shift+Home resets (range 70–160 %).
 
-CHANGED
+### Changed
 
 - The theme picker moved from the title bar into ⚙ CONFIG → THEMES.
 - Status bar says SHELL AKTIV / SHELL BEENDET instead of ONLINE / TERMINATED.
 - Links open with Ctrl+click by default (no accidental opening while selecting).
 
-FIXED
+### Fixed
 
 - nano, git, node and other tools showed ß, €, – as garbage in PowerShell and CMD: consoles now
   run in UTF-8.
@@ -175,17 +157,9 @@ FIXED
 - Startup could run before all scripts were loaded.
 - GPU rendering recovers after a lost WebGL context instead of staying on the slower renderer.
 
-KNOWN LIMITS
-
-- Pasting very large text (several KB) into a program that reads raw input in Git Bash (e.g.
-  `cat > file`) can lose data. This is a ConPTY/MSYS limit and happens without TERMINAL too;
-  PowerShell and CMD receive everything.
-
----
-
 ## 1.4.0 — 2026-12-12
 
-NEW
+### Added
 
 - 20 animated background effects (⚙ CONFIG → FX): Neuro-Links, Glitch, Data Rain, Scan Sweep,
   Hex Grid, Horizon Grid, Radar, Circuit, Embers, Warp, Static, Oscilloscope, Orbits, Helix,
@@ -197,7 +171,7 @@ NEW
 
 ## 1.3.0 — 2026-12-12
 
-NEW
+### Added
 
 - Tab completion menu: Tab shows every match (commands, parameters, paths, variables) to pick from,
   Shift+Tab goes back — PowerShell and Bash. Switchable to classic cycling.
@@ -207,7 +181,7 @@ NEW
 
 ## 1.2.0 — 2026-12-12
 
-NEW
+### Added
 
 - Drag & drop layout: drag tabs or sessions to reorder them; drag a tab onto the edge of a pane to
   merge it in as a split; drag a pane by its ⠿ grip to another edge, onto another tab, or into the
@@ -228,7 +202,7 @@ NEW
 
 ## 1.1.0 — 2026-12-12
 
-NEW
+### Added
 
 - Split panes inside a tab: side by side (Ctrl+Shift+D) or stacked (Ctrl+Shift+E). Drag the
   divider to resize, double-click it for 50/50, Alt+Arrow to move between panes. Layout and
@@ -243,7 +217,7 @@ NEW
   spacing, normal and bold weight, separate interface font, UI scaling, cursor style.
 - Settings panel (⚙ CONFIG or Ctrl+,).
 
-CHANGED
+### Changed
 
 - Renamed to TERMINAL. Data moved to `%APPDATA%\Terminal`; existing sessions are migrated
   automatically on first start.
@@ -251,7 +225,7 @@ CHANGED
 
 ## 1.0.0 — 2026-12-12
 
-NEW
+### Added
 
 - Session list on the left, tab strip on the right — tabs have no close button.
 - Sessions are terminated only from the list, and every close asks for confirmation first.
