@@ -7,3 +7,7 @@ AGENTS.md
 STAND.md
 REPO-STIL.md
 .env
+*.keystore
+*.jks
+keystore.properties
+local.properties

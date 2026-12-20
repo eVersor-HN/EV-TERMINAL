@@ -33,6 +33,15 @@ function T(label, ui, ansi, o = {}) {
 window.THEME_HELPERS = { ANSI_KEYS, UI_KEYS, hexA };
 
 window.THEMES = {
+  // EV design standard v2: default theme (dark) and its light variant
+  corpred: T('CORP RED',
+    ['#0B0A0A', '#151313', '#1D1A1A', '#2A2525', '#EDE7E7', '#8C8080', '#FF2D2D', '#8C8080', '#FF2D2D', '#3FB68B'],
+    ['#1D1A1A', '#FF2D2D', '#3FB68B', '#F5C518', '#7A9CC6', '#C77DBA', '#6EC1C8', '#CFC7C7',
+     '#5A5252', '#FF6161', '#6BD3A8', '#FFD84D', '#9FB3C8', '#E0A3D6', '#96DDE2', '#FFFFFF']),
+  corpredlight: T('CORP RED LIGHT',
+    ['#F2EFEF', '#FFFFFF', '#E8E3E3', '#DDD5D5', '#141010', '#6E6363', '#D11A1A', '#6E6363', '#D11A1A', '#18794E'],
+    ['#141010', '#D11A1A', '#18794E', '#856400', '#2F5F8F', '#8E3A80', '#1F6F75', '#6E6363',
+     '#6E6363', '#E03030', '#1F8F5E', '#9A7500', '#3B73AB', '#A84A98', '#268A92', '#141010'], { light: 1 }),
   cyberpunk: T('CYBERPUNK',
     ['#0a0614', '#110a20', '#1a1030', '#2e1f4d', '#e6e1ff', '#7d70a8', '#fcee0a', '#ff2a6d', '#ff2a6d', '#05d9e8'],
     ['#1a1030', '#ff2a6d', '#00ff9f', '#fcee0a', '#4d7cff', '#d300c5', '#05d9e8', '#d1c8ff',

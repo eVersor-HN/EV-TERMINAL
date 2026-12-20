@@ -1,2 +1,2 @@
-4584630ebc0305687cad9dfbeb933b2448a8e57519ffc9ea0501c9d4398f05ed  Terminal-v1.9.0-setup.exe
-0a3c6f213a3821e2cdc7b0ebd56b00bfc70fbfb337e8131a742650309bdcd535  Terminal-v1.9.0-portable.exe
+166b3db1ae037180373d12b22977007c1cc66aaa397349c297873d957902b740  EV-TERMINAL-2.0.0-setup.exe
+52c8d47f2a9cfadf145a3ed0535f86515a7ecacf305daca2fefb929874709dd5  EV-TERMINAL-2.0.0-portable.exe

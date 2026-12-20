@@ -20,7 +20,7 @@ const state = {
   version: 2,
   tabs: [],
   activeId: null,
-  theme: 'cyberpunk',
+  theme: 'corpred',
   fontSize: 14,
   sidebarWidth: 260,
   counter: 0,
@@ -36,7 +36,7 @@ const LOOK_DEFAULTS = {
   wallScope: 'terminal',    // terminal | window
   wallColor1: null,         // own colors for the painted scenes (null = theme accent / accent 2)
   wallColor2: null,
-  fontFamily: 'Cascadia Mono',
+  fontFamily: 'IBM Plex Mono',
   lineHeight: 1.15,
   cursorStyle: 'bar',
   cursorBlink: true,
@@ -47,7 +47,7 @@ const LOOK_DEFAULTS = {
   fontWeight: 'normal',      // terminal text weight
   fontWeightBold: 'bold',
   letterSpacing: 0,
-  uiFont: 'Cascadia Mono',  // interface font
+  uiFont: 'IBM Plex Mono',  // interface font
   uiScale: 1,               // whole-window zoom
   importedFonts: {},        // file -> family name
   renderer: 'gpu',          // gpu (WebGL, falls back automatically) | dom
@@ -239,7 +239,7 @@ const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 6
 
 /* ====================== themes & look ====================== */
 const allThemes = () => ({ ...THEMES, ...state.customThemes });
-const currentTheme = () => allThemes()[state.theme] || THEMES.cyberpunk;
+const currentTheme = () => allThemes()[state.theme] || THEMES.corpred;
 const stackOf = (f) => `'${String(f).replace(/['"\;{}]/g, '')}', 'Cascadia Mono', Consolas, monospace`;
 const fontStack = () => stackOf(state.look.fontFamily);
 
@@ -260,7 +260,7 @@ async function loadImportedFonts() {
 }
 
 function applyTheme(key) {
-  state.theme = allThemes()[key] ? key : 'cyberpunk';
+  state.theme = allThemes()[key] ? key : 'corpred';
   applyLook();
 }
 
@@ -456,6 +456,27 @@ function createPane(node, tab) {
   return p;
 }
 
+// Saved content is history only; the new shell starts in a clean normal screen below it.
+// Full-screen programs (Claude Code, vim, less) save their screen in the alternate buffer:
+// it is appended to the normal buffer instead of switching to it, so the prompt does not land
+// inside the old screen and the next full-screen program does not erase it. Modes of the old
+// program (mouse tracking, bracketed paste, hidden cursor, app keys, margins) are reset.
+const MODE_RESET = '\x1b[0m\x1b[r\x1b[?6l\x1b[?7h\x1b[4l\x1b[?1l\x1b[?66l\x1b>\x1b[?45l\x1b[?2004l\x1b[?1004l' +
+  '\x1b[?9l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\x1b[?1006l\x1b[?1015l\x1b[?25h';
+const termWrite = (term, s) => new Promise((r) => term.write(s, r));
+async function restoreBuffer(p, data) {
+  const term = p.term;
+  await termWrite(term, data.replace(/\x1b\[\?(1049|1047|47)h(\x1b\[H)?/g, '\r\n').replace(/\x1b\[\?(1049|1047|47)l/g, ''));
+  if (term.buffer.active.type === 'alternate') await termWrite(term, '\x1b[?1049l');
+  await termWrite(term, MODE_RESET);
+  // cursor to the line after the last non-empty line (old programs leave it mid-screen)
+  const b = term.buffer.active;
+  let last = b.length - 1;
+  while (last > 0 && !b.getLine(last)?.translateToString(true).trim()) last--;
+  const row = last - b.baseY;   // 0-based viewport row of the last content line
+  if (row >= 0) await termWrite(term, `\x1b[${row + 1};1H`);
+}
+
 // open xterm into its (now laid out) element, restore buffer, start shell
 async function openPane(id, restore) {
   const p = panes.get(id);
@@ -468,7 +489,7 @@ async function openPane(id, restore) {
   try { p.fit.fit(); } catch {}
   if (restore && p.cache) {
     p.restoredFrom = p.cache;
-    p.term.write(p.cache);
+    await restoreBuffer(p, p.cache);
     const when = new Date().toLocaleString(T('de-DE', 'en-GB'), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const label = p.node.importLabel || `${T('WIEDERHERGESTELLT', 'RESTORED')} · ${when}`;
     delete p.node.importLabel;
@@ -1084,8 +1105,8 @@ function wire() {
     const n = state.tabs.length;
     const np = state.tabs.reduce((s, t) => s + paneNodes(t.layout).length, 0);
     const ok = await confirmDialog({
-      title: T('TERMINAL BEENDEN', 'SYSTEM SHUTDOWN'),
-      body: T(`Terminal beenden und <b>${n} Session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} Panes)` : ''} stoppen?`, `Quit Terminal and stop <b>${n} session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} panes)` : ''}?`) +
+      title: T('EV-TERMINAL BEENDEN', 'SYSTEM SHUTDOWN'),
+      body: T(`EV-TERMINAL beenden und <b>${n} Session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} Panes)` : ''} stoppen?`, `Quit EV-TERMINAL and stop <b>${n} session${n === 1 ? '' : 's'}</b>${np > n ? ` (${np} panes)` : ''}?`) +
         `<div class="sub">${T('Alle Tabs und Splits inkl. Verlauf und Verzeichnis werden gespeichert und beim nächsten Start wiederhergestellt.', 'All tabs and splits including history and directory are saved and restored at the next start.')}</div>`,
       ok: T('BEENDEN', 'SHUTDOWN'),
     });
@@ -1192,6 +1213,8 @@ async function boot() {
   state.lang = I18N.lang;
   setLang(I18N.lang, true);
   try { await loadImportedFonts(); } catch {}
+  // bundled fonts (IBM Plex, Chakra Petch) must be ready before xterm measures its cells
+  try { await Promise.all(["400 14px 'IBM Plex Mono'", "500 14px 'IBM Plex Mono'", "400 13px 'IBM Plex Sans'", "700 14px 'Chakra Petch'"].map((f) => document.fonts.load(f))); } catch {}
   applyTheme(state.theme);
   featuresBoot();
   restartAutosave();
@@ -1211,7 +1234,7 @@ async function boot() {
     await newTab();
   }
   render();
-  // opened from Explorer ("Open in TERMINAL"): a new session in that folder
+  // opened from Explorer ("Open in EV-TERMINAL"): a new session in that folder
   try { const d = await nx.startupDir(); if (d) await newTab(null, d); } catch {}
   nx.onOpenDir((d) => newTab(null, d));
   setTimeout(() => checkUpdate(false), 4000);

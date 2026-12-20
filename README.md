@@ -1,28 +1,28 @@
-# TERMINAL
+# EV-TERMINAL
 
-Terminal for Windows. Persistent sessions, split panes, profiles, session recording, 30 themes with editor. Offline, no account, no telemetry. GPL-3.0.
+Terminal for Windows. Persistent sessions, split panes, profiles, session recording, 32 themes with editor. Offline, no account, no telemetry. GPL-3.0.
 
-Version 1.9.0 · Windows 10/11 x64 · GPL-3.0 · active
+Version 2.0.0 · Windows 10/11 x64 · GPL-3.0 · active
 
-![TERMINAL](docs/screenshot-main.png)
+![EV-TERMINAL](docs/screenshot-main.png)
 
 ## Download
 
-[Latest release](https://github.com/eVersor-HN/TERMINAL/releases/latest)
+[Latest release](https://github.com/eVersor-HN/EV-TERMINAL/releases/latest)
 
-1. Download `Terminal-v1.9.0-setup.exe` (installer, Start menu and desktop shortcut) or `Terminal-v1.9.0-portable.exe` (no installation).
+1. Download `EV-TERMINAL-2.0.0-setup.exe` (installer, Start menu and desktop shortcut) or `EV-TERMINAL-2.0.0-portable.exe` (no installation).
 2. Start the file. The builds are not code-signed; SmartScreen asks on first start: "More info" → "Run anyway".
-3. Updating: install the new version over the old one. Sessions and settings are kept.
+3. Updating: install the new version over the old one. Sessions and settings are kept, also from TERMINAL 1.x.
 
 ## Verify
 
 ```
-4584630ebc0305687cad9dfbeb933b2448a8e57519ffc9ea0501c9d4398f05ed  Terminal-v1.9.0-setup.exe
-0a3c6f213a3821e2cdc7b0ebd56b00bfc70fbfb337e8131a742650309bdcd535  Terminal-v1.9.0-portable.exe
+166b3db1ae037180373d12b22977007c1cc66aaa397349c297873d957902b740  EV-TERMINAL-2.0.0-setup.exe
+52c8d47f2a9cfadf145a3ed0535f86515a7ecacf305daca2fefb929874709dd5  EV-TERMINAL-2.0.0-portable.exe
 ```
 
 ```
-Get-FileHash .\Terminal-v1.9.0-setup.exe -Algorithm SHA256
+Get-FileHash .\EV-TERMINAL-2.0.0-setup.exe -Algorithm SHA256
 ```
 
 The hash must match. Reference: release notes and SHA256SUMS.txt.
@@ -55,20 +55,21 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 - Warning before pasting several lines.
 - UTF-8 consoles: umlauts, €, emoji and CJK display correctly, also in nano, vim, git, node and Python.
 - Command palette, colored tabs, global hotkey with quake mode.
-- "Open in TERMINAL" in the Explorer context menu. Restart as administrator with all sessions.
+- "Open in EV-TERMINAL" in the Explorer context menu. Restart as administrator with all sessions.
 
 ### Persistence
 - After a restart every tab and pane returns: scrollback, directory, layout, divider positions.
+- The last screen of a full-screen program (Claude Code, vim, less) is restored as history; the new prompt starts below it.
 - Per-pane command history (PowerShell, Bash).
 - Autosave with adjustable interval. The state is flushed to disk before it replaces the previous file; a `.bak` copy is kept.
 - Export and import of all settings as JSON.
 
 ### Appearance
-- 30 built-in themes. Theme editor for all interface colors and the 16 terminal colors, glow and scanlines, live preview, JSON export and import.
+- 32 built-in themes. Default CORP RED (dark), light variant CORP RED LIGHT. Theme editor for all interface colors and the 16 terminal colors, glow and scanlines, live preview, JSON export and import.
 - Syntax colors while typing (PowerShell). Colored prompt with ADMIN marker and git branch (PowerShell, Bash, CMD).
 - 18 animated background effects inside the terminal area, marked CALM or ACTION, with visibility, speed, density and frame-rate controls.
 - Wallpapers: own images or 9 scenes painted in the theme colors. Dim, blur, fit, terminal-only or whole window.
-- Any installed font or imported `.ttf` / `.otf` / `.woff`. Size, line height, letter spacing, weights, separate interface font, UI scaling, cursor style, ligatures.
+- Bundled IBM Plex Mono, IBM Plex Sans and Chakra Petch. Any installed font or imported `.ttf` / `.otf` / `.woff`. Size, line height, letter spacing, weights, separate interface font, UI scaling, cursor style, ligatures.
 - German and English interface.
 - GPU rendering (WebGL) with automatic fallback.
 
@@ -131,10 +132,11 @@ All shortcuts and mouse actions can be reassigned in SETTINGS → INPUT.
 Node.js 20 or newer, Windows 10/11 x64.
 
 ```
-git clone https://github.com/eVersor-HN/TERMINAL.git
-cd TERMINAL
+git clone https://github.com/eVersor-HN/EV-TERMINAL.git
+cd EV-TERMINAL
 npm install
 npm start          # run from source
+npm run icon       # build/icon.png and build/icon.ico
 npm run dist       # setup and portable .exe into dist/
 ```
 
@@ -146,6 +148,6 @@ npm run dist       # setup and portable .exe into dist/
 
 ## License
 
-GPL-3.0. See LICENSE.
+GPL-3.0. See LICENSE. Third-party components: THIRD_PARTY_NOTICES.md.
 
 Support: Ko-fi ko-fi.com/eversorhn · PayPal paypal.me/FAMarco · Bitcoin bc1qv92c3eyeqvhgfnez7spfd7v2aytkhpshsl65yv

@@ -1,10 +1,18 @@
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500 700; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600 700; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: url("fonts/chakra-petch-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; src: url("fonts/chakra-petch-latin-700-normal.woff2") format("woff2"); }
 :root {
-  --bg: #0a0614; --panel: #110a20; --panel2: #1a1030; --border: #2e1f4d;
-  --text: #e6e1ff; --muted: #7d70a8; --accent: #fcee0a; --accent2: #ff2a6d;
-  --danger: #ff2a6d; --ok: #05d9e8; --glow: none;
+  --bg: #0B0A0A; --panel: #151313; --panel2: #1D1A1A; --border: #2A2525;
+  --text: #EDE7E7; --muted: #8C8080; --accent: #FF2D2D; --accent2: #8C8080;
+  --danger: #FF2D2D; --ok: #3FB68B; --glow: none;
   --sbw: 260px; --titleh: 34px; --tabh: 30px; --statush: 24px;
-  --mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
-  --cut: 8px;
+  --mono: 'IBM Plex Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+  --sans: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --brand: 'Chakra Petch', 'Segoe UI', sans-serif;
+  --cut: 10px;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
@@ -20,9 +28,8 @@ body.scan::after { content: ''; position: fixed; inset: 0; pointer-events: none;
 #titlebar { position: relative; display: flex; align-items: center; background: var(--panel); border-bottom: 1px solid var(--border);
   -webkit-app-region: drag; }
 .brand { padding: 0 14px; display: flex; gap: 2px; align-items: baseline; letter-spacing: .18em; font-weight: 700; }
-.brand .logo { color: var(--bg); background: var(--accent); padding: 1px 5px; box-shadow: var(--glow);
-  clip-path: polygon(0 0, 100% 0, 100% 70%, 80% 100%, 0 100%); }
-.brand .name { margin-left: 10px; }
+.brand .name { font: 700 14px/1 var(--brand); letter-spacing: .08em; }
+.brand .name .ev { color: var(--accent); }
 .brand .ver { color: var(--muted); font-weight: 400; font-size: 10px; margin-left: 10px; letter-spacing: .1em; }
 .drag { flex: 1; }
 .tb-btn, .win-ctl button { -webkit-app-region: no-drag; }
@@ -68,7 +75,6 @@ body.scan::after { content: ''; position: fixed; inset: 0; pointer-events: none;
 .new-row { display: grid; grid-template-columns: 1fr 30px; gap: 2px; }
 .btn-primary { background: var(--accent); color: var(--bg); padding: 7px 10px; font-weight: 700; letter-spacing: .15em; font-size: 11px; box-shadow: var(--glow); }
 .btn-primary:hover { filter: brightness(1.15); }
-.btn-primary:first-child { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 .btn-ghost { border: 1px solid var(--border); padding: 6px 10px; letter-spacing: .15em; font-size: 10px; color: var(--muted); }
 .btn-ghost:hover, .btn-ghost:focus { color: var(--text); border-color: var(--text); outline: none; }
 .btn-danger { background: var(--danger); color: #fff; padding: 6px 14px; letter-spacing: .15em; font-size: 11px; font-weight: 700; }
@@ -170,11 +176,11 @@ body.resize-y, body.resize-y * { cursor: row-resize !important; }
 /* ---------- modal ---------- */
 .modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.6); display: grid; place-items: center; backdrop-filter: blur(2px); }
 .dialog { width: 440px; background: var(--panel); border: 1px solid var(--danger); padding: 0;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
-.dlg-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--danger); color: #fff;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.dlg-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--danger); color: var(--bg);
   font-weight: 700; letter-spacing: .22em; }
 .dlg-mark { border: 1px solid #fff; width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; }
-.dlg-body { padding: 18px 16px; line-height: 1.6; user-select: text; }
+.dlg-body { padding: 18px 16px; font-family: var(--sans); font-size: 13px; line-height: 1.6; user-select: text; }
 .dlg-body b { color: var(--accent); }
 .dlg-body .sub { color: var(--muted); font-size: 11px; margin-top: 8px; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 16px 16px; }
@@ -215,7 +221,7 @@ body.nodim .tab-host.multi .pane:not(.focused) > .xt { opacity: 1; }
 .st-body input:focus, .st-body select:focus { border-color: var(--accent); }
 .st-body input[type=range] { accent-color: var(--accent); flex: 1; }
 .st-body input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; }
-.ed-note { color: var(--muted); font-size: 11px; margin: 8px 0; line-height: 1.5; }
+.ed-note { color: var(--muted); font-size: 12px; font-family: var(--sans); margin: 8px 0; line-height: 1.5; }
 
 .th-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .th-card { border: 1px solid; cursor: pointer; position: relative; overflow: hidden; font-size: 10.5px; transition: transform .1s; }
@@ -428,7 +434,7 @@ body.bars-locked #splitter { cursor: default; pointer-events: none; }
 .hlp summary::before { content: '▸ '; color: var(--accent); }
 .hlp[open] summary::before { content: '▾ '; }
 .hlp summary:hover { color: var(--accent); }
-.hlp-b { padding: 0 14px 12px; line-height: 1.6; font-size: 11.5px; user-select: text; }
+.hlp-b { padding: 0 14px 12px; line-height: 1.6; font-size: 13px; font-family: var(--sans); user-select: text; }
 .hlp-b ul { margin: 6px 0; padding-left: 18px; }
 .hlp-b li { margin: 3px 0; }
 .hlp-b h5 { margin: 12px 0 4px; font-size: 10px; letter-spacing: .2em; color: var(--muted); font-weight: 400; }

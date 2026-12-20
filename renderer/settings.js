@@ -5,7 +5,7 @@
 /* ====================== theme sanitizing (custom + imported) ====================== */
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 function normalizeTheme(src) {
-  const base = THEMES.cyberpunk;
+  const base = THEMES.corpred;
   const o = src && typeof src === 'object' ? src : {};
   const col = (v, fb) => (typeof v === 'string' && COLOR_RE.test(v.trim()) ? v.trim() : fb);
   const ui = {}, term = {};
@@ -120,7 +120,7 @@ function renderThemes(body) {
       const ok = await confirmDialog({ title: T('THEME LÖSCHEN', 'DELETE THEME'), body: T(`Eigenes Theme <b>${esc(t.label)}</b> löschen?`, `Delete custom theme <b>${esc(t.label)}</b>?`), ok: T('LÖSCHEN', 'DELETE') });
       if (!ok) return;
       delete state.customThemes[k];
-      if (state.theme === k) applyTheme('cyberpunk');
+      if (state.theme === k) applyTheme('corpred');
       saveSoon();
       return renderThemes(body);
     }
@@ -313,8 +313,8 @@ async function getSystemFonts() {
 }
 const importedFamilies = () => [...new Set(Object.values(state.look.importedFonts))];
 
-const LOOK_RESET = { fontFamily: 'Cascadia Mono', lineHeight: 1.15, letterSpacing: 0, fontWeight: 'normal', fontWeightBold: 'bold',
-  cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, paneDimLevel: 22, uiFont: 'Cascadia Mono', uiScale: 1,
+const LOOK_RESET = { fontFamily: 'IBM Plex Mono', lineHeight: 1.15, letterSpacing: 0, fontWeight: 'normal', fontWeightBold: 'bold',
+  cursorStyle: 'bar', cursorBlink: true, scan: 'theme', glow: 'theme', paneDim: true, paneDimLevel: 22, uiFont: 'IBM Plex Mono', uiScale: 1,
   sidebar: true, barResize: true, titleH: 34, tabH: 30, statusH: 24 };
 const WEIGHTS = () => [['100', T('100 DÜNN', '100 THIN')], ['200', '200'], ['300', T('300 LEICHT', '300 LIGHT')], ['normal', '400 NORMAL'], ['500', T('500 MITTEL', '500 MEDIUM')], ['600', '600'], ['bold', T('700 FETT', '700 BOLD')], ['800', '800'], ['900', T('900 SCHWARZ', '900 BLACK')]];
 

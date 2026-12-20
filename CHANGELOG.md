@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.0 — 2026-12-20
+
+### Changed
+
+- Renamed to EV-TERMINAL; new default look.
+- Default theme CORP RED (dark), light variant CORP RED LIGHT. A theme chosen earlier is kept.
+- Bundled fonts: IBM Plex Mono for terminal and interface, IBM Plex Sans for dialogs and help, Chakra Petch for the wordmark. Fonts chosen earlier are kept.
+- New app icon. Dialogs and session cards have one cut corner top right; buttons are square.
+- Installer, shortcuts and release files are named EV-TERMINAL. Install folder, data folder `%APPDATA%\Terminal` and all settings are kept on update.
+- The Explorer entry "Open in EV-TERMINAL" refreshes its label and program path at start.
+- The update check uses the repository eVersor-HN/EV-TERMINAL.
+
+### Fixed
+
+- A session that was quit while a full-screen program ran (Claude Code, vim, less) restored that screen as the active screen: the new prompt appeared inside it, and the next full-screen program erased it. The screen is now restored as history and the prompt starts below it.
+- Mouse tracking, bracketed paste and a hidden cursor of the program running at quit no longer carry over to the new shell.
+
 ## 1.9.0 — 2026-12-18
 
 ### Added

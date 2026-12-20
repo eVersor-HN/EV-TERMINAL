@@ -22,10 +22,10 @@ const HELP_DE = () => [
 
   ['title', 'TITELLEISTE', `
     <ul>
-      <li><b>&gt;_ TERMINAL v…</b> – Name und Version. Die ganze freie Fläche der Leiste dient zum Verschieben des Fensters; Doppelklick darauf maximiert.</li>
+      <li><b>EV-TERMINAL v…</b> – Name und Version. Die ganze freie Fläche der Leiste dient zum Verschieben des Fensters; Doppelklick darauf maximiert.</li>
       <li><b>⚙ EINSTELLUNGEN</b> – öffnet/schließt die Einstellungen (${K('settings')}). Schließen auch mit <kbd>Esc</kbd> oder <b>SCHLIESSEN</b>.</li>
       <li><b>–</b> minimiert, <b>□</b> maximiert bzw. stellt wieder her.</li>
-      <li><b>✕</b> beendet das Programm. Vorher kommt eine Rückfrage (<b>TERMINAL BEENDEN</b>). Alle Sessions, Splits, Verläufe und Ordner werden gespeichert und beim nächsten Start wiederhergestellt.</li>
+      <li><b>✕</b> beendet das Programm. Vorher kommt eine Rückfrage (<b>EV-TERMINAL BEENDEN</b>). Alle Sessions, Splits, Verläufe und Ordner werden gespeichert und beim nächsten Start wiederhergestellt.</li>
       <li>Die Höhe der Leiste lässt sich am unteren Rand mit der Maus ziehen (siehe <b>LEISTEN</b>).</li>
     </ul>`],
 
@@ -73,7 +73,7 @@ const HELP_DE = () => [
       <li><b>Einfügen</b>: ${K('paste')}.</li>
       <li><b>Rechtsklick</b>: je nach Einstellung (EINGABE) Markierung kopieren bzw. einfügen, immer einfügen, ein Kontextmenü oder nichts.</li>
       <li><b>Mittlere Maustaste</b>: einfügen (abschaltbar).</li>
-      <li>Werden <b>mehrere Zeilen</b> eingefügt, fragt TERMINAL vorher nach und zeigt eine Vorschau – jede Zeile würde sofort als eigener Befehl laufen.</li>
+      <li>Werden <b>mehrere Zeilen</b> eingefügt, fragt EV-TERMINAL vorher nach und zeigt eine Vorschau – jede Zeile würde sofort als eigener Befehl laufen.</li>
     </ul>
     <h5>Markieren</h5>
     <ul>
@@ -101,7 +101,7 @@ const HELP_DE = () => [
   ['status', 'STATUSLEISTE', `
     <ul>
       <li><b>● SHELL AKTIV</b> – die Shell im aktiven Pane läuft. <b>○ SHELL BEENDET</b> – sie wurde beendet (Enter startet neu).
-        <br>Das hat <b>nichts mit Internet</b> zu tun – TERMINAL braucht keine Verbindung.</li>
+        <br>Das hat <b>nichts mit Internet</b> zu tun – EV-TERMINAL braucht keine Verbindung.</li>
       <li><b>WINDOWS POWERSHELL</b> usw. – die Shell des Panes; bei Splits zusätzlich <b>PANE 2/3</b>, bei gezoomtem Pane <b>ZOOM</b>.</li>
       <li><b>Pfad</b> – aktueller Ordner des Panes (wird live mitverfolgt).</li>
       <li><b>120×37 · 14PX</b> – Spalten × Zeilen des Panes und Schriftgröße.</li>
@@ -120,7 +120,7 @@ const HELP_DE = () => [
 
   ['save', 'SPEICHERN, WIEDERHERSTELLEN, ARCHIV', `
     <ul>
-      <li>TERMINAL speichert <b>automatisch alle paar Sekunden</b> (einstellbar unter EINGABE → SPEICHERN: an/aus, Intervall, wie viele Zeilen pro Pane – und JETZT SPEICHERN) und schreibt dabei sicher auf die Platte, sodass auch ein Stromausfall nie eine halbe Datei hinterlässt: Sessions, Namen, Splits und ihre Größen, Ordner, die letzten 3.000 Zeilen jedes Panes und alle Einstellungen. Selbst nach einem Absturz fehlt fast nichts.</li>
+      <li>EV-TERMINAL speichert <b>automatisch alle paar Sekunden</b> (einstellbar unter EINGABE → SPEICHERN: an/aus, Intervall, wie viele Zeilen pro Pane – und JETZT SPEICHERN) und schreibt dabei sicher auf die Platte, sodass auch ein Stromausfall nie eine halbe Datei hinterlässt: Sessions, Namen, Splits und ihre Größen, Ordner, die letzten 3.000 Zeilen jedes Panes und alle Einstellungen. Selbst nach einem Absturz fehlt fast nichts.</li>
       <li>Nach dem Neustart erscheint in jedem Pane <b>── RESTORED · Datum ──</b>, darunter startet die Shell neu im alten Ordner. Laufende Programme selbst können nicht überleben – nur ihre Ausgabe.</li>
       <li>Befehlsverlauf (<kbd>↑</kbd>) bleibt pro Pane erhalten (PowerShell, Bash).</li>
       <li>Beim Beenden einer Session/eines Panes landen Ausgabe und Verlauf im <b>Archiv</b>.</li>
@@ -139,6 +139,7 @@ const HELP_DE = () => [
   ['cfg', 'EINSTELLUNGEN · THEMES &amp; EDITOR', `
     <h5>THEMES</h5>
     <ul>
+      <li><b>CORP RED</b> ist das Standard-Theme (dunkel), <b>CORP RED LIGHT</b> die helle Variante. Ein bereits gewähltes Theme bleibt bei Updates erhalten.</li>
       <li>Karte anklicken = Theme sofort aktiv. Jede Karte zeigt Hintergrund, Akzentfarben, eine Beispielzeile und die Terminalfarben.</li>
       <li><b>+ NEUES THEME AUS AKTUELLEM</b> öffnet den Editor mit einer Kopie des aktiven Themes.</li>
       <li><b>JSON IMPORTIEREN (ZWISCHENABLAGE)</b> übernimmt ein Theme aus der Zwischenablage (z. B. von jemandem per JSON KOPIEREN geteilt).</li>
@@ -176,7 +177,7 @@ const HELP_DE = () => [
       <li><b>MARKIEREN = KOPIEREN</b>: alles Markierte landet sofort in der Zwischenablage.</li>
       <li><b>SCROLL-TEMPO</b> fürs Mausrad, <b>WORTGRENZEN</b>: welche Zeichen ein Wort beim Doppelklick beenden.</li>
       <li><b>WARNUNG BEI MEHRZEILIGEM EINFÜGEN</b>, <b>SIGNALTON</b> (blinken, Ton, aus), <b>VERLAUF</b> (wie viele Zeilen jedes Pane behält).</li>
-      <li><b>RENDERING</b>: GPU (WebGL, schnell, Standard) oder DOM (falls die Grafik Probleme macht). Fällt die GPU aus, schaltet TERMINAL selbst um.</li>
+      <li><b>RENDERING</b>: GPU (WebGL, schnell, Standard) oder DOM (falls die Grafik Probleme macht). Fällt die GPU aus, schaltet EV-TERMINAL selbst um.</li>
       <li><b>TASTENKOMBINATIONEN</b>: <b>+</b> klicken, Kombination drücken – fertig. <b>✕</b> am Kürzel entfernt es. Jede Kombination gehört nur zu einer Aktion; bei Doppelbelegung wird sie der alten automatisch weggenommen (Hinweis erscheint).
         Kürzel brauchen <kbd>Ctrl</kbd> oder <kbd>Alt</kbd> (oder eine F-Taste), damit beim normalen Tippen nichts verloren geht. <kbd>Esc</kbd> bricht die Aufnahme ab.</li>
       <li><b>EINGABE ZURÜCKSETZEN</b> stellt alle Tasten und Maus-Einstellungen wieder her.</li>
@@ -220,7 +221,7 @@ const HELP_DE = () => [
 
   ['commands', 'BEFEHLE: LAUFZEIT, MELDUNG, SPRINGEN', `
     <ul>
-      <li>TERMINAL erkennt, wo jeder Befehl beginnt und endet (PowerShell, Git Bash, CMD). Die Statusleiste zeigt daneben <b>⏵ 0:12</b> während ein Befehl läuft, danach <b>✓ 1.8s</b> (erfolgreich), <b>✗ 3 0.1s</b> (Exit-Code 3) oder <b>•</b> (CMD meldet keinen Exit-Code).</li>
+      <li>EV-TERMINAL erkennt, wo jeder Befehl beginnt und endet (PowerShell, Git Bash, CMD). Die Statusleiste zeigt daneben <b>⏵ 0:12</b> während ein Befehl läuft, danach <b>✓ 1.8s</b> (erfolgreich), <b>✗ 3 0.1s</b> (Exit-Code 3) oder <b>•</b> (CMD meldet keinen Exit-Code).</li>
       <li><b>Benachrichtigung</b>: Dauert ein Befehl länger als eingestellt (Standard 10 s) und schaust du gerade woanders hin, meldet Windows „Befehl fertig“ – Klick darauf springt direkt zum Pane. Einstellbar unter EINGABE → BEFEHLE &amp; BENACHRICHTIGUNG.</li>
       <li><b>Springen</b>: ${K('prevCommand')} zum vorigen Befehl, ${K('nextCommand')} zum nächsten bzw. zurück nach unten. Die Zeile leuchtet kurz auf. In Vollbild-Programmen (vim, htop …) geht die Taste an das Programm.</li>
       <li>Eigene Prompts (oh-my-posh, starship) funktionieren ebenfalls, solange sie den normalen Prompt-Mechanismus nutzen.</li>
@@ -233,16 +234,16 @@ const HELP_DE = () => [
       <li><b>Befehlspalette</b> (${K('palette')}): ein Suchfeld für alles – Aktionen, Sessions, neue Shells, Profile, Themes, Effekte, Einstellungen, geschlossene Sessions. Tippen filtert (auch Abkürzungen wie „synthw“), ↑↓ wählen, Enter ausführen, Esc schließen.</li>
       <li><b>Wiederöffnen</b> (${K('reopenTab')}): holt die zuletzt geschlossene Session zurück – Name, Farbe, Splits, Ordner und Verlauf (die Programme darin starten neu). Die letzten 10 bleiben gespeichert, auch über einen Neustart.</li>
       <li><b>An alle Panes tippen</b> (${K('broadcast')}): Was du tippst oder einfügst, geht gleichzeitig an alle Panes der Session – z. B. derselbe Befehl auf mehreren Servern. Erkennbar am farbigen Rahmen, ⇶ im Tab und „AN ALLE“ in der Statusleiste. Nochmal drücken = aus.</li>
-      <li><b>Mindestgröße</b>: Jedes Pane behält mindestens 20 Spalten × 5 Zeilen. Teilen klappt nur, solange das passt (sonst ein Hinweis), Trennlinien bleiben vorher stehen, und wird ein Pane durch ein kleineres Fenster zu klein, verteilt TERMINAL den Platz automatisch neu.</li>
+      <li><b>Mindestgröße</b>: Jedes Pane behält mindestens 20 Spalten × 5 Zeilen. Teilen klappt nur, solange das passt (sonst ein Hinweis), Trennlinien bleiben vorher stehen, und wird ein Pane durch ein kleineres Fenster zu klein, verteilt EV-TERMINAL den Platz automatisch neu.</li>
       <li><b>Gleich verteilen</b>: Rechtsklick-Menü im Pane → GLEICH VERTEILEN (${K('equalize')}) gibt allen Panes der Session gleich viel Platz.</li>
       <li><b>✕</b> oben rechts im Pane (bei Mouse-over) schließt genau dieses Pane.</li>
     </ul>`],
 
   ['hotkey', 'GLOBALER HOTKEY &amp; QUAKE-MODUS', `
     <ul>
-      <li>Unter <b>EINGABE → GLOBALER HOTKEY</b>: eine Tastenkombination, die TERMINAL von überall her holt – auch wenn gerade ein anderes Programm vorne ist. Standard aus.</li>
+      <li>Unter <b>EINGABE → GLOBALER HOTKEY</b>: eine Tastenkombination, die EV-TERMINAL von überall her holt – auch wenn gerade ein anderes Programm vorne ist. Standard aus.</li>
       <li><b>FENSTER EIN- / AUSBLENDEN</b>: holt das Fenster nach vorne bzw. minimiert es.</li>
-      <li><b>QUAKE</b>: TERMINAL gleitet über die ganze Breite von oben herein (HÖHE einstellbar) und verschwindet beim nächsten Druck wieder – optional auch, sobald du woanders klickst. Ausschalten stellt die alte Fenstergröße wieder her.</li>
+      <li><b>QUAKE</b>: EV-TERMINAL gleitet über die ganze Breite von oben herein (HÖHE einstellbar) und verschwindet beim nächsten Druck wieder – optional auch, sobald du woanders klickst. Ausschalten stellt die alte Fenstergröße wieder her.</li>
       <li><b>ÄNDERN</b> nimmt eine neue Kombination auf (mit Ctrl oder Alt). Ist sie schon von einem anderen Programm belegt, erscheint ein Hinweis.</li>
     </ul>`],
 
@@ -268,9 +269,9 @@ const HELP_DE = () => [
 
   ['system', 'SYSTEM: EXPLORER, ADMIN, UPDATES, EXPORT', `
     <ul>
-      <li><b>„In TERMINAL öffnen“</b> (ANZEIGE → SYSTEM): fügt dem Explorer-Rechtsklick auf Ordner und Ordner-Hintergründe einen Eintrag hinzu, der dort eine neue Session öffnet. Windows erlaubt als „Standard-Terminal“ nur Windows Terminal selbst – das hier ist der direkte Weg.</li>
-      <li><b>Als Administrator neu starten</b>: speichert alles, startet mit vollen Rechten neu (Windows fragt per UAC) und stellt alle Sessions wieder her. Rechte gelten immer für das ganze Fenster; einzelne Admin-Tabs neben normalen erlaubt Windows nicht. Läuft TERMINAL bereits als Admin, steht dort ● LÄUFT ALS ADMINISTRATOR.</li>
-      <li><b>Updates</b>: TERMINAL fragt einmal täglich bei GitHub nach einer neuen Version (abschaltbar). Gibt es eine, erscheint oben ein grüner <b>⬆ v…</b>-Button, der zur Download-Seite führt. JETZT PRÜFEN fragt sofort.</li>
+      <li><b>„In EV-TERMINAL öffnen“</b> (ANZEIGE → SYSTEM): fügt dem Explorer-Rechtsklick auf Ordner und Ordner-Hintergründe einen Eintrag hinzu, der dort eine neue Session öffnet. Windows erlaubt als „Standard-Terminal“ nur Windows Terminal selbst – das hier ist der direkte Weg.</li>
+      <li><b>Als Administrator neu starten</b>: speichert alles, startet mit vollen Rechten neu (Windows fragt per UAC) und stellt alle Sessions wieder her. Rechte gelten immer für das ganze Fenster; einzelne Admin-Tabs neben normalen erlaubt Windows nicht. Läuft EV-TERMINAL bereits als Admin, steht dort ● LÄUFT ALS ADMINISTRATOR.</li>
+      <li><b>Updates</b>: EV-TERMINAL fragt einmal täglich bei GitHub nach einer neuen Version (abschaltbar). Gibt es eine, erscheint oben ein grüner <b>⬆ v…</b>-Button, der zur Download-Seite führt. JETZT PRÜFEN fragt sofort.</li>
       <li><b>Einstellungen exportieren / importieren</b>: Themes, Aussehen, Effekte, Syntax, Tasten, Maus, Profile und Sprache in einer JSON-Datei – zum Sichern oder für einen zweiten PC. Sessions und Inhalte sind nicht enthalten.</li>
     </ul>`],
 
@@ -286,10 +287,10 @@ const HELP_DE = () => [
     <ul>
       <li><b>Schrift sieht falsch aus / Zeichen verrutschen</b>: ANZEIGE → SCHRIFT auf „Cascadia Mono“ stellen, ggf. ANZEIGE ZURÜCKSETZEN.</li>
       <li><b>Grafikfehler</b>: EINGABE → RENDERING auf DOM.</li>
-      <li><b>Sehr große Texte in Git Bash einfügen</b> (z. B. in <code>cat &gt; datei</code>) kann Zeichen verlieren – das ist eine Grenze von Git Bash unter Windows, nicht von TERMINAL. In PowerShell und CMD kommt alles an.</li>
-      <li><b>Fenster nicht sichtbar</b> (z. B. nach Abstecken eines Monitors): TERMINAL öffnet sich dann automatisch auf dem Hauptbildschirm.</li>
+      <li><b>Sehr große Texte in Git Bash einfügen</b> (z. B. in <code>cat &gt; datei</code>) kann Zeichen verlieren – das ist eine Grenze von Git Bash unter Windows, nicht von EV-TERMINAL. In PowerShell und CMD kommt alles an.</li>
+      <li><b>Fenster nicht sichtbar</b> (z. B. nach Abstecken eines Monitors): EV-TERMINAL öffnet sich dann automatisch auf dem Hauptbildschirm.</li>
       <li><b>Etwas verstellt?</b> Jeder Bereich hat ein ZURÜCKSETZEN. Notfalls im Datenordner <code>state.json</code> durch <code>state.json.bak</code> ersetzen.</li>
-      <li><b>Admin-Rechte</b>: TERMINAL als Administrator starten – der Prompt zeigt dann <b>ADMIN</b>.</li>
+      <li><b>Admin-Rechte</b>: EV-TERMINAL als Administrator starten – der Prompt zeigt dann <b>ADMIN</b>.</li>
     </ul>`],
 ];
 
@@ -308,7 +309,7 @@ const HELP_EN = () => [
 
   ['title', 'TITLE BAR', `
     <ul>
-      <li><b>&gt;_ TERMINAL v…</b> – name and version. The free space of the bar moves the window; double-click maximizes.</li>
+      <li><b>EV-TERMINAL v…</b> – name and version. The free space of the bar moves the window; double-click maximizes.</li>
       <li><b>⚙ SETTINGS</b> – opens/closes the settings (${K('settings')}). Also closes with <kbd>Esc</kbd> or <b>CLOSE</b>.</li>
       <li><b>–</b> minimizes, <b>□</b> maximizes or restores.</li>
       <li><b>✕</b> quits. You are asked first (<b>SYSTEM SHUTDOWN</b>). All sessions, splits, histories and folders are saved and restored at the next start.</li>
@@ -359,7 +360,7 @@ const HELP_EN = () => [
       <li><b>Paste</b>: ${K('paste')}.</li>
       <li><b>Right click</b>: depending on the setting (INPUT) copy the selection or paste, always paste, a context menu, or nothing.</li>
       <li><b>Middle button</b>: paste (can be turned off).</li>
-      <li>When pasting <b>several lines</b>, TERMINAL asks first and shows a preview – each line would run immediately as a command.</li>
+      <li>When pasting <b>several lines</b>, EV-TERMINAL asks first and shows a preview – each line would run immediately as a command.</li>
     </ul>
     <h5>Selecting</h5>
     <ul>
@@ -387,7 +388,7 @@ const HELP_EN = () => [
   ['status', 'STATUS BAR', `
     <ul>
       <li><b>● SHELL RUNNING</b> – the shell of the active pane is running. <b>○ SHELL EXITED</b> – it has ended (Enter restarts it).
-        <br>This has <b>nothing to do with the internet</b> – TERMINAL needs no connection.</li>
+        <br>This has <b>nothing to do with the internet</b> – EV-TERMINAL needs no connection.</li>
       <li><b>WINDOWS POWERSHELL</b> etc. – the pane's shell; with splits also <b>PANE 2/3</b>, with a zoomed pane <b>ZOOM</b>.</li>
       <li><b>Path</b> – current folder of the pane (tracked live).</li>
       <li><b>120×37 · 14PX</b> – columns × rows of the pane and font size.</li>
@@ -406,7 +407,7 @@ const HELP_EN = () => [
 
   ['save', 'SAVING, RESTORING, ARCHIVE', `
     <ul>
-      <li>TERMINAL saves <b>automatically every few seconds</b> (adjustable under INPUT → SAVING: on/off, interval, how many lines per pane – and SAVE NOW) and writes safely to disk, so even a power cut never leaves a half-written file: sessions, names, splits and their sizes, folders, the last 3,000 lines of every pane and all settings. Even after a crash almost nothing is lost.</li>
+      <li>EV-TERMINAL saves <b>automatically every few seconds</b> (adjustable under INPUT → SAVING: on/off, interval, how many lines per pane – and SAVE NOW) and writes safely to disk, so even a power cut never leaves a half-written file: sessions, names, splits and their sizes, folders, the last 3,000 lines of every pane and all settings. Even after a crash almost nothing is lost.</li>
       <li>After a restart every pane shows <b>── RESTORED · date ──</b>, and below it the shell starts again in the old folder. Running programs themselves cannot survive – only their output.</li>
       <li>The command history (<kbd>↑</kbd>) is kept per pane (PowerShell, Bash).</li>
       <li>When a session/pane is terminated, its output and history go to the <b>archive</b>.</li>
@@ -425,6 +426,7 @@ const HELP_EN = () => [
   ['cfg', 'SETTINGS · THEMES &amp; EDITOR', `
     <h5>THEMES</h5>
     <ul>
+      <li><b>CORP RED</b> is the default theme (dark), <b>CORP RED LIGHT</b> its light variant. A theme chosen earlier stays after updates.</li>
       <li>Click a card = theme active immediately. Each card shows background, accent colors, a sample line and the terminal colors.</li>
       <li><b>+ NEW THEME FROM CURRENT</b> opens the editor with a copy of the active theme.</li>
       <li><b>IMPORT JSON (CLIPBOARD)</b> takes a theme from the clipboard (e.g. shared by someone via COPY JSON).</li>
@@ -462,7 +464,7 @@ const HELP_EN = () => [
       <li><b>COPY ON SELECT</b>: everything you select goes straight to the clipboard.</li>
       <li><b>SCROLL SPEED</b> for the mouse wheel, <b>WORD BOUNDARIES</b>: which characters end a word on double-click.</li>
       <li><b>WARN ON MULTI-LINE PASTE</b>, <b>BELL</b> (flash, sound, off), <b>SCROLLBACK</b> (how many lines each pane keeps).</li>
-      <li><b>RENDERING</b>: GPU (WebGL, fast, default) or DOM (if the graphics misbehave). If the GPU fails, TERMINAL switches by itself.</li>
+      <li><b>RENDERING</b>: GPU (WebGL, fast, default) or DOM (if the graphics misbehave). If the GPU fails, EV-TERMINAL switches by itself.</li>
       <li><b>KEYBOARD SHORTCUTS</b>: click <b>+</b>, press the combination – done. <b>✕</b> on a combo removes it. Each combination belongs to one action only; if it was used elsewhere it is taken away there automatically (a note appears).
         Shortcuts need <kbd>Ctrl</kbd> or <kbd>Alt</kbd> (or an F-key) so that normal typing never loses a key. <kbd>Esc</kbd> cancels recording.</li>
       <li><b>RESET INPUT</b> restores all keys and mouse settings.</li>
@@ -506,7 +508,7 @@ const HELP_EN = () => [
 
   ['commands', 'COMMANDS: DURATION, NOTIFICATION, JUMPING', `
     <ul>
-      <li>TERMINAL knows where every command starts and ends (PowerShell, Git Bash, CMD). The status bar shows <b>⏵ 0:12</b> while a command runs, then <b>✓ 1.8s</b> (success), <b>✗ 3 0.1s</b> (exit code 3) or <b>•</b> (CMD reports no exit code).</li>
+      <li>EV-TERMINAL knows where every command starts and ends (PowerShell, Git Bash, CMD). The status bar shows <b>⏵ 0:12</b> while a command runs, then <b>✓ 1.8s</b> (success), <b>✗ 3 0.1s</b> (exit code 3) or <b>•</b> (CMD reports no exit code).</li>
       <li><b>Notification</b>: if a command takes longer than set (default 10 s) and you are looking elsewhere, Windows shows “Command finished” – clicking it jumps straight to the pane. Set under INPUT → COMMANDS &amp; NOTIFICATIONS.</li>
       <li><b>Jumping</b>: ${K('prevCommand')} to the previous command, ${K('nextCommand')} to the next one or back down. The line lights up briefly. In full-screen programs (vim, htop …) the key goes to the program.</li>
       <li>Custom prompts (oh-my-posh, starship) work too, as long as they use the normal prompt mechanism.</li>
@@ -519,16 +521,16 @@ const HELP_EN = () => [
       <li><b>Command palette</b> (${K('palette')}): one search field for everything – actions, sessions, new shells, profiles, themes, effects, settings, closed sessions. Typing filters (abbreviations like “synthw” work), ↑↓ select, Enter runs, Esc closes.</li>
       <li><b>Reopen</b> (${K('reopenTab')}): brings back the last closed session – name, color, splits, folders and history (programs in it start fresh). The last 10 are kept, even across restarts.</li>
       <li><b>Broadcast</b> (${K('broadcast')}): what you type or paste goes to all panes of the session at once – e.g. the same command on several servers. Shown by a colored frame, ⇶ in the tab and “BROADCAST” in the status bar. Press again = off.</li>
-      <li><b>Minimum size</b>: every pane keeps at least 20 columns × 5 rows. Splitting only works while that fits (otherwise a note appears), dividers stop before, and if a smaller window makes a pane too small, TERMINAL spreads the space evenly again.</li>
+      <li><b>Minimum size</b>: every pane keeps at least 20 columns × 5 rows. Splitting only works while that fits (otherwise a note appears), dividers stop before, and if a smaller window makes a pane too small, EV-TERMINAL spreads the space evenly again.</li>
       <li><b>Spread evenly</b>: right-click menu in a pane → SPREAD EVENLY (${K('equalize')}) gives all panes of the session the same space.</li>
       <li><b>✕</b> at the top right of a pane (on mouse-over) closes exactly that pane.</li>
     </ul>`],
 
   ['hotkey', 'GLOBAL HOTKEY &amp; QUAKE MODE', `
     <ul>
-      <li>Under <b>INPUT → GLOBAL HOTKEY</b>: a key combination that brings TERMINAL up from anywhere – even while another program is in front. Off by default.</li>
+      <li>Under <b>INPUT → GLOBAL HOTKEY</b>: a key combination that brings EV-TERMINAL up from anywhere – even while another program is in front. Off by default.</li>
       <li><b>SHOW / HIDE WINDOW</b>: brings the window to the front or minimizes it.</li>
-      <li><b>QUAKE</b>: TERMINAL slides in from the top across the full width (HEIGHT adjustable) and disappears on the next press – optionally also as soon as you click elsewhere. Turning it off restores the previous window size.</li>
+      <li><b>QUAKE</b>: EV-TERMINAL slides in from the top across the full width (HEIGHT adjustable) and disappears on the next press – optionally also as soon as you click elsewhere. Turning it off restores the previous window size.</li>
       <li><b>CHANGE</b> records a new combination (with Ctrl or Alt). If another program already uses it, a note appears.</li>
     </ul>`],
 
@@ -554,9 +556,9 @@ const HELP_EN = () => [
 
   ['system', 'SYSTEM: EXPLORER, ADMIN, UPDATES, EXPORT', `
     <ul>
-      <li><b>"Open in TERMINAL"</b> (DISPLAY → SYSTEM): adds an entry to the Explorer right-click on folders and folder backgrounds that opens a new session there. Windows only allows Windows Terminal itself as the "default terminal" – this is the direct way.</li>
-      <li><b>Restart as administrator</b>: saves everything, restarts with full rights (Windows asks via UAC) and restores all sessions. Rights always apply to the whole window; Windows does not allow single admin tabs next to normal ones. If TERMINAL already runs as admin, it says ● RUNNING AS ADMINISTRATOR.</li>
-      <li><b>Updates</b>: TERMINAL asks GitHub once a day for a new version (can be turned off). If there is one, a green <b>⬆ v…</b> button appears at the top and leads to the download page. CHECK NOW asks right away.</li>
+      <li><b>"Open in EV-TERMINAL"</b> (DISPLAY → SYSTEM): adds an entry to the Explorer right-click on folders and folder backgrounds that opens a new session there. Windows only allows Windows Terminal itself as the "default terminal" – this is the direct way.</li>
+      <li><b>Restart as administrator</b>: saves everything, restarts with full rights (Windows asks via UAC) and restores all sessions. Rights always apply to the whole window; Windows does not allow single admin tabs next to normal ones. If EV-TERMINAL already runs as admin, it says ● RUNNING AS ADMINISTRATOR.</li>
+      <li><b>Updates</b>: EV-TERMINAL asks GitHub once a day for a new version (can be turned off). If there is one, a green <b>⬆ v…</b> button appears at the top and leads to the download page. CHECK NOW asks right away.</li>
       <li><b>Export / import settings</b>: themes, look, effects, syntax, keys, mouse, profiles and language in one JSON file – as a backup or for a second PC. Sessions and content are not included.</li>
     </ul>`],
 
@@ -572,10 +574,10 @@ const HELP_EN = () => [
     <ul>
       <li><b>Font looks wrong / characters shifted</b>: set DISPLAY → FONT to “Cascadia Mono”, or RESET DISPLAY.</li>
       <li><b>Graphics glitches</b>: INPUT → RENDERING to DOM.</li>
-      <li><b>Pasting very large text in Git Bash</b> (e.g. into <code>cat &gt; file</code>) can lose characters – a limit of Git Bash on Windows, not of TERMINAL. PowerShell and CMD receive everything.</li>
-      <li><b>Window not visible</b> (e.g. after unplugging a monitor): TERMINAL then opens on the main screen automatically.</li>
+      <li><b>Pasting very large text in Git Bash</b> (e.g. into <code>cat &gt; file</code>) can lose characters – a limit of Git Bash on Windows, not of EV-TERMINAL. PowerShell and CMD receive everything.</li>
+      <li><b>Window not visible</b> (e.g. after unplugging a monitor): EV-TERMINAL then opens on the main screen automatically.</li>
       <li><b>Changed something by mistake?</b> Every area has a RESET. As a last resort replace <code>state.json</code> with <code>state.json.bak</code> in the data folder.</li>
-      <li><b>Admin rights</b>: start TERMINAL as administrator – the prompt then shows <b>ADMIN</b>.</li>
+      <li><b>Admin rights</b>: start EV-TERMINAL as administrator – the prompt then shows <b>ADMIN</b>.</li>
     </ul>`],
 ];
 const HELP = () => (I18N.lang === 'en' ? HELP_EN() : HELP_DE());

@@ -504,7 +504,7 @@ function extraInputHtml() {
     <div class="ctl ${I.editor === 'custom' ? '' : 'hidden'}" id="xTplRow"><label>${T('BEFEHL', 'COMMAND')}</label><input id="xTpl" value="${esc(I.editorTemplate)}" placeholder="&quot;C:\\Program Files\\Sublime Text\\subl.exe&quot; {file}:{line}:{col}" spellcheck="false"></div>
     <div class="ed-note">${T('Pfade wie <code>src\\app.js:42:7</code>, <code>./main.py:10</code> oder <code>Program.cs(12,5)</code> im Terminal werden zu Links (Klick wie bei LINKS ÖFFNEN). Platzhalter: {file} {line} {col}.', 'Paths like <code>src\\app.js:42:7</code>, <code>./main.py:10</code> or <code>Program.cs(12,5)</code> in the terminal become links (click as set in OPEN LINKS). Placeholders: {file} {line} {col}.')}</div>
     <h4>${T('GLOBALER HOTKEY', 'GLOBAL HOTKEY')}</h4>
-    <div class="ctl"><label>${T('AKTIV (AUCH WENN TERMINAL NICHT IM FOKUS IST)', 'ACTIVE (EVEN WHEN TERMINAL IS NOT FOCUSED)')}</label><input type="checkbox" id="xHk" ${H.enabled ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('AKTIV (AUCH WENN EV-TERMINAL NICHT IM FOKUS IST)', 'ACTIVE (EVEN WHEN EV-TERMINAL IS NOT FOCUSED)')}</label><input type="checkbox" id="xHk" ${H.enabled ? 'checked' : ''}></div>
     <div class="ctl"><label>${T('TASTENKOMBINATION', 'KEY COMBINATION')}</label><div class="kb-keys"><span class="kb-chip">${esc(H.combo || '—')}</span><button class="kb-add" id="xHkRec">${T('ÄNDERN', 'CHANGE')}</button></div></div>
     <div class="ctl"><label>${T('VERHALTEN', 'BEHAVIOR')}</label>${select('xHkMode', [['toggle', T('FENSTER EIN- / AUSBLENDEN', 'SHOW / HIDE WINDOW')], ['quake', T('QUAKE – GLEITET VON OBEN HEREIN', 'QUAKE – SLIDES IN FROM THE TOP')]], H.mode)}</div>
     <div class="ctl ${H.mode === 'quake' ? '' : 'hidden'}"><label>${T('HÖHE (QUAKE)', 'HEIGHT (QUAKE)')}</label><input type="range" id="xHkH" min="25" max="100" step="5" value="${H.height}"><code id="xHkHV">${H.height}%</code></div>
@@ -603,7 +603,7 @@ const SETTINGS_KEYS = ['theme', 'fontSize', 'customThemes', 'look', 'fx', 'synta
 function systemHtml() {
   return `
     <h4>SYSTEM</h4>
-    <div class="ctl"><label>${T('„IN TERMINAL ÖFFNEN“ IM EXPLORER-RECHTSKLICK', '"OPEN IN TERMINAL" IN THE EXPLORER RIGHT-CLICK')}</label><input type="checkbox" id="sysExp" ${SYS.explorer ? 'checked' : ''}></div>
+    <div class="ctl"><label>${T('„IN EV-TERMINAL ÖFFNEN“ IM EXPLORER-RECHTSKLICK', '"OPEN IN EV-TERMINAL" IN THE EXPLORER RIGHT-CLICK')}</label><input type="checkbox" id="sysExp" ${SYS.explorer ? 'checked' : ''}></div>
     <div class="ctl"><label>${T('NACH UPDATES SUCHEN (1× TÄGLICH)', 'CHECK FOR UPDATES (ONCE A DAY)')}</label><input type="checkbox" id="sysUpd" ${state.input.updateCheck !== false ? 'checked' : ''}></div>
     <div class="st-actions">
       ${SYS.admin ? `<span class="sys-admin">${T('● LÄUFT ALS ADMINISTRATOR', '● RUNNING AS ADMINISTRATOR')}</span>` : `<button class="btn-ghost" id="sysAdmin">${T('ALS ADMINISTRATOR NEU STARTEN', 'RESTART AS ADMINISTRATOR')}</button>`}
@@ -611,12 +611,12 @@ function systemHtml() {
       <button class="btn-ghost" id="sysExport">${T('EINSTELLUNGEN EXPORTIEREN', 'EXPORT SETTINGS')}</button>
       <button class="btn-ghost" id="sysImport">${T('EINSTELLUNGEN IMPORTIEREN', 'IMPORT SETTINGS')}</button>
     </div>
-    <div class="ed-note">${T('Windows erlaubt nur Windows Terminal als „Standard-Terminal“. Stattdessen öffnet der Explorer-Eintrag jeden Ordner direkt in TERMINAL. Admin-Rechte gelten immer für das ganze Fenster: Nach dem Neustart als Administrator kommen alle Sessions zurück, laufen aber mit vollen Rechten. Export/Import enthält Themes, Aussehen, Tasten, Profile und alle Einstellungen – keine Sessions oder Inhalte.', 'Windows only allows Windows Terminal as the "default terminal". Instead, the Explorer entry opens any folder directly in TERMINAL. Admin rights always apply to the whole window: after restarting as administrator all sessions come back, but run with full rights. Export/import contains themes, look, keys, profiles and all settings – no sessions or content.')}</div>`;
+    <div class="ed-note">${T('Windows erlaubt nur Windows Terminal als „Standard-Terminal“. Stattdessen öffnet der Explorer-Eintrag jeden Ordner direkt in EV-TERMINAL. Admin-Rechte gelten immer für das ganze Fenster: Nach dem Neustart als Administrator kommen alle Sessions zurück, laufen aber mit vollen Rechten. Export/Import enthält Themes, Aussehen, Tasten, Profile und alle Einstellungen – keine Sessions oder Inhalte.', 'Windows only allows Windows Terminal as the "default terminal". Instead, the Explorer entry opens any folder directly in EV-TERMINAL. Admin rights always apply to the whole window: after restarting as administrator all sessions come back, but run with full rights. Export/import contains themes, look, keys, profiles and all settings – no sessions or content.')}</div>`;
 }
 async function systemClick(e, body) {
   const id = e.target.id;
   if (id === 'sysAdmin') {
-    const ok = await confirmDialog({ title: T('ALS ADMINISTRATOR NEU STARTEN', 'RESTART AS ADMINISTRATOR'), body: T('TERMINAL speichert alles, startet mit Administratorrechten neu und stellt alle Sessions wieder her. Laufende Programme werden beendet.<div class="sub">Windows fragt gleich nach der Bestätigung (UAC).</div>', 'TERMINAL saves everything, restarts with administrator rights and restores all sessions. Running programs are ended.<div class="sub">Windows will ask for confirmation (UAC).</div>'), ok: T('NEU STARTEN', 'RESTART') });
+    const ok = await confirmDialog({ title: T('ALS ADMINISTRATOR NEU STARTEN', 'RESTART AS ADMINISTRATOR'), body: T('EV-TERMINAL speichert alles, startet mit Administratorrechten neu und stellt alle Sessions wieder her. Laufende Programme werden beendet.<div class="sub">Windows fragt gleich nach der Bestätigung (UAC).</div>', 'EV-TERMINAL saves everything, restarts with administrator rights and restores all sessions. Running programs are ended.<div class="sub">Windows will ask for confirmation (UAC).</div>'), ok: T('NEU STARTEN', 'RESTART') });
     if (!ok) return true;
     for (const p of panes.values()) p.dirty = true;
     await save();
@@ -634,7 +634,7 @@ async function systemClick(e, body) {
   if (id === 'sysImport') {
     const d = await nx.settingsImport();
     if (!d) return true;
-    if (d.error || !d.terminalSettings) { toast(T('KEINE GÜLTIGE TERMINAL-EINSTELLUNGSDATEI', 'NOT A VALID TERMINAL SETTINGS FILE')); return true; }
+    if (d.error || !d.terminalSettings) { toast(T('KEINE GÜLTIGE EV-TERMINAL-EINSTELLUNGSDATEI', 'NOT A VALID EV-TERMINAL SETTINGS FILE')); return true; }
     const ok = await confirmDialog({ title: T('EINSTELLUNGEN IMPORTIEREN', 'IMPORT SETTINGS'), body: T('Alle aktuellen Einstellungen durch die aus der Datei ersetzen? Sessions bleiben unverändert.', 'Replace all current settings with the ones from the file? Sessions stay as they are.'), ok: T('IMPORTIEREN', 'IMPORT') });
     if (!ok) return true;
     importData(d);
@@ -669,7 +669,7 @@ function importData(d) {
 }
 async function systemChange(t) {
   if (t.id === 'sysExp') {
-    const ok = await nx.explorerSet(t.checked, T('In TERMINAL öffnen', 'Open in TERMINAL'));
+    const ok = await nx.explorerSet(t.checked, T('In EV-TERMINAL öffnen', 'Open in EV-TERMINAL'));
     SYS.explorer = t.checked && ok;
     toast(ok ? (t.checked ? T('EXPLORER-EINTRAG HINZUGEFÜGT', 'EXPLORER ENTRY ADDED') : T('EXPLORER-EINTRAG ENTFERNT', 'EXPLORER ENTRY REMOVED')) : T('KONNTE DEN EINTRAG NICHT SETZEN', 'COULD NOT SET THE ENTRY'));
     return true;

@@ -1,7 +1,7 @@
 {
   "name": "terminal",
-  "version": "1.9.0",
-  "description": "Minimalist cyberpunk/corpo terminal for Windows: persistent sessions, split panes, 30 themes, theme editor, wallpapers and accident-proof tabs",
+  "version": "2.0.0",
+  "description": "Terminal for Windows. Persistent sessions, split panes, profiles, session recording, 32 themes with editor. Offline, no account, no telemetry. GPL-3.0.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -28,14 +28,14 @@
     "@xterm/addon-webgl": "^0.19.0",
     "@xterm/xterm": "^6.0.0"
   },
-  "productName": "Terminal",
+  "productName": "EV-TERMINAL",
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "app.terminal.desktop",
-    "productName": "Terminal",
+    "productName": "EV-TERMINAL",
     "directories": {
       "output": "dist"
     },
@@ -52,7 +52,7 @@
     ],
     "npmRebuild": false,
     "win": {
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
       "target": [
         "nsis",
         "portable"
@@ -64,16 +64,17 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Terminal",
-      "artifactName": "Terminal-v${version}-setup.${ext}"
+      "shortcutName": "EV-TERMINAL",
+      "artifactName": "EV-TERMINAL-${version}-setup.${ext}",
+      "uninstallDisplayName": "EV-TERMINAL"
     },
     "portable": {
-      "artifactName": "Terminal-v${version}-portable.${ext}"
+      "artifactName": "EV-TERMINAL-${version}-portable.${ext}"
     }
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/eVersor-HN/TERMINAL.git"
+    "url": "https://github.com/eVersor-HN/EV-TERMINAL.git"
   },
-  "homepage": "https://github.com/eVersor-HN/TERMINAL"
+  "homepage": "https://github.com/eVersor-HN/EV-TERMINAL"
 }
